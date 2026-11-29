@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MfaNotice } from "@/components/layout/mfa-notice";
+import { DownloadLink, queryString } from "@/components/ui/download-link";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { listDepartments } from "@/features/departments/repository";
@@ -21,7 +22,7 @@ export default async function PaymentsPage({
 }: PageProps<"/o/[orgSlug]/payments">) {
   const { orgSlug } = await params;
   const query = await searchParams;
-  const { session, organisation } = await requireSection(orgSlug, "payments");
+  const { session, organisation, can } = await requireSection(orgSlug, "payments");
   const tab = query.tab === "history" || query.tab === "repay" ? query.tab : "due";
   const [details, departments, view] = await Promise.all([
     getOrganisation(organisation.id),
@@ -35,6 +36,14 @@ export default async function PaymentsPage({
       <PageHeader
         title="Payments"
         description="Record money given for approved requests, and repay people who spent their own."
+        action={
+          tab === "history" &&
+          can("exports.create") && (
+            <DownloadLink href={`/o/${orgSlug}/payments/export${queryString(query)}`}>
+              Download Excel
+            </DownloadLink>
+          )
+        }
       />
       <LinkTabs
         label="Payment lists"

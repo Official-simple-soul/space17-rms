@@ -48,3 +48,11 @@ export const receiptCheck = z.object({
 });
 
 export const verifyToken = z.string().regex(/^[0-9a-f]{36}$/);
+
+export const aiSettings = z.object({
+  enabled: z.boolean(),
+  limit: z.number(),
+  used: z.number(),
+  can_use: z.boolean(),
+  can_manage: z.boolean(),
+});

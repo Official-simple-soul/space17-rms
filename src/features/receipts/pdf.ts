@@ -1,46 +1,14 @@
 import "server-only";
-import { PDFDocument, StandardFonts, rgb, degrees, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, degrees, type PDFPage } from "pdf-lib";
 import QRCode from "qrcode";
 import { formatDate } from "@/lib/format";
+import { money, plain, wrap } from "@/lib/pdf-text";
 import type { InternalReceipt } from "./schema";
 
 const INK = rgb(0.04, 0.04, 0.04);
 const MUTED = rgb(0.37, 0.37, 0.39);
 const BRAND = rgb(0.64, 0.05, 0.1);
 const LINE = rgb(0.88, 0.88, 0.9);
-
-/** The standard PDF fonts cover Western characters only; anything else becomes a plain equivalent. */
-function plain(text: string) {
-  return text
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
-    .replace(/…/g, "...")
-    .replace(/₦/g, "NGN ")
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
-}
-
-function money(minor: number, currency: string) {
-  return `${currency} ${(minor / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-/** Splits text into lines that fit the width. */
-function wrap(text: string, font: PDFFont, size: number, width: number) {
-  const lines: string[] = [];
-  for (const paragraph of plain(text).split("\n")) {
-    let line = "";
-    for (const word of paragraph.split(" ")) {
-      const next = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(next, size) <= width) line = next;
-      else {
-        if (line) lines.push(line);
-        line = word;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
-}
 
 /** Draws a Cash Purchase Receipt from what was recorded when it was issued. */
 export async function receiptPdf(r: InternalReceipt, verifyUrl: string): Promise<Uint8Array> {

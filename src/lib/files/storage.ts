@@ -41,3 +41,10 @@ export async function createDownloadUrl(path: string, name: string, inline: bool
   if (error) throw new Error("Could not open file");
   return reachable(data.signedUrl);
 }
+
+/** The stored bytes, for server-side use after the caller has been authorised. */
+export async function readStoredFile(path: string) {
+  const { data, error } = await bucket().download(path);
+  if (error) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}

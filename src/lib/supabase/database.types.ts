@@ -37,6 +37,38 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "created_at": string,"expense_line_id": string | null,"feature": string,"finished_at": string | null,"id": string,"input_tokens": number | null,"membership_id": string,"model": string | null,"org_id": string,"output_tokens": number | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expense_line_id"?: string | null,"feature": string,"finished_at"?: string | null,"id"?: string,"input_tokens"?: number | null,"membership_id": string,"model"?: string | null,"org_id": string,"output_tokens"?: number | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"expense_line_id"?: string | null,"feature"?: string,"finished_at"?: string | null,"id"?: string,"input_tokens"?: number | null,"membership_id"?: string,"model"?: string | null,"org_id"?: string,"output_tokens"?: number | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_org_id_expense_line_id_fkey"
+      columns: ["org_id","expense_line_id"]
+isOneToOne: false
+      referencedRelation: "expense_lines"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "ai_usage_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_org_id_membership_id_fkey"
+      columns: ["org_id","membership_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"approval_actions": {
                   Row: {
                     "action": string,"approved_minor": number | null,"comment": string | null,"created_at": string,"id": string,"membership_id": string,"org_id": string,"step_id": string
@@ -717,14 +749,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string
+                    "ai_enabled": boolean,"ai_monthly_limit": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1221,6 +1253,9 @@ isOneToOne: false
 "add_starter_configuration":
 { Args: { "p_org": string }; Returns: undefined
                            },
+"ai_settings":
+{ Args: { "p_org": string }; Returns: Json
+                           },
 "approve_join_request":
 { Args: { "p_department"?: string,"p_id": string,"p_org": string,"p_role": string }; Returns: {
               "email": string,"token": string
@@ -1299,6 +1334,9 @@ isOneToOne: false
                            },
 "finish_email":
 { Args: { "p_attempt": number,"p_error"?: string,"p_id": string,"p_ok": boolean }; Returns: undefined
+                           },
+"finish_receipt_draft":
+{ Args: { "p_input": number,"p_model": string,"p_ok": boolean,"p_output": number,"p_usage": string }; Returns: undefined
                            },
 "finish_tour":
 { Args: { "p_org": string }; Returns: undefined
@@ -1410,6 +1448,9 @@ isOneToOne: false
 { Args: { "p_category"?: string,"p_department"?: string,"p_desc"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_sort"?: string,"p_status"?: string,"p_view"?: string }; Returns: {
               "approved_minor": number,"category": string,"department": string,"id": string,"number": string,"provision": string,"requester": string,"status": string,"submitted_at": string,"title": string,"total": number,"total_minor": number,"updated_at": string,"waiting_since": string
             }[]
+                           },
+"log_export":
+{ Args: { "p_filters"?: Json,"p_kind": string,"p_org": string,"p_rows": number }; Returns: undefined
                            },
 "mark_notifications_read":
 { Args: { "p_org": string,"p_subject"?: string }; Returns: undefined
@@ -1566,6 +1607,9 @@ isOneToOne: false
 "send_request_message":
 { Args: { "p_body": string,"p_id": string,"p_question"?: boolean }; Returns: undefined
                            },
+"set_ai":
+{ Args: { "p_enabled": boolean,"p_limit": number,"p_org": string }; Returns: undefined
+                           },
 "set_join_code":
 { Args: { "p_enabled": boolean,"p_org": string }; Returns: string
                            },
@@ -1591,6 +1635,11 @@ isOneToOne: false
               "code": string,"found": number,"needed": number,"subject": string,"subject_id": string
             }[]
                            },
+"spending_summary":
+{ Args: { "p_months"?: number,"p_org": string }; Returns: {
+              "category": string,"department": string,"department_id": string,"lines": number,"month": string,"total_minor": number,"without_receipt": number
+            }[]
+                           },
 "start_attachment":
 { Args: { "p_field": string,"p_mime": string,"p_name": string,"p_request": string,"p_size": number }; Returns: Json
                            },
@@ -1599,6 +1648,9 @@ isOneToOne: false
                            },
 "start_payment_proof":
 { Args: { "p_mime": string,"p_name": string,"p_payment": string,"p_size": number }; Returns: Json
+                           },
+"start_receipt_draft":
+{ Args: { "p_line": string }; Returns: Json
                            },
 "start_report_file":
 { Args: { "p_field": string,"p_mime": string,"p_name": string,"p_report": string,"p_size": number }; Returns: Json

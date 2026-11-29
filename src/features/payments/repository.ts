@@ -1,6 +1,6 @@
 import "server-only";
 import { isDate, parseSort } from "@/lib/data-view";
-import { isId, loadPage, text, type Query } from "@/lib/server-page";
+import { isId, loadAll, loadPage, text, type Query } from "@/lib/server-page";
 import { createClient } from "@/lib/supabase/server";
 import { paymentMethod } from "./schema";
 
@@ -37,11 +37,11 @@ export async function listPayable(orgId: string, query: Query) {
   };
 }
 
-export async function listPayments(orgId: string, query: Query) {
+export async function listPayments(orgId: string, query: Query, { all = false } = {}) {
   const supabase = await createClient();
   const sort = parseSort(text(query.sort));
   const [status, from, to] = [query.status, query.from, query.to].map(text);
-  const { rows, server } = await loadPage(query, async (range) => {
+  const { rows, server } = await (all ? loadAll : loadPage)(query, async (range) => {
     const { data, error } = await supabase.rpc("list_payments", {
       p_org: orgId,
       p_search: text(query.q),

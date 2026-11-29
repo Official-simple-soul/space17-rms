@@ -1,7 +1,9 @@
 "use client";
 
 import { Building2, Inbox, Mail } from "lucide-react";
+import { CopyLink } from "@/components/ui/copy-box";
 import { DataView } from "@/components/ui/data-view";
+import { env } from "@/config/env";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Badge } from "@/components/ui/surface";
 import type { ListView } from "@/config/constants";
@@ -23,17 +25,23 @@ export function OrganisationsView({ rows, view }: { rows: Organisation[]; view: 
   const status = (r: Organisation) => (
     <Badge tone={r.status === "suspended" ? "alert" : "neutral"}>{r.status}</Badge>
   );
+  const link = (r: Organisation) => (
+    <CopyLink url={`${env.appUrl}/o/${r.slug}`} label={`Copy link to ${r.name}`} />
+  );
   const manage = (r: Organisation) => (
-    <FormDialog
-      label="Manage"
-      ariaLabel={`Manage ${r.name}`}
-      title={r.name}
-      description={`Access is currently: ${r.status}`}
-      variant="outline"
-      size="sm"
-    >
-      <StatusForm id={r.id} suspended={r.status === "suspended"} />
-    </FormDialog>
+    <div className="flex flex-wrap justify-end gap-2">
+      {link(r)}
+      <FormDialog
+        label="Manage"
+        ariaLabel={`Manage ${r.name}`}
+        title={r.name}
+        description={`Access is currently: ${r.status}`}
+        variant="outline"
+        size="sm"
+      >
+        <StatusForm id={r.id} suspended={r.status === "suspended"} />
+      </FormDialog>
+    </div>
   );
   return (
     <DataView

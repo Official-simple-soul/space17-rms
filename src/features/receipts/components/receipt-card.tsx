@@ -1,17 +1,37 @@
 "use client";
 
-import { FileText, QrCode } from "lucide-react";
+import { FileText, QrCode, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { ActionForm } from "@/components/ui/action-form";
-import { buttonStyles } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Badge, Card, Notice } from "@/components/ui/surface";
 import type { ExpenseDetail } from "@/features/expenses/schema";
 import { formatDate, formatMoney } from "@/lib/format";
-import { issueReceipt, voidReceipt } from "../actions";
+import { draftReceiptWording, issueReceipt, voidReceipt } from "../actions";
 
 /** Issuing a Cash Purchase Receipt: a preview of what it will say, which can't be changed here. */
-function IssueForm({ expense: e }: { expense: ExpenseDetail }) {
+function IssueForm({ expense: e, ai }: { expense: ExpenseDetail; ai: boolean }) {
+  const [description, setDescription] = useState(e.description);
+  const [drafting, setDrafting] = useState(false);
+  const [suggested, setSuggested] = useState(false);
+
+  async function suggest() {
+    setDrafting(true);
+    try {
+      const result = await draftReceiptWording(e.id);
+      if (!result.ok) return void toast.error(result.message);
+      setDescription(result.description);
+      setSuggested(true);
+    } catch {
+      toast.error("AI help isn't available right now. Write it yourself or try later.");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   return (
     <ActionForm
       action={issueReceipt}
@@ -55,10 +75,31 @@ function IssueForm({ expense: e }: { expense: ExpenseDetail }) {
             label="What was bought"
             name="description"
             maxLength={200}
-            defaultValue={e.description}
-            hint="You can make this clearer. Everything else is fixed."
+            value={description}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              setSuggested(false);
+            }}
+            hint={
+              suggested
+                ? "Suggested by AI from the expense and its photos. Check it and change anything that's wrong."
+                : "You can make this clearer. Everything else is fixed."
+            }
             errors={state.fieldErrors?.description}
           />
+          {ai && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={drafting}
+              disabled={drafting}
+              onClick={suggest}
+            >
+              <Sparkles className="size-4" aria-hidden />
+              {suggested ? "Suggest again" : "Suggest wording with AI"}
+            </Button>
+          )}
         </>
       )}
     </ActionForm>
@@ -66,7 +107,16 @@ function IssueForm({ expense: e }: { expense: ExpenseDetail }) {
 }
 
 /** The Cash Purchase Receipts issued for an expense with no seller's receipt. */
-export function ReceiptCard({ expense: e, base }: { expense: ExpenseDetail; base: string }) {
+export function ReceiptCard({
+  expense: e,
+  base,
+  ai = false,
+}: {
+  expense: ExpenseDetail;
+  base: string;
+  /** Whether this person may ask AI to suggest the wording. */
+  ai?: boolean;
+}) {
   if (!e.receipts.length && !e.can_issue_receipt) return null;
   return (
     <Card className="space-y-4 p-6">
@@ -147,7 +197,7 @@ export function ReceiptCard({ expense: e, base }: { expense: ExpenseDetail; base
       )}
       {e.can_issue_receipt && (
         <FormDialog label="Issue receipt" title="Issue a Cash Purchase Receipt" variant="brand">
-          <IssueForm expense={e} />
+          <IssueForm expense={e} ai={ai} />
         </FormDialog>
       )}
     </Card>

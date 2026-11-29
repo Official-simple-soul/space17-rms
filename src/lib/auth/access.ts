@@ -12,6 +12,7 @@ export const ACCESS = {
   approvals: ["requests.approve"],
   payments: ["payments.record", "payments.void"],
   reports: ["reports.view", "reports.submit", "reports.review"],
+  spending: ["reports.view", "reports.review"],
   members: ["members.manage", "org.manage", "audit.view"],
   departments: ["org.manage", "members.manage", "audit.view"],
   roles: ["roles.manage"],

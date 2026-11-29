@@ -1,5 +1,6 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { admin, confirm, createOrganisation, enrol, newClient, password, signIn } from "./helpers";
 
 const receipt = {
@@ -14,6 +15,19 @@ async function fillExpense(page: Page, what: string, seller: string, price: stri
   await page.getByLabel("Seller's name or description").fill(seller);
   await page.getByLabel("Item 1", { exact: true }).fill(what);
   await page.getByLabel("Unit price, NGN").fill(price);
+}
+
+/** Clicks a download link and reads the rows of one sheet, without the heading. */
+async function sheetFrom(page: Page, link: string, name: string) {
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: link }).click();
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile(await (await download).path());
+  const rows: ExcelJS.CellValue[][] = [];
+  book.getWorksheet(name)!.eachRow((row, n) => {
+    if (n > 1) rows.push(row.values as ExcelJS.CellValue[]);
+  });
+  return rows;
 }
 
 const fits = (page: Page) =>
@@ -119,6 +133,8 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(boss.getByRole("link", { name: /Expenses to review/ })).toContainText("2");
   await boss.goto(`${base}/expenses?tab=inbox`);
   await expect(boss.getByRole("button", { name: "Accept 1 ready" })).toBeVisible();
+  const inbox = await sheetFrom(boss, "Download Excel", "Expenses");
+  expect(inbox.map((r) => r[2]).sort()).toEqual(["Market soap", "Printer paper"]);
   await boss.screenshot({
     animations: "disabled",
     path: "test-results/expense-inbox.png",
@@ -242,6 +258,35 @@ test("staff enter expenses, the head reviews them and submits the monthly report
     path: "test-results/report-approved.png",
     fullPage: true,
   });
+
+  // Finance downloads the approved report.
+  const lines = await sheetFrom(payer, "Download Excel", "Expenses");
+  expect(lines.map((r) => r[2]).sort()).toEqual(["Market soap", "Printer paper"]);
+  const reportPdf = payer.waitForEvent("download");
+  await payer.getByRole("link", { name: "Download PDF" }).click();
+  const pdfBytes = readFileSync(await (await reportPdf).path());
+  expect(pdfBytes.subarray(0, 5).toString()).toBe("%PDF-");
+
+  // Finance sees where the money went.
+  await payer.goto(`${base}/spending`);
+  await expect(payer.getByRole("heading", { name: "Spending" })).toBeVisible();
+  await expect(payer.getByRole("list", { name: "By department" })).toContainText("Field");
+  await expect(payer.getByRole("list", { name: "By category" })).toContainText("Supplies");
+  await expect(payer.getByText("With a receipt")).toBeVisible();
+  await payer.screenshot({
+    animations: "disabled",
+    path: "test-results/spending.png",
+    fullPage: true,
+  });
+  await payer.setViewportSize({ width: 390, height: 844 });
+  expect(await fits(payer)).toBe(true);
+  await payer.screenshot({
+    animations: "disabled",
+    path: "test-results/m-spending.png",
+    fullPage: true,
+  });
+  await payer.setViewportSize({ width: 1280, height: 900 });
+  await payer.goBack();
 
   // Finance issues a Cash Purchase Receipt for the line with no seller's receipt.
   await payer
@@ -376,6 +421,8 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(payer.getByRole("link", { name: /Taxi to the market/ })).toHaveCount(0);
   await payer.goto(`${base}/payments?tab=history`);
   await expect(payer.getByRole("link", { name: /Repaid: Taxi to the market/ })).toBeVisible();
+  const paid = await sheetFrom(payer, "Download Excel", "Payments");
+  expect(paid.some((r) => String(r[3]).includes("Repaid: Taxi to the market"))).toBe(true);
 
   await page.goto(`${base}/expenses/${taxi.data.id}`);
   await page.getByRole("button", { name: "I received this" }).click();

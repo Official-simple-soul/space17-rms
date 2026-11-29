@@ -34,7 +34,7 @@ export function RoleForm({
       {groups.map(([group, items]) => (
         <fieldset key={group} disabled={disabled}>
           <legend className="mb-2 text-sm font-semibold capitalize">
-            {group === "org" ? "Organisation" : group}
+            {group === "org" ? "Organisation" : group === "ai" ? "AI" : group}
           </legend>
           <ul className="divide-line rounded-control border-line divide-y border">
             {items?.map((p) => (

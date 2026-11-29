@@ -44,6 +44,8 @@ export default async function OrganisationLayout({
       icon: "reports",
       count: work.reports_due,
     });
+  if (opens(can, "spending"))
+    items.push({ href: `${base}/spending`, label: "Spending", icon: "spending" });
   items.push({
     href: `${base}/notifications`,
     label: "Notifications",

@@ -107,6 +107,14 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await owner.getByLabel("Organisation name").fill(`Acme Group ${id}`);
   await owner.getByRole("button", { name: "Save changes" }).click();
   await expect(owner.getByText("Organisation details saved.").first()).toBeVisible();
+  await expect(owner.getByText(new RegExp(`/o/${slug}$`))).toBeVisible();
+  await owner.getByLabel("Turn on AI help").check();
+  await owner.getByLabel("Monthly limit").fill("50");
+  await owner.getByRole("button", { name: "Save AI settings" }).click();
+  await expect(owner.getByText("AI help is on.").first()).toBeVisible();
+  await owner.reload();
+  await expect(owner.getByLabel("Turn on AI help")).toBeChecked();
+  await expect(owner.getByLabel("Monthly limit")).toHaveValue("50");
   await owner.goto(`/o/${slug}/audit`);
   await expect(owner.getByText("Organisation updated").first()).toBeVisible();
   await owner.goto(`/o/${slug}/members`);
@@ -117,6 +125,13 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await stranger.goto(link);
   await expect(stranger.getByText("already been used").first()).toBeVisible();
   expect((await owner.goto("/platform"))?.status()).toBe(404);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/platform");
+  await page.getByRole("button", { name: `Copy link to Acme Group ${id}` }).click();
+  await expect(page.getByText("Link copied.").first()).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    new RegExp(`/o/${slug}$`),
+  );
   await page.goto(`/o/${slug}`);
   await expect(page.getByText("We couldn't find that page").first()).toBeVisible();
 

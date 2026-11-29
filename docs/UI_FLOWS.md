@@ -115,7 +115,7 @@ The receipt is a PDF drawn from what was recorded when issued, with a QR code to
 
 **Correction:** on an approved report, **Propose a correction** (amount to add or take away, and why); a different reviewer approves or rejects it. Approved corrections show beside the total.
 
-**Export:** choose PDF, Excel or full pack → filter → background job → notification with an expiring download.
+**Export:** people with Export data get **Download Excel** on Expenses (with the filters on screen) and Payments → History, and **Download PDF** / **Download Excel** on each monthly report. Files are built on the spot from what that person can already see (up to 5,000 rows), cells that look like formulas are written as text, and every download is recorded in the audit log.
 
 ## 8. Admin
 
@@ -144,6 +144,12 @@ Organisations list, invite, suspend and limits; access request queue; usage tota
 | Finance | Payments due, reports by status, queries, missing evidence |
 | Admin | Setup checklist, pending joins, active users |
 | Auditor | Spend, evidence coverage, internal receipts by department, waived reports |
+
+**Spending page:** Spending in the menu for anyone who can view reports (heads see their own departments; Finance, admins and auditors see all). Last 3, 6 or 12 months: this month and last month, the period's total, the share of expenses with a receipt, a column chart by month (with a table view), and bars by department and by category. Counts accepted expenses only.
+
+**AI help (receipt wording):** off until an admin turns it on in Settings → AI help, with a monthly limit. In **Issue receipt**, people with the Use AI permission (admins and Finance to start with) see **Suggest wording with AI**: it reads the expense and its photos and suggests the "What was bought" line. The seller, amounts and date can't be changed by it; the person edits the suggestion and issues. Every use is logged. Needs `ANTHROPIC_API_KEY` on the server.
+
+**Organisation address:** Platform → each organisation has **Copy link**; Settings shows the organisation's address with a Copy button.
 
 ## 11. Notifications
 

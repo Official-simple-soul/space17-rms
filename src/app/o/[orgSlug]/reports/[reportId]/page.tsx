@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DownloadLink } from "@/components/ui/download-link";
 import { Card, Notice, PageHeader } from "@/components/ui/surface";
 import { MarkRead } from "@/features/notifications/components/mark-read";
 import {
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: "Report" };
 
 export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/reports/[reportId]">) {
   const { orgSlug, reportId } = await params;
-  const { session, organisation } = await getOrganisationContext(orgSlug);
+  const { session, organisation, can } = await getOrganisationContext(orgSlug);
   const [report, work] = await Promise.all([
     getReport(organisation.id, reportId),
     getMyWork(organisation.id),
@@ -42,7 +43,21 @@ export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/rep
             ? `${report.number} · Submitted by ${report.submitted_by} on ${formatDate(report.submitted_at)}`
             : "Not submitted yet"
         }
-        action={<ReportStatusBadge status={report.status} overdue={report.overdue} />}
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <ReportStatusBadge status={report.status} overdue={report.overdue} />
+            {can("exports.create") && (
+              <>
+                <DownloadLink href={`/o/${orgSlug}/reports/${report.id}/export?format=pdf`}>
+                  Download PDF
+                </DownloadLink>
+                <DownloadLink href={`/o/${orgSlug}/reports/${report.id}/export?format=xlsx`}>
+                  Download Excel
+                </DownloadLink>
+              </>
+            )}
+          </div>
+        }
       />
       {report.status === "under_review" &&
         !report.can_review &&

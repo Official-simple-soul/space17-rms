@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Copy, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./button";
 
@@ -39,5 +39,23 @@ export function CopyBox({
         Copy
       </Button>
     </div>
+  );
+}
+
+/** A small button that copies a link, for lists. */
+export function CopyLink({ url, label }: { url: string; label: string }) {
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied.", { description: url });
+    } catch {
+      toast.error("Couldn't copy.", { description: url });
+    }
+  }
+  return (
+    <Button type="button" size="sm" variant="outline" onClick={copy} aria-label={label}>
+      <Link2 className="size-4" aria-hidden />
+      Copy link
+    </Button>
   );
 }

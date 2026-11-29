@@ -2,6 +2,7 @@ import { FileSpreadsheet, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
+import { DownloadLink, queryString } from "@/components/ui/download-link";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { listCategories } from "@/features/categories/repository";
@@ -54,6 +55,11 @@ export default async function ExpensesPage({
           <div className="flex flex-wrap gap-3">
             {ready.length > 0 && (
               <AcceptReady orgId={organisation.id} lines={ready} currency={details.currency} />
+            )}
+            {can("exports.create") && (
+              <DownloadLink href={`${base}/export${queryString({ ...query, tab: mode })}`}>
+                Download Excel
+              </DownloadLink>
             )}
             {creates && (
               <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
