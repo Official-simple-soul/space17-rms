@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
@@ -54,6 +54,12 @@ export default async function ExpensesPage({
           <div className="flex flex-wrap gap-3">
             {ready.length > 0 && (
               <AcceptReady orgId={organisation.id} lines={ready} currency={details.currency} />
+            )}
+            {creates && (
+              <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
+                <FileSpreadsheet className="size-4" aria-hidden />
+                Add from Excel
+              </Link>
             )}
             {creates && (
               <Link href={`${base}/new`} className={buttonStyles({ variant: "brand" })}>

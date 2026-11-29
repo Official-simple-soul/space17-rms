@@ -65,6 +65,12 @@ Written for anyone, including kitchen staff and children.
 
 If AI is off, over quota or fails, the manual form opens. Likely duplicates show a warning and a link to the match.
 
+**Add from Excel:** Expenses → **Add from Excel**.
+1. **Download template**: an .xlsx with one row per expense (date, what it was for, seller, optional phone, category, amount, paid with, has a receipt, why no receipt). Category, paid with and receipt are dropdowns; a Department column appears only for people in several departments. A second sheet explains each column.
+2. Upload the filled sheet (up to 200 rows). Nothing is saved yet: every row is listed with its problems in plain words ("Add the amount."). Rows with problems are left out.
+3. **Add N expenses** saves the good rows as drafts in one go, all or none.
+4. A checklist of the new drafts: **Add receipt** (or take a photo) on rows marked as having one; rows without a receipt show the reason. **Send N to head** sends every complete row; the rest stay as drafts.
+
 ## 5. Approver
 
 Who approves: the department's head or deputy, anyone given the Approver role for that department, or an org admin as backup. Admins are only alerted when the department has nobody else. One approval is enough.

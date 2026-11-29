@@ -9,8 +9,13 @@ import { failure, invalid, type ActionState } from "@/lib/action-state";
 import { redirectWith } from "@/lib/flash";
 import { deleteFiles } from "@/lib/files/storage";
 import { parseSaved, readJson } from "@/lib/rpc-json";
+import { getOrganisation } from "@/features/organisations/repository";
+import { todayIn } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { draftSchema, fileKind, type Draft } from "./schema";
+import { checkRows, IMPORT_LIMIT, type ImportRow } from "./import";
+import { getImportBatch, getImportChoices } from "./repository";
+import { draftSchema, fileKind, funding, type Draft } from "./schema";
+import { MAX_UPLOAD, readSheet } from "./sheet";
 
 const lock = z.coerce.number().int();
 const reason = z.string().trim().min(5, "Give a reason of at least 5 characters.").max(1000);
@@ -185,4 +190,97 @@ export async function startExpenseFile(input: z.input<typeof fileInput>): Promis
       p_size: v.size,
     }),
   );
+}
+
+export type ImportPreview = { ok: true; rows: ImportRow[] } | { ok: false; message: string };
+
+/** Reads an uploaded sheet and checks every row. Nothing is saved. */
+export async function previewImport(form: FormData): Promise<ImportPreview> {
+  const org = z.uuid().safeParse(form.get("orgId"));
+  const file = form.get("file");
+  if (!org.success || !(file instanceof File))
+    return { ok: false, message: "Choose a file to upload." };
+  if (!/\.xlsx$/i.test(file.name))
+    return { ok: false, message: "Upload an .xlsx file, like the template." };
+  if (file.size > MAX_UPLOAD)
+    return { ok: false, message: "This file is too big. Use the template." };
+  const sheet = await readSheet(new Uint8Array(await file.arrayBuffer()));
+  if (!sheet.ok) return sheet;
+  const [choices, details] = await Promise.all([
+    getImportChoices(org.data),
+    getOrganisation(org.data),
+  ]);
+  if (!choices.departments.length)
+    return { ok: false, message: "Ask an admin to add you to a department first." };
+  return { ok: true, rows: checkRows(sheet.rows, choices, todayIn(details.timezone)) };
+}
+
+const importRow = z.object({
+  date: z.iso.date(),
+  description: z.string().trim().min(3).max(200),
+  seller: z.string().trim().min(2).max(120),
+  phone: z.string().trim().max(20),
+  category: z.object({ id: z.uuid() }),
+  department: z.object({ id: z.uuid() }),
+  amountMinor: z.number().int().positive().max(100_000_000_000),
+  funding,
+  noReceipt: z.boolean(),
+  reason: z.string().trim().max(500),
+});
+
+/** Saves the checked rows as drafts and returns where to add their receipts. */
+export async function createImport(
+  orgId: string,
+  rows: ImportRow[],
+): Promise<{ ok: true; batch: string } | { ok: false; message: string }> {
+  const parsed = z
+    .object({ orgId: z.uuid(), rows: z.array(importRow).min(1).max(IMPORT_LIMIT) })
+    .safeParse({ orgId, rows });
+  if (!parsed.success)
+    return { ok: false, message: "Some rows couldn't be read. Upload the sheet again." };
+  const { data, error } = await (
+    await createClient()
+  ).rpc("import_expenses", {
+    p_org: parsed.data.orgId,
+    p_rows: parsed.data.rows.map((r) => ({
+      date: r.date,
+      description: r.description,
+      seller: r.seller,
+      phone: r.phone,
+      category: r.category.id,
+      department: r.department.id,
+      amount_minor: r.amountMinor,
+      funding: r.funding,
+      no_receipt: r.noReceipt,
+      reason: r.reason,
+    })),
+  });
+  if (error) return { ok: false, message: failure(error).message! };
+  refresh();
+  return { ok: true, batch: data };
+}
+
+/** Sends every finished expense from one upload to the head of department. */
+export async function sendImported(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ orgId: z.uuid(), batch: z.uuid() }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const supabase = await createClient();
+  const rows = await getImportBatch(input.data.orgId, input.data.batch);
+  let sent = 0;
+  const problems: string[] = [];
+  for (const r of rows.filter((r) => r.status === "draft" || r.status === "returned")) {
+    if (!r.no_receipt && !r.receipts) continue;
+    const { error } = await supabase.rpc("submit_expense", { p_id: r.id, p_lock: r.lock_version });
+    if (error) problems.push(`${r.description}: ${failure(error).message}`);
+    else sent++;
+  }
+  refresh();
+  if (sent) deliverSoon();
+  if (!sent && !problems.length) return { ok: false, message: "Add the missing receipts first." };
+  if (problems.length)
+    return {
+      ok: false,
+      message: `${sent ? `${sent} sent. ` : ""}${problems.length} couldn't be sent. ${problems[0]}`,
+    };
+  return { ok: true, message: sent === 1 ? "1 expense sent." : `${sent} expenses sent.` };
 }

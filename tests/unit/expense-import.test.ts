@@ -1,0 +1,141 @@
+import ExcelJS from "exceljs";
+import { describe, expect, it, vi } from "vitest";
+import { checkRows, readAmount, readDate, type ImportChoices } from "@/features/expenses/import";
+
+vi.mock("server-only", () => ({}));
+const { buildTemplate, readSheet, unpackedSize } = await import("@/features/expenses/sheet");
+
+const choices: ImportChoices = {
+  categories: [
+    { id: "food", name: "Food", departments: ["kit"] },
+    { id: "fuel", name: "Fuel", departments: ["fld"] },
+  ],
+  departments: [{ id: "kit", name: "Kitchen" }],
+};
+const good = {
+  date: "2026-11-20",
+  description: "Rice for lunch",
+  seller: "Mama Nkechi",
+  category: "food",
+  amount: 1500,
+  funding: "Department funds",
+  receipt: "Yes",
+};
+const check = (cells: Record<string, unknown>, c = choices) =>
+  checkRows([{ row: 2, cells: { ...good, ...cells } as never }], c, "2026-11-25")[0];
+
+describe("reading cells", () => {
+  it("reads dates the ways people write them", () => {
+    expect(readDate("31/10/2026")).toBe("2026-10-31");
+    expect(readDate("1.2.2026")).toBe("2026-02-01");
+    expect(readDate("2026-10-31")).toBe("2026-10-31");
+    expect(readDate(new Date(Date.UTC(2026, 9, 31)))).toBe("2026-10-31");
+    expect(readDate(46326)).toBe("2026-10-31");
+    expect(readDate("31/02/2026")).toBeNull();
+    expect(readDate("next week")).toBeNull();
+  });
+  it("reads amounts into kobo", () => {
+    expect(readAmount(1500)).toBe(150000);
+    expect(readAmount(1500.5)).toBe(150050);
+    expect(readAmount("₦1,500.25")).toBe(150025);
+    expect(readAmount("NGN 200")).toBe(20000);
+    expect(readAmount(1.234)).toBeNull();
+    expect(readAmount("a lot")).toBeNull();
+  });
+});
+
+describe("checking rows", () => {
+  it("accepts a complete row and uses the only department", () => {
+    const row = check({ category: "food " });
+    expect(row.errors).toEqual([]);
+    expect(row).toMatchObject({
+      department: { id: "kit" },
+      category: { id: "food" },
+      amountMinor: 150000,
+    });
+  });
+  it("matches names whatever the case", () => {
+    expect(
+      check({
+        category: "FOOD",
+        funding: "personal money",
+        receipt: "no",
+        reason: "Market seller",
+      }),
+    ).toMatchObject({ errors: [], funding: "personal", noReceipt: true });
+  });
+  it("explains each problem in plain words", () => {
+    const row = check({
+      date: "2026-12-01",
+      description: "",
+      amount: "",
+      receipt: "No",
+      category: "Fuel",
+    });
+    expect(row.errors).toEqual([
+      "The date can't be in the future.",
+      "Say what it was for.",
+      `Kitchen can't use the category "Fuel".`,
+      "Add the amount.",
+      "Say why there is no receipt.",
+    ]);
+  });
+  it("asks for the department when the person is in several", () => {
+    const several = {
+      ...choices,
+      departments: [...choices.departments, { id: "fld", name: "Field" }],
+    };
+    expect(check({}, several).errors).toEqual(["Choose the department."]);
+    expect(check({ department: "Store" }, several).errors).toEqual([
+      `"Store" isn't one of your departments.`,
+    ]);
+    expect(check({ department: "kitchen" }, several).errors).toEqual([]);
+  });
+  it("skips empty rows", () => {
+    expect(
+      checkRows([{ row: 3, cells: { date: null, description: " " } }], choices, "2026-11-25"),
+    ).toEqual([]);
+  });
+});
+
+describe("the template", () => {
+  it("can be filled in and read back", async () => {
+    const template = await buildTemplate(choices, "NGN");
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(template as never);
+    const sheet = book.getWorksheet("Expenses")!;
+    expect(sheet.getRow(1).values).toContain("Amount (NGN)");
+    expect(sheet.getRow(1).values).not.toContain("Department");
+    sheet.getRow(2).values = [
+      new Date(Date.UTC(2026, 10, 20)),
+      "Rice",
+      "Mama Nkechi",
+      null,
+      "Food",
+      1500,
+      "Department funds",
+      "Yes",
+    ];
+    sheet.getRow(4).values = [
+      null,
+      "Beans",
+      "Iya Basira",
+      null,
+      "Food",
+      { formula: "1000+500", result: 1500 },
+      "Personal money",
+      "No",
+      "Market",
+    ];
+    const filled = new Uint8Array(await book.xlsx.writeBuffer());
+    const read = await readSheet(filled);
+    expect(read.ok && read.rows.map((r) => [r.row, r.cells.description, r.cells.amount])).toEqual([
+      [2, "Rice", 1500],
+      [4, "Beans", 1500],
+    ]);
+  });
+  it("refuses files that aren't spreadsheets", async () => {
+    expect(unpackedSize(new TextEncoder().encode("hello"))).toBeNull();
+    expect(await readSheet(new TextEncoder().encode("hello"))).toMatchObject({ ok: false });
+  });
+});

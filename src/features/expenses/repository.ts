@@ -87,3 +87,35 @@ export async function listRequestExpenses(requestId: string) {
   if (error) throw new Error("Could not load expenses");
   return data.map((e) => ({ ...e, status: expenseStatus.parse(e.status) }));
 }
+
+/** The categories and departments a person may use, for the spreadsheet template and its checks. */
+export async function getImportChoices(orgId: string) {
+  const supabase = await createClient();
+  const [categories, departments] = await Promise.all([
+    listExpenseCategories(orgId),
+    supabase
+      .from("departments")
+      .select("id, name")
+      .eq("org_id", orgId)
+      .is("archived_at", null)
+      .order("name"),
+  ]);
+  if (departments.error) throw new Error("Could not load departments");
+  const mine = departments.data.filter((d) => categories.some((c) => c.departments.includes(d.id)));
+  return { categories, departments: mine };
+}
+
+/** The person's own expenses from one upload. */
+export async function getImportBatch(orgId: string, batch: string) {
+  if (!isId(batch)) return [];
+  const { data, error } = await (
+    await createClient()
+  ).rpc("import_batch", { p_org: orgId, p_batch: batch });
+  if (error) throw new Error("Could not load expenses");
+  return data.map((r) => ({
+    ...r,
+    status: expenseStatus.parse(r.status),
+    funding: funding.parse(r.funding),
+  }));
+}
+export type ImportedExpense = Awaited<ReturnType<typeof getImportBatch>>[number];

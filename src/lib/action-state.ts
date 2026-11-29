@@ -49,6 +49,7 @@ const MESSAGES: Record<string, string> = {
   no_approver:
     "No one else can approve requests for this department yet. Ask an admin to choose a head for it.",
   department_missing: "Choose a department.",
+  invalid_import: "Some rows couldn't be read. Upload the sheet again.",
   invalid_items: "Check the items. Each needs a description, quantity and price.",
   invalid_amounts: "Check the amounts. They can be reduced, but not raised or all set to zero.",
   own_request: "You can't decide your own request.",

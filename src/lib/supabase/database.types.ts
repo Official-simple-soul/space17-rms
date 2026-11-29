@@ -339,14 +339,14 @@ isOneToOne: false
                   ]
                 },"expense_lines": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"category_id": string | null,"created_at": string,"department_id": string | null,"description": string,"entered_by": string,"expense_date": string | null,"funding": string,"id": string,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string | null,"org_id": string,"paid_by_membership_id": string | null,"report_id": string | null,"request_id": string | null,"seller_location": string | null,"seller_name": string,"seller_phone": string | null,"status": string,"submitted_at": string | null,"total_minor": number,"updated_at": string
+                    "accepted_at": string | null,"accepted_by": string | null,"category_id": string | null,"created_at": string,"department_id": string | null,"description": string,"entered_by": string,"expense_date": string | null,"funding": string,"id": string,"import_batch": string | null,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string | null,"org_id": string,"paid_by_membership_id": string | null,"report_id": string | null,"request_id": string | null,"seller_location": string | null,"seller_name": string,"seller_phone": string | null,"status": string,"submitted_at": string | null,"total_minor": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by": string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id": string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by": string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id": string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by"?: string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id"?: string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by"?: string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id"?: string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1336,6 +1336,14 @@ isOneToOne: false
                            },
 "hand_over_item":
 { Args: { "p_id": string,"p_lock": number,"p_note"?: string }; Returns: undefined
+                           },
+"import_batch":
+{ Args: { "p_batch": string,"p_org": string }; Returns: {
+              "category": string,"department": string,"description": string,"expense_date": string,"funding": string,"id": string,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string,"receipts": number,"seller": string,"status": string,"total_minor": number
+            }[]
+                           },
+"import_expenses":
+{ Args: { "p_org": string,"p_rows": Json }; Returns: string
                            },
 "invite_member":
 { Args: { "p_department"?: string,"p_email": string,"p_org": string,"p_role": string }; Returns: string
