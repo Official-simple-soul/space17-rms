@@ -1,6 +1,7 @@
 import { reportPdf, reportWorkbook } from "@/features/reports/export";
 import { getReport } from "@/features/reports/repository";
 import { exportContext, logExport } from "@/lib/export/context";
+import { readStoredFile } from "@/lib/files/storage";
 import { download, XLSX } from "@/lib/export/xlsx";
 
 /** A monthly report as Excel (?format=xlsx) or PDF (?format=pdf). */
@@ -26,7 +27,13 @@ export async function GET(
   const file = `${report.department.name}-${report.month.slice(0, 7)}`;
   return pdf
     ? download(
-        await reportPdf(report, name, context.session.name, timezone),
+        await reportPdf(
+          report,
+          name,
+          context.session.name,
+          timezone,
+          context.details.logo_path ? await readStoredFile(context.details.logo_path) : null,
+        ),
         `${file}.pdf`,
         "application/pdf",
       )

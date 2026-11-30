@@ -91,7 +91,13 @@ export function reportWorkbook(r: ReportDetail, org: string, by: string, timezon
 }
 
 /** A printable A4 copy of the report. */
-export async function reportPdf(r: ReportDetail, org: string, by: string, timezone: string) {
+export async function reportPdf(
+  r: ReportDetail,
+  org: string,
+  by: string,
+  timezone: string,
+  logo: Uint8Array | null = null,
+) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(plain(`${org} ${title(r)}`));
   pdf.setCreator("space17 RMS");
@@ -123,8 +129,16 @@ export async function reportPdf(r: ReportDetail, org: string, by: string, timezo
     return true;
   };
 
-  text(org, M, 10, bold, BRAND);
-  y -= 24;
+  // The organisation's logo, when it has one that can be read, sits beside its name.
+  const image = logo && (await pdf.embedPng(logo).catch(() => null));
+  if (image) {
+    page.drawImage(image, { x: M, y: y - 12, width: 32, height: 32 });
+    text(org, M + 42, 11, bold, BRAND);
+    y -= 34;
+  } else {
+    text(org, M, 10, bold, BRAND);
+    y -= 24;
+  }
   text(`Monthly report: ${title(r)}`, M, 18, bold);
   y -= 18;
   text(`${r.number ?? "Not numbered yet"} · ${STATUSES[r.status]}`, M, 10, regular, MUTED);

@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem } from "@/components/layout/nav-links";
-import { OrgSwitcher } from "@/components/layout/org-switcher";
+import { OrgMenu } from "@/components/layout/org-menu";
 import { getMyWork } from "@/features/requests/repository";
 import { opens } from "@/lib/auth/access";
 import { getOrganisationContext } from "@/lib/auth/session";
@@ -74,11 +74,10 @@ export default async function OrganisationLayout({
       items={items}
       name={session.name}
       email={session.email}
-      switcher={
-        organisations.length > 1 && (
-          <OrgSwitcher current={organisation.slug} organisations={organisations} />
-        )
-      }
+      brand={{
+        sidebar: <OrgMenu current={organisation} organisations={organisations} inverse />,
+        header: <OrgMenu current={organisation} organisations={organisations} />,
+      }}
     >
       {children}
     </AppShell>

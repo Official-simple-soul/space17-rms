@@ -108,6 +108,25 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await owner.getByRole("button", { name: "Save changes" }).click();
   await expect(owner.getByText("Organisation details saved.").first()).toBeVisible();
   await expect(owner.getByText(new RegExp(`/o/${slug}$`))).toBeVisible();
+  // The menu names the organisation, with its logo once one is uploaded.
+  const brand = owner.getByRole("complementary").getByTestId("org-name");
+  await expect(brand).toHaveText(`Acme Group ${id}`);
+  await owner.getByLabel("Logo image").setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await expect(owner.getByText("Logo saved.").first()).toBeVisible();
+  const logo = owner.getByRole("complementary").locator(`img[src^="/o/${slug}/logo"]`);
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBe(256);
+  await expect(owner.getByText("Powered by")).toBeVisible();
+  await owner.screenshot({ animations: "disabled", path: "test-results/settings-logo.png" });
   await owner.getByRole("link", { name: "Receipts", exact: true }).click();
   await expect(owner).toHaveURL(/settings\?tab=receipts/);
   const rule = owner.getByLabel("A receipt is required from (₦)");
@@ -298,8 +317,10 @@ test("someone in two organisations can switch and returns to the last one", asyn
   await signIn(page, email);
   await expect(page).toHaveURL(new RegExp(`/o/alpha-${id}$`));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("select:visible").selectOption(`beta-${id}`);
+  await page.getByRole("button", { name: `alpha ${id}. Switch organisation` }).click();
+  await page.getByRole("link", { name: `beta ${id}` }).click();
   await expect(page).toHaveURL(new RegExp(`/o/beta-${id}$`));
+  await expect(page.getByRole("banner").getByTestId("org-name")).toHaveText(`beta ${id}`);
   await page.screenshot({ animations: "disabled", path: "test-results/mobile-org.png" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/");

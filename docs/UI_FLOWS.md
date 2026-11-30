@@ -24,7 +24,7 @@ Status: agreed, 25 November 2026; simplified 27 November 2026. Covers Foundation
 | Analytics | Anyone with department or org viewing scope |
 | Admin (users, configuration, audit) | Admins; auditors see audit only |
 
-The header has search, notifications and profile. Mobile uses a bottom bar: Home, Requests, Add (+), Expenses, More. An organisation switcher shows only for people in several organisations. Navigation follows permissions, not role names. Auditors see read-only views.
+The top of the sidebar (and the phone header) shows the organisation's logo and name, or its initials when it has no logo; for people in several organisations it opens a list to switch. A small "Powered by space17" sits at the bottom of the sidebar. Admins upload the logo in Settings → Organisation: any PNG, JPG or WebP is fitted into a 256-pixel square PNG in the browser, kept private and shown only to members; it also heads report PDFs. Pages outside an organisation keep the space17 logo. The header has search, notifications and profile. Mobile uses a bottom bar: Home, Requests, Add (+), Expenses, More. Navigation follows permissions, not role names. Auditors see read-only views.
 
 ## 3. Access and onboarding
 

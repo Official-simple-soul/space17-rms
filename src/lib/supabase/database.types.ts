@@ -1458,7 +1458,7 @@ isOneToOne: false
                            },
 "my_organisations":
 { Args: Record<PropertyKey, never>; Returns: {
-              "id": string,"membership_status": string,"name": string,"slug": string,"status": string
+              "id": string,"logo_path": string,"membership_status": string,"name": string,"slug": string,"status": string
             }[]
                            },
 "my_permissions":
@@ -1612,6 +1612,9 @@ isOneToOne: false
                            },
 "set_member_status":
 { Args: { "p_membership": string,"p_org": string,"p_reason": string,"p_status": string }; Returns: undefined
+                           },
+"set_org_logo":
+{ Args: { "p_org": string,"p_path": string }; Returns: string
                            },
 "set_organisation_suspended":
 { Args: { "p_org": string,"p_reason": string,"p_suspended": boolean }; Returns: undefined

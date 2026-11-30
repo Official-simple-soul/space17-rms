@@ -26,6 +26,12 @@ export async function inspectFile(path: string, type: string) {
   return { size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
+/** Stores bytes the server has already checked. */
+export async function storeFile(path: string, bytes: Uint8Array, type: string) {
+  const { error } = await bucket().upload(path, bytes, { contentType: type });
+  return !error;
+}
+
 export async function deleteFiles(paths: string[]) {
   if (!paths.length) return;
   const { error } = await bucket().remove(paths);

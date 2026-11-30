@@ -5,6 +5,7 @@ import { Card, PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { env } from "@/config/env";
 import { OrganisationForm } from "@/features/organisations/components/forms";
+import { LogoForm } from "@/features/organisations/components/logo-form";
 import { getOrganisation } from "@/features/organisations/repository";
 import { DueDayForm } from "@/features/reports/components/due-day-form";
 import { ReceiptRuleForm } from "@/features/reports/components/receipt-rule-form";
@@ -40,6 +41,9 @@ export default async function SettingsPage({
             <Card className="p-6">
               <h2 className="mb-5 font-semibold">Details</h2>
               <OrganisationForm organisation={details} />
+            </Card>
+            <Card className="p-6">
+              <LogoForm org={details} />
             </Card>
             <Card className="p-6">
               <CopyBox

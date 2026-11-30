@@ -18,7 +18,7 @@ export async function getOrganisation(id: string) {
   )
     .from("organisations")
     .select(
-      "id, name, slug, currency, timezone, fiscal_year_start_month, report_due_day, status, receipt_required_from_minor",
+      "id, name, slug, currency, timezone, fiscal_year_start_month, report_due_day, status, receipt_required_from_minor, logo_path",
     )
     .eq("id", id)
     .single();

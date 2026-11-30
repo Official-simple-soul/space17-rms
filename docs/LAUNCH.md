@@ -11,7 +11,7 @@ How to put space17 RMS into production, keep it safe, and get it back if somethi
 | **Production Supabase project** (Pro plan, in a region close to Nigeria such as `eu-west`) | Database, sign-in and file storage; Pro adds daily backups | `NEXT_PUBLIC_SUPABASE_*`, `SUPABASE_SECRET_KEY` |
 | **Hosting** for the Next.js app (for example Vercel Pro) | Runs the app and the email job every few minutes | Environment settings |
 | **Cloudflare Turnstile** site and secret key (free) | Stops bots on sign-in, password reset, join and access requests | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, and Supabase Auth settings |
-| **Logo and colours** | Branding on pages, PDFs and email | Shared with the developer |
+| **Logo** | Done: the space17 logo stays. Each organisation can upload its own in Settings | |
 | **Privacy adviser (NDPA)** | Confirms the privacy notice, processors, transfers and how long data is kept | Section 7 |
 | **First superadmin email** | The person who invites organisations | Entered once after deployment |
 

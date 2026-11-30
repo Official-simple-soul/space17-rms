@@ -28,3 +28,8 @@ export const accessRequestSchema = z.object({
   message: z.string().trim().max(1000).default(""),
   website: z.string().optional(),
 });
+
+/** The browser shrinks logos to a small square PNG first, so anything bigger is refused. */
+export const MAX_LOGO_SIZE = 512 * 1024;
+/** The logo's width and height in pixels: sharp in the sidebar and on PDFs, and still small. */
+export const LOGO_EDGE = 256;

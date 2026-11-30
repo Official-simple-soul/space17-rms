@@ -5,11 +5,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failure, invalid, type ActionState } from "@/lib/action-state";
 import { redirectWith } from "@/lib/flash";
-import { requireSession } from "@/lib/auth/session";
+import { getOrganisationContext, requireSession } from "@/lib/auth/session";
+import { contentMatches } from "@/lib/files/types";
+import { deleteFiles, storeFile } from "@/lib/files/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { findInvite } from "./repository";
-import { acceptSchema, accessRequestSchema, organisationSchema, registerSchema } from "./schema";
+import {
+  acceptSchema,
+  accessRequestSchema,
+  MAX_LOGO_SIZE,
+  organisationSchema,
+  registerSchema,
+} from "./schema";
 
 /** Creates an account only for the email address locked to a valid invitation. */
 export async function registerFromInvite(_: ActionState, form: FormData): Promise<ActionState> {
@@ -71,6 +79,33 @@ export async function updateOrganisation(_: ActionState, form: FormData): Promis
   if (error) return failure(error);
   revalidatePath(`/o/${v.slug}`, "layout");
   return { ok: true, message: "Organisation details saved." };
+}
+
+/** Saves a new logo, or removes it when no file is sent. Only people who manage the organisation. */
+export async function saveLogo(slug: string, form: FormData | null): Promise<ActionState> {
+  const { organisation, can } = await getOrganisationContext(slug);
+  if (!can("org.manage")) return { message: "You can't change this organisation's logo." };
+  let path: string | null = null;
+  const file = form?.get("logo");
+  if (form) {
+    if (!(file instanceof File) || file.type !== "image/png" || file.size > MAX_LOGO_SIZE)
+      return { message: "Choose a PNG, JPG or WebP image." };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!contentMatches("image/png", bytes)) return { message: "That image couldn't be read." };
+    path = `org-logos/${organisation.id}/${crypto.randomUUID()}.png`;
+    if (!(await storeFile(path, bytes, "image/png")))
+      return { message: "The logo couldn't be saved. Please try again." };
+  }
+  const { data: old, error } = await (
+    await createClient()
+  ).rpc("set_org_logo", { p_org: organisation.id, p_path: path! });
+  if (error) {
+    if (path) await deleteFiles([path]);
+    return failure(error);
+  }
+  if (old) await deleteFiles([old]);
+  revalidatePath(`/o/${slug}`, "layout");
+  return { ok: true, message: path ? "Logo saved." : "Logo removed." };
 }
 
 export async function requestAccess(_: ActionState, form: FormData): Promise<ActionState> {
