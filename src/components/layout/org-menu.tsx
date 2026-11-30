@@ -18,14 +18,15 @@ export function OrgMenu({ current, organisations, inverse = false }: Props) {
   const label = (
     <>
       <OrgMark org={current} />
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate text-left font-semibold",
-          inverse ? "text-white" : "text-ink",
-        )}
-        data-testid="org-name"
-      >
-        {current.name}
+      {/* A long name shortens with "…" but RMS always shows, like the space17 RMS logo. */}
+      <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
+        <span
+          className={cn("min-w-0 truncate font-semibold", inverse ? "text-white" : "text-ink")}
+          data-testid="org-name"
+        >
+          {current.name}
+        </span>
+        <span className={cn("shrink-0", inverse ? "text-neutral-400" : "text-muted")}>RMS</span>
       </span>
     </>
   );

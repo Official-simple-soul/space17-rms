@@ -92,9 +92,7 @@ function PoweredBy() {
         <p className="text-xs text-neutral-400">
           Powered by <span className="font-semibold text-white">space17</span>
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-neutral-500">
-          Software, AI and tech training
-        </p>
+        <p className="mt-0.5 truncate text-[11px] text-neutral-500">Software and AI</p>
       </div>
     </div>
   );
