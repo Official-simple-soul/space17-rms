@@ -120,7 +120,7 @@ To confirm before launch:
 - **Processors:** Supabase (database, sign-in, files), the hosting provider, Resend (email), and Cloudflare (bot check).
 - **Transfers:** the regions of those services, outside Nigeria.
 - **Retention:** how long to keep expenses, reports and audit history after a person leaves (finance records are commonly kept six years).
-- **Notice:** a privacy notice linked from the sign-in page, and what people see when invited.
+- **Notice:** done at `/privacy` (draft for the adviser to check). It is public, linked under every sign-in and join screen, on the Account page and in every email footer. Questions go to `PRIVACY_EMAIL` in `src/config/constants.ts`, which must be a working mailbox.
 - **Rights:** how a person asks for a copy of their data or for corrections.
 
 ## 8. Pilot

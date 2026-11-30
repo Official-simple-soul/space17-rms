@@ -61,6 +61,11 @@ export default async function AccountPage() {
           </Card>
         )}
       </div>
+      <p className="text-muted mt-8 text-center text-xs">
+        <Link href="/privacy" className="hover:text-ink underline underline-offset-4">
+          Privacy notice
+        </Link>
+      </p>
     </>
   );
 }

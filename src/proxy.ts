@@ -12,6 +12,7 @@ const PUBLIC = [
   "/join",
   "/auth",
   "/api/jobs",
+  "/privacy",
 ];
 
 /** Refreshes the session and does an optimistic redirect. Pages and the database still authorise. */

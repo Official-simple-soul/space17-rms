@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 
 const POINTS = [
@@ -41,6 +42,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="rounded-card glass animate-rise m-auto w-full max-w-md border p-6 sm:p-8">
           {children}
         </div>
+        <Link href="/privacy" className="text-muted hover:text-ink mt-6 text-center text-xs">
+          Privacy notice
+        </Link>
       </main>
     </div>
   );

@@ -62,6 +62,14 @@ test("signed-out visitors are sent to sign in", async ({ page }) => {
   await expect(page).toHaveURL(/sign-in\?next=%2Fplatform/);
 });
 
+test("the privacy notice is open to everyone and linked from sign-in", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Privacy notice" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { name: "Privacy notice" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your rights" })).toBeVisible();
+});
+
 test("superadmin invites an organisation and its admin sets it up", async ({ page, browser }) => {
   await signIn(page, rootEmail);
   await expect(page).toHaveURL(/mfa/);
