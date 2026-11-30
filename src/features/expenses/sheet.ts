@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import {
   COLUMNS,
   FUNDING_CHOICES,
+  KIND_CHOICES,
   IMPORT_LIMIT,
   RECEIPT_CHOICES,
   type Cell,
@@ -55,6 +56,7 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     department: listOf("B", choices.departments.length),
     funding: quoted(FUNDING_CHOICES),
     receipt: quoted(RECEIPT_CHOICES),
+    kind: quoted(KIND_CHOICES),
   };
   columns.forEach((key, i) => {
     const column = sheet.getColumn(i + 1);
@@ -106,11 +108,13 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
       COLUMNS.funding,
       "Department funds, or Personal money if you used your own and should be paid back.",
     ],
+    [COLUMNS.receipt, "Yes if you have a receipt. You'll add a photo of it after uploading."],
+    [COLUMNS.kind, "Seller's receipt, or Our voucher if your head of department gave you one."],
+    [COLUMNS.voucher, "For Our voucher only: the number printed on it."],
     [
-      COLUMNS.receipt,
-      "Yes if the seller gave you a receipt. You'll add a photo of it after uploading.",
+      COLUMNS.reason,
+      "Needed when you answer No, like The seller doesn't give receipts. From the set amount a receipt is always needed.",
     ],
-    [COLUMNS.reason, "Needed when you answer No, like The seller doesn't give receipts."],
   ];
   notes.forEach(([a, b], i) => {
     const row = help.getRow(i + 1);

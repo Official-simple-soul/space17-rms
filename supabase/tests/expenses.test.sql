@@ -51,7 +51,8 @@ begin
   perform pg_temp.login(p_user);
   insert into t select p_key, save_expense(pg_temp.v('org-a'), null, pg_temp.v('SUP'), pg_temp.v(p_dept), null, pg_temp.app_today() - p_days,
     'Cleaning items', p_seller, 'Wuse market', null, 'department', p_no_receipt, 'Market seller gives none',
-    jsonb_build_array(jsonb_build_object('description', 'Soap', 'quantity', 2, 'unit_price_minor', p_price)), null) ->> 'id';
+    jsonb_build_array(jsonb_build_object('description', 'Soap', 'quantity', 2, 'unit_price_minor', p_price)), null,
+    case when p_no_receipt then null else 'seller' end) ->> 'id';
 end $$;
 -- Adds a checked file the way the server does.
 create function pg_temp.receipt(p_key text, p_hash text) returns void language plpgsql as $$

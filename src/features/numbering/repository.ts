@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DOCUMENTS, type DocumentType, type Reset } from "./format";
 
 const row = z.object({
-  document_type: z.enum(["request", "report", "payment", "internal_receipt"]),
+  document_type: z.enum(["request", "report", "payment"]),
   prefix: z.string(),
   reset: z.enum(["year", "month", "never"]),
   digits: z.number(),

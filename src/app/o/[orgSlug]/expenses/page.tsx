@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Plus } from "lucide-react";
+import { FileSpreadsheet, Plus, Table } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
@@ -57,8 +57,11 @@ export default async function ExpensesPage({
               <AcceptReady orgId={organisation.id} lines={ready} currency={details.currency} />
             )}
             {can("exports.create") && (
-              <DownloadLink href={`${base}/export${queryString({ ...query, tab: mode })}`}>
-                Download Excel
+              <DownloadLink
+                href={`${base}/export${queryString({ ...query, tab: mode })}`}
+                icon={Table}
+              >
+                Export to Excel
               </DownloadLink>
             )}
             {creates && (

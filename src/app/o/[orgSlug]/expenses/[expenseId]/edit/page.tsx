@@ -57,6 +57,7 @@ export default async function EditExpensePage({
         orgId={organisation.id}
         base={base}
         currency={details.currency}
+        receiptFrom={details.receipt_required_from_minor}
         today={todayIn(details.timezone)}
         expense={expense}
         categories={categories}

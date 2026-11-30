@@ -52,6 +52,8 @@ export async function saveExpense(input: Draft): Promise<SaveResult> {
     p_reason: v.reason,
     p_items: v.items,
     p_lock: v.lock as number,
+    p_receipt_kind: v.receiptKind as string,
+    p_voucher: v.voucher as number,
   });
   if (error)
     return {
@@ -212,7 +214,15 @@ export async function previewImport(form: FormData): Promise<ImportPreview> {
   ]);
   if (!choices.departments.length)
     return { ok: false, message: "Ask an admin to add you to a department first." };
-  return { ok: true, rows: checkRows(sheet.rows, choices, todayIn(details.timezone)) };
+  return {
+    ok: true,
+    rows: checkRows(
+      sheet.rows,
+      choices,
+      todayIn(details.timezone),
+      details.receipt_required_from_minor,
+    ),
+  };
 }
 
 const importRow = z.object({
@@ -225,6 +235,8 @@ const importRow = z.object({
   amountMinor: z.number().int().positive().max(100_000_000_000),
   funding,
   noReceipt: z.boolean(),
+  receiptKind: z.enum(["seller", "voucher"]).nullable(),
+  voucher: z.string().regex(/^[0-9]{0,9}$/),
   reason: z.string().trim().max(500),
 });
 
@@ -252,6 +264,8 @@ export async function createImport(
       amount_minor: r.amountMinor,
       funding: r.funding,
       no_receipt: r.noReceipt,
+      receipt_kind: r.receiptKind,
+      voucher: r.voucher,
       reason: r.reason,
     })),
   });
@@ -283,4 +297,27 @@ export async function sendImported(_: ActionState, form: FormData): Promise<Acti
       message: `${sent ? `${sent} sent. ` : ""}${problems.length} couldn't be sent. ${problems[0]}`,
     };
   return { ok: true, message: sent === 1 ? "1 expense sent." : `${sent} expenses sent.` };
+}
+
+/** Deletes the drafts from one upload that were never sent, with their files. */
+export async function discardImported(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({ orgId: z.uuid(), batch: z.uuid(), slug: z.string().regex(/^[a-z0-9-]+$/) })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const supabase = await createClient();
+  const rows = await getImportBatch(input.data.orgId, input.data.batch);
+  let removed = 0;
+  for (const r of rows.filter((r) => r.status === "draft")) {
+    const { data, error } = await supabase.rpc("delete_expense", { p_id: r.id });
+    if (error) continue;
+    await deleteFiles(data);
+    removed++;
+  }
+  refresh();
+  const sent = rows.filter((r) => r.status !== "draft").length;
+  return redirectWith(
+    `/o/${input.data.slug}/expenses`,
+    `${removed === 1 ? "1 draft" : `${removed} drafts`} discarded.${sent ? ` ${sent} sent.` : ""}`,
+  );
 }

@@ -5,16 +5,21 @@ import {
   ArrowUp,
   ChevronLeft,
   ChevronRight,
+  ArrowDownUp,
   ChevronsUpDown,
   LayoutGrid,
+  SlidersHorizontal,
+  X,
   List,
   Search,
   type LucideIcon,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Popover } from "radix-ui";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { LIST_VIEW_COOKIE, type ListView } from "@/config/constants";
 import { isDate, paginate, parseSort, selectRows, type SortValue } from "@/lib/data-view";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { EmptyState } from "./surface";
@@ -181,82 +186,94 @@ export function DataView<T>({
       aria-busy={pending}
       className="rounded-card glass animate-rise border"
     >
-      <div className="border-line flex flex-wrap items-center gap-2 border-b p-3 sm:p-4">
-        <label className="relative w-full sm:w-44">
-          <span className="sr-only">Search {label.toLowerCase()}</span>
-          <Search
-            className="text-muted pointer-events-none absolute top-3 left-3 size-4"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={draft}
-            onChange={(e) => changeQuery(e.target.value)}
-            placeholder="Search"
-            className={cn(control, "w-full pl-9")}
-          />
-        </label>
-        {filters.length > 0 && (
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-            {filters.map((f) =>
-              f.options ? (
-                <select
-                  key={f.key}
-                  aria-label={`Filter by ${f.label.toLowerCase()}`}
-                  value={active.find((a) => a.filter.key === f.key)?.value ?? ""}
-                  onChange={(e) => update({ [f.key]: e.target.value })}
-                  className={cn(control, "w-full sm:w-40")}
-                >
-                  <option value="">{f.label}: All</option>
-                  {f.options.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <label key={f.key} className={cn(control, "flex items-center gap-2")}>
-                  <span className="text-muted">{f.label}</span>
-                  <input
-                    type="date"
-                    aria-label={`Filter by ${f.label.toLowerCase()} date`}
-                    value={active.find((a) => a.filter.key === f.key)?.value ?? ""}
-                    onChange={(e) => update({ [f.key]: e.target.value })}
-                    className="min-w-0 flex-1 bg-transparent outline-none"
-                  />
-                </label>
-              ),
-            )}
-          </div>
-        )}
-        <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">
-          {sortable.length > 0 && (
-            <select
-              aria-label="Sort"
-              value={params.get("sort") ?? ""}
-              onChange={(e) => update({ sort: e.target.value })}
-              className={cn(control, "w-36")}
-            >
-              <option value="">Sort: Default</option>
-              {sortable.flatMap((c) => [
-                <option key={c.key} value={c.key}>
-                  {c.header} ↑
-                </option>,
-                <option key={`-${c.key}`} value={`-${c.key}`}>
-                  {c.header} ↓
-                </option>,
-              ])}
-            </select>
+      <div className="border-line border-b p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 sm:max-w-xs">
+            <span className="sr-only">Search {label.toLowerCase()}</span>
+            <Search
+              className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={draft}
+              onChange={(e) => changeQuery(e.target.value)}
+              placeholder="Search"
+              className={cn(control, "h-10 w-full pl-9")}
+            />
+          </label>
+          {filters.length > 0 && (
+            <FilterPanel
+              filters={filters}
+              values={Object.fromEntries(active.map((a) => [a.filter.key, a.value]))}
+              onChange={update}
+            />
           )}
-          <div
-            role="group"
-            aria-label="Layout"
-            className="rounded-control border-line flex border p-0.5"
-          >
-            {toggle("list", List, "List view")}
-            {toggle("grid", LayoutGrid, "Grid view")}
+          <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto">
+            {sortable.length > 0 && (
+              <label className="relative">
+                <span className="sr-only">Sort</span>
+                <ArrowDownUp
+                  className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                  aria-hidden
+                />
+                <select
+                  aria-label="Sort"
+                  value={params.get("sort") ?? ""}
+                  onChange={(e) => update({ sort: e.target.value })}
+                  className={cn(control, "h-10 w-auto max-w-44 pl-9")}
+                >
+                  <option value="">Default order</option>
+                  {sortable.flatMap((c) => [
+                    <option key={c.key} value={c.key}>
+                      {c.header} ↑
+                    </option>,
+                    <option key={`-${c.key}`} value={`-${c.key}`}>
+                      {c.header} ↓
+                    </option>,
+                  ])}
+                </select>
+              </label>
+            )}
+            <div
+              role="group"
+              aria-label="Layout"
+              className="rounded-control border-line flex h-10 items-center border bg-white/50 p-0.5"
+            >
+              {toggle("list", List, "List view")}
+              {toggle("grid", LayoutGrid, "Grid view")}
+            </div>
           </div>
         </div>
+        {active.length > 0 && (
+          <ul className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filters in use">
+            {active.map(({ filter, value }) => (
+              <li key={filter.key}>
+                <button
+                  type="button"
+                  onClick={() => update({ [filter.key]: "" })}
+                  aria-label={`Remove filter ${filter.label}`}
+                  className="bg-ink/[0.06] hover:bg-ink/[0.1] inline-flex items-center gap-1.5 rounded-full py-1 pr-2 pl-3 text-xs font-medium transition-colors"
+                >
+                  <span className="text-muted">{filter.label}:</span>
+                  {filter.options?.find((o) => o.value === value)?.label ?? formatDate(value)}
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              </li>
+            ))}
+            {active.length > 1 && (
+              <li>
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="text-muted hover:text-ink px-1 text-xs font-medium underline-offset-4 hover:underline"
+                >
+                  Clear all
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
       </div>
 
       {rows.length === 0 && !narrowed ? (
@@ -377,5 +394,100 @@ export function DataView<T>({
         </footer>
       )}
     </section>
+  );
+}
+
+/** Filters live behind one button, so the toolbar stays a single tidy row on any screen. */
+function FilterPanel<T>({
+  filters,
+  values,
+  onChange,
+}: {
+  filters: Filter<T>[];
+  values: Record<string, string>;
+  onChange: (changes: Record<string, string>) => void;
+}) {
+  const count = Object.keys(values).length;
+  const choices = filters.filter((f) => f.options);
+  const dates = filters.filter((f) => !f.options);
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            control,
+            "inline-flex h-10 shrink-0 items-center gap-2 font-medium transition-colors hover:bg-white/90",
+            count > 0 && "border-ink/30",
+          )}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+          <span className="sr-only sm:not-sr-only">Filters</span>
+          {count > 0 && (
+            <span className="bg-ink grid size-5 place-items-center rounded-full text-[11px] text-white">
+              {count}
+            </span>
+          )}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={8}
+          collisionPadding={12}
+          className="rounded-card glass animate-pop-in z-50 w-[min(22rem,calc(100vw-1.5rem))] border p-4 shadow-[0_20px_50px_-20px_rgb(10_10_10/0.35)]"
+        >
+          <div className="space-y-3">
+            {choices.map((f) => (
+              <label key={f.key} className="block">
+                <span className="text-muted mb-1 block text-xs font-medium">{f.label}</span>
+                <select
+                  aria-label={`Filter by ${f.label.toLowerCase()}`}
+                  value={values[f.key] ?? ""}
+                  onChange={(e) => onChange({ [f.key]: e.target.value })}
+                  className={cn(control, "h-10 w-full")}
+                >
+                  <option value="">All</option>
+                  {f.options!.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {dates.length > 0 && (
+              <div className="grid grid-cols-2 gap-2">
+                {dates.map((f) => (
+                  <label key={f.key} className="block min-w-0">
+                    <span className="text-muted mb-1 block text-xs font-medium">{f.label}</span>
+                    <input
+                      type="date"
+                      aria-label={`Filter by ${f.label.toLowerCase()} date`}
+                      value={values[f.key] ?? ""}
+                      onChange={(e) => onChange({ [f.key]: e.target.value })}
+                      className={cn(control, "h-10 w-full min-w-0")}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="border-line mt-4 flex items-center justify-between border-t pt-3">
+            <button
+              type="button"
+              disabled={!count}
+              onClick={() => onChange(Object.fromEntries(filters.map((f) => [f.key, ""])))}
+              className="text-muted hover:text-ink text-sm font-medium disabled:opacity-40"
+            >
+              Reset
+            </button>
+            <Popover.Close asChild>
+              <Button size="sm">Done</Button>
+            </Popover.Close>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

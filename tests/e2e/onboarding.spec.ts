@@ -108,13 +108,17 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await owner.getByRole("button", { name: "Save changes" }).click();
   await expect(owner.getByText("Organisation details saved.").first()).toBeVisible();
   await expect(owner.getByText(new RegExp(`/o/${slug}$`))).toBeVisible();
-  await owner.getByLabel("Turn on AI help").check();
-  await owner.getByLabel("Monthly limit").fill("50");
-  await owner.getByRole("button", { name: "Save AI settings" }).click();
-  await expect(owner.getByText("AI help is on.").first()).toBeVisible();
+  await owner.getByRole("link", { name: "Receipts", exact: true }).click();
+  await expect(owner).toHaveURL(/settings\?tab=receipts/);
+  const rule = owner.getByLabel("A receipt is required from (₦)");
+  await expect(rule).toHaveValue("20,000");
+  await rule.fill("15,000");
+  await owner.getByRole("button", { name: "Save receipt rule" }).click();
+  await expect(owner.getByText("Receipt rule saved.").first()).toBeVisible();
   await owner.reload();
-  await expect(owner.getByLabel("Turn on AI help")).toBeChecked();
-  await expect(owner.getByLabel("Monthly limit")).toHaveValue("50");
+  await expect(owner.getByLabel("A receipt is required from (₦)")).toHaveValue("15,000");
+  await expect(owner.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await owner.screenshot({ animations: "disabled", path: "test-results/settings-receipts.png" });
   await owner.goto(`/o/${slug}/audit`);
   await expect(owner.getByText("Organisation updated").first()).toBeVisible();
   await owner.goto(`/o/${slug}/members`);
@@ -149,6 +153,30 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await expect(stranger).toHaveURL(new RegExp(`/o/${slug}$`));
   await expect(stranger.getByLabel("Switch organisation")).toHaveCount(0);
 
+  // Recovery codes: reminded on the dashboard, shown once, and one gets back in without the phone.
+  await stranger.getByRole("link", { name: "Create them" }).click();
+  await stranger.getByRole("button", { name: "Create recovery codes" }).click();
+  const codes = stranger.getByRole("list", { name: "Recovery codes" }).getByRole("listitem");
+  await expect(codes).toHaveCount(10);
+  const code = (await codes.first().textContent())!.trim();
+  await stranger.screenshot({ animations: "disabled", path: "test-results/recovery-codes.png" });
+  const lost = await (await browser.newContext()).newPage();
+  await signIn(lost, ownerEmail);
+  await expect(lost).toHaveURL(/mfa/);
+  await lost.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();
+  await lost.getByLabel("Recovery code").fill("AAAAA-22222");
+  await lost.getByRole("button", { name: "Use recovery code" }).click();
+  await expect(lost.getByText("That code didn't work, or it was already used.")).toBeVisible();
+  await lost.getByLabel("Recovery code").fill(code.toLowerCase());
+  await lost.getByRole("button", { name: "Use recovery code" }).click();
+  await expect(lost.getByText("Recovery code accepted").first()).toBeVisible();
+  await expect(lost.getByRole("button", { name: "Set up two-step verification" })).toBeVisible();
+  await enrol(lost);
+  await expect(lost).toHaveURL(new RegExp(`/o/${slug}$`));
+  await expect(lost.getByText("Save recovery codes")).toBeVisible();
+  await stranger.reload();
+  await expect(stranger).toHaveURL(/sign-in/);
+
   await page.goto("/platform");
   await page.getByRole("button", { name: `Manage Acme Group ${id}` }).click();
   await page.getByLabel("Reason").fill("Testing suspension");
@@ -163,8 +191,8 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
     path: "test-results/platform.png",
     fullPage: true,
   });
-  await owner.goto(`/o/${slug}`);
-  await expect(owner.getByRole("heading", { name: /is suspended/ })).toBeVisible();
+  await lost.goto(`/o/${slug}`);
+  await expect(lost.getByRole("heading", { name: /is suspended/ })).toBeVisible();
 });
 
 test("password reset changes the password", async ({ page, request }) => {

@@ -32,7 +32,7 @@ insert into departments (org_id, name, code) values (pg_temp.v('org-a'), 'Financ
 insert into t select code, id::text from departments where org_id = pg_temp.v('org-a');
 
 -- Numbering
-select is((select count(*)::int from number_sequences where org_id = pg_temp.v('org-a')), 4, 'numbering is ready for a new organisation');
+select is((select count(*)::int from number_sequences where org_id = pg_temp.v('org-a')), 3, 'numbering is ready for a new organisation');
 select is(app.next_number(pg_temp.v('org-a'), 'request'), 'REQ-' || to_char(now() at time zone 'Africa/Lagos', 'YYYY') || '-0001', 'first number');
 select is(app.next_number(pg_temp.v('org-a'), 'request'), 'REQ-' || to_char(now() at time zone 'Africa/Lagos', 'YYYY') || '-0002', 'next number');
 select is(app.next_number(pg_temp.v('org-b'), 'request'), 'REQ-' || to_char(now() at time zone 'Africa/Lagos', 'YYYY') || '-0001', 'organisations count separately');
@@ -49,7 +49,7 @@ select throws_ok($$ select * from number_counters $$, '42501', null, 'counters a
 select throws_ok($$ select app.next_number(pg_temp.v('org-a'), 'request') $$, '42501', null, 'clients cannot use up numbers');
 select pg_temp.login(5);
 select throws_ok($$ select save_category(pg_temp.v('org-a'), null, 'X1') $$, '42501', 'not_allowed', 'another organisation cannot configure');
-select is((select count(*)::int from number_sequences), 4, 'another organisation is invisible');
+select is((select count(*)::int from number_sequences), 3, 'another organisation is invisible');
 select pg_temp.login(1, 'aal1');
 select throws_ok($$ select save_numbering(pg_temp.v('org-a'), 'request', 'RQ', 'year', 4::smallint) $$, '42501', 'mfa_required', 'configuration needs MFA');
 select pg_temp.login(1);

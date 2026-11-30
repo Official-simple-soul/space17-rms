@@ -1,5 +1,6 @@
 import { isDate } from "@/lib/data-view";
-import { itemErrors, type ItemDraft } from "@/lib/line-items";
+import { formatMoney } from "@/lib/format";
+import { itemErrors, lineTotal, type ItemDraft } from "@/lib/line-items";
 
 export type ExpenseForm = {
   description: string;
@@ -10,6 +11,8 @@ export type ExpenseForm = {
   phone: string;
   noReceipt: boolean;
   reason: string;
+  receiptKind: "seller" | "voucher" | null;
+  voucher: string;
   items: ItemDraft[];
   /** Files already uploaded as the vendor's receipt. */
   receipts: number;
@@ -24,13 +27,21 @@ export type ExpenseErrors = Partial<
     | "phone"
     | "reason"
     | "receipt"
+    | "kind"
+    | "voucher"
     | "list",
     string
   >
 > & { items: Record<string, string> };
 
 /** Mirrors the database's checks so problems show beside the answer; null when ready to submit. */
-export function checkExpense(f: ExpenseForm, today: string): ExpenseErrors | null {
+export function checkExpense(
+  f: ExpenseForm,
+  today: string,
+  /** From this amount, in kobo, a receipt is required. */
+  receiptFrom: number,
+  currency = "NGN",
+): ExpenseErrors | null {
   const errors: ExpenseErrors = { items: itemErrors(f.items) };
   if (f.description.trim().length < 3) errors.description = "Say what was bought.";
   if (!isDate(f.date)) errors.date = "Choose the date of purchase.";
@@ -43,10 +54,18 @@ export function checkExpense(f: ExpenseForm, today: string): ExpenseErrors | nul
   if (f.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(f.phone.trim()))
     errors.phone = "Check the number, or leave it blank.";
   if (!f.items.length) errors.list = "Add at least one item.";
+  const total = f.items.reduce((sum, i) => sum + lineTotal(i), 0);
   if (f.noReceipt) {
+    if (total >= receiptFrom)
+      errors.receipt = `A receipt is needed from ${formatMoney(receiptFrom, currency)}.`;
+    else if (f.receipts) errors.receipt = "Remove the receipt, or choose I have a receipt.";
     if (f.reason.trim().length < 5) errors.reason = "Say why there is no receipt.";
-    if (f.receipts) errors.receipt = "Remove the receipt, or choose I have a receipt.";
-  } else if (!f.receipts) errors.receipt = "Add the receipt.";
+  } else {
+    if (!f.receipts) errors.receipt = "Add a photo of the receipt.";
+    if (!f.receiptKind) errors.kind = "Is it the seller's receipt or our voucher?";
+    else if (f.receiptKind === "voucher" && !/^[0-9]{1,9}$/.test(f.voucher.trim()))
+      errors.voucher = "Enter the number printed on the voucher.";
+  }
   const clean = Object.keys(errors).length === 1 && !Object.keys(errors.items).length;
   return clean ? null : errors;
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ActionForm } from "@/components/ui/action-form";
+import { Captcha } from "@/components/ui/captcha";
 import { TextField } from "@/components/ui/field";
 import { requestReset, resetPassword, signIn } from "../actions";
 
@@ -33,6 +34,7 @@ export function SignInForm({ next }: { next?: string }) {
               Forgot password?
             </Link>
           </div>
+          <Captcha attempt={state} />
         </>
       )}
     </ActionForm>
@@ -43,13 +45,16 @@ export function ForgotForm() {
   return (
     <ActionForm action={requestReset} keepMessage submit="Send reset link" fullWidth>
       {(state) => (
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="username"
-          errors={state.fieldErrors?.email}
-        />
+        <>
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            errors={state.fieldErrors?.email}
+          />
+          <Captcha attempt={state} />
+        </>
       )}
     </ActionForm>
   );

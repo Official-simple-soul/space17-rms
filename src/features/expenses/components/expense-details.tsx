@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/surface";
 import { Term } from "@/components/ui/term";
 import { Files } from "@/features/files/components/files";
 import { formatDate, formatDateTime, formatMoney, formatMonth } from "@/lib/format";
-import { FUNDING, PROOF, type ExpenseDetail } from "../schema";
+import { FUNDING, PROOF, type ExpenseDetail, RECEIPT_KINDS } from "../schema";
 
 const KINDS = { vendor_receipt: "Receipt", ...PROOF };
 
@@ -21,6 +21,12 @@ export function ExpenseDetails({ expense: e, base }: { expense: ExpenseDetail; b
           <Term label="Location">{e.location ?? "—"}</Term>
           {e.phone && <Term label="Phone">{e.phone}</Term>}
           <Term label="Paid with">{FUNDING[e.funding]}</Term>
+          {e.receipt_kind && (
+            <Term label="Receipt">
+              {RECEIPT_KINDS[e.receipt_kind]}
+              {e.voucher_number && ` No. ${e.voucher_number}`}
+            </Term>
+          )}
           {e.request && (
             <Term label="Request">
               {e.request.visible ? (

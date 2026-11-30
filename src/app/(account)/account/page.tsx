@@ -3,14 +3,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Notice, PageHeader } from "@/components/ui/surface";
 import { ProfileForm } from "@/features/account/components/profile-form";
-import { EnrolPanel } from "@/features/auth/components/mfa-panel";
-import { listMyOrganisations, requireSession } from "@/lib/auth/session";
+import { EnrolPanel, RecoveryCodes } from "@/features/auth/components/mfa-panel";
+import { listMyOrganisations, recoveryCodesLeft, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Account" };
 
 export default async function AccountPage() {
   const session = await requireSession();
   const organisations = (await listMyOrganisations()).filter((o) => o.isOpen);
+  const codesLeft = session.aal === "aal2" ? await recoveryCodesLeft() : 0;
   return (
     <>
       <PageHeader title="Account" description="Your profile and sign-in security." />
@@ -22,12 +23,18 @@ export default async function AccountPage() {
         <Card className="p-6">
           <h2 className="mb-5 font-semibold">Security</h2>
           {session.aal === "aal2" ? (
-            <Notice>
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="size-4" aria-hidden />
-                Two-step verification is on.
-              </span>
-            </Notice>
+            <div className="space-y-6">
+              <Notice>
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="size-4" aria-hidden />
+                  Two-step verification is on.
+                </span>
+              </Notice>
+              <section id="recovery" className="scroll-mt-24">
+                <h3 className="mb-3 text-sm font-semibold">Recovery codes</h3>
+                <RecoveryCodes left={codesLeft ?? 0} />
+              </section>
+            </div>
           ) : (
             <EnrolPanel next="/account" />
           )}

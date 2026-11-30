@@ -100,13 +100,17 @@ test("admin sets up categories and numbering", async ({ page, browser }) => {
   await expect(page.getByText(/1–20 of \d+/).first()).toBeVisible();
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByText(/21–\d+ of \d+/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByLabel("Filter by area").selectOption("numbering");
+  await page.keyboard.press("Escape");
   await expect(page.getByText("1–1 of 1").first()).toBeVisible();
   await page.getByRole("button", { name: /^View Numbering updated/ }).click();
   await expect(page.getByRole("dialog")).toContainText("REQ");
   await expect(page.getByRole("dialog")).toContainText("RQ");
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByLabel("Filter by to date").fill("2020-01-01");
+  await page.keyboard.press("Escape");
   await expect(page.getByText("No matches").first()).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(page.getByText(/1–20 of \d+/).first()).toBeVisible();

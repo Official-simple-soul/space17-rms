@@ -1,5 +1,6 @@
 "use server";
 
+import { CAPTCHA_FAILED, passedCaptcha } from "@/lib/captcha";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export async function requestToJoin(_: ActionState, form: FormData): Promise<Act
     })
     .safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
+  if (!(await passedCaptcha(form))) return CAPTCHA_FAILED;
   const v = input.data;
   const done = {
     ok: true,

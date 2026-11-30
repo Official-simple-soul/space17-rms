@@ -20,9 +20,10 @@ const good = {
   amount: 1500,
   funding: "Department funds",
   receipt: "Yes",
+  kind: "Seller's receipt",
 };
 const check = (cells: Record<string, unknown>, c = choices) =>
-  checkRows([{ row: 2, cells: { ...good, ...cells } as never }], c, "2026-11-25")[0];
+  checkRows([{ row: 2, cells: { ...good, ...cells } as never }], c, "2026-11-25", 2_000_000)[0];
 
 describe("reading cells", () => {
   it("reads dates the ways people write them", () => {
@@ -91,9 +92,28 @@ describe("checking rows", () => {
     ]);
     expect(check({ department: "kitchen" }, several).errors).toEqual([]);
   });
+  it("needs a receipt from the set amount, and a number for our vouchers", () => {
+    expect(check({ amount: 20000, receipt: "No", reason: "Market stall" }).errors).toEqual([
+      "A receipt is needed from ₦20,000.00. Answer Yes and add it after uploading.",
+    ]);
+    expect(check({ kind: "" }).errors).toEqual([
+      "Choose Seller's receipt or Our voucher under Receipt type.",
+    ]);
+    expect(check({ kind: "Our voucher" }).errors).toEqual(["Add the voucher number."]);
+    expect(check({ kind: "Our voucher", voucher: "0123" })).toMatchObject({
+      errors: [],
+      receiptKind: "voucher",
+      voucher: "123",
+    });
+  });
   it("skips empty rows", () => {
     expect(
-      checkRows([{ row: 3, cells: { date: null, description: " " } }], choices, "2026-11-25"),
+      checkRows(
+        [{ row: 3, cells: { date: null, description: " " } }],
+        choices,
+        "2026-11-25",
+        2_000_000,
+      ),
     ).toEqual([]);
   });
 });

@@ -2,7 +2,6 @@ export const DOCUMENTS = {
   request: "Requests",
   report: "Reports",
   payment: "Payments",
-  internal_receipt: "Cash Purchase Receipts",
 } as const;
 export type DocumentType = keyof typeof DOCUMENTS;
 export const RESETS = {

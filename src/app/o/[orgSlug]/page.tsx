@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, PageHeader } from "@/components/ui/surface";
+import { Card, Notice, PageHeader } from "@/components/ui/surface";
 import { getMyWork } from "@/features/requests/repository";
 import { SetupChecklist, SetupWarnings } from "@/features/setup/components/setup-checklist";
 import { SetupNudge } from "@/features/setup/components/setup-nudge";
@@ -24,7 +24,7 @@ import { describeWarning } from "@/features/setup/warnings";
 import { opens } from "@/lib/auth/access";
 import { GuidedTour, TourButton, type TourStep } from "@/features/tour/components/guided-tour";
 import { tourNeeded } from "@/features/tour/repository";
-import { getOrganisationContext } from "@/lib/auth/session";
+import { getOrganisationContext, recoveryCodesLeft } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -32,11 +32,12 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
   const { orgSlug } = await params;
   const { session, organisation, can } = await getOrganisationContext(orgSlug);
   const manage = can("org.manage") || can("config.manage");
-  const [work, counts, warnings, firstVisit] = await Promise.all([
+  const [work, counts, warnings, firstVisit, codesLeft] = await Promise.all([
     getMyWork(organisation.id),
     manage ? getSetupCounts(organisation.id) : null,
     manage ? listSetupWarnings(organisation.id) : [],
     tourNeeded(organisation.id),
+    session.aal === "aal2" ? recoveryCodesLeft() : null,
   ]);
   const base = `/o/${orgSlug}`;
   const tasks = [
@@ -277,6 +278,16 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           </div>
         }
       />
+      {codesLeft === 0 && (
+        <div className="mb-6">
+          <Notice>
+            Save recovery codes so a lost phone doesn&apos;t lock you out.{" "}
+            <Link href="/account#recovery" className="font-medium underline">
+              Create them
+            </Link>
+          </Notice>
+        </div>
+      )}
       {can("requests.create") && (
         <Link
           href={`${base}/requests/new`}

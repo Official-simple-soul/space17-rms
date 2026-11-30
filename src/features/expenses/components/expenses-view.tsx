@@ -6,7 +6,7 @@ import { DataView, type Column, type ServerPaging } from "@/components/ui/data-v
 import type { ListView } from "@/config/constants";
 import { formatDate, formatMoney } from "@/lib/format";
 import { EVIDENCE, FUNDING, STATUSES, type ExpenseFlag, type ExpenseStatus } from "../schema";
-import { ExpenseFlags, ExpenseStatusBadge, ReceiptStatus } from "./expense-badges";
+import { ExpenseStatusBadge, ReceiptStatus } from "./expense-badges";
 
 export type ExpenseRow = {
   id: string;
@@ -43,12 +43,6 @@ export function ExpensesView({
   categories: Option[];
   departments: Option[];
 }) {
-  // A draft's gaps are still being filled in, so only submitted expenses show flags.
-  // The receipt has its own column, so it isn't repeated here.
-  const flags = (r: ExpenseRow) =>
-    r.status === "draft" || r.status === "cancelled" ? null : (
-      <ExpenseFlags flags={r.flags.filter((f) => f !== "missing_receipt")} />
-    );
   const receipt = (r: ExpenseRow, compact = false) => (
     <ReceiptStatus evidence={r.evidence} draft={r.status === "draft"} compact={compact} />
   );
@@ -78,12 +72,7 @@ export function ExpensesView({
       key: "description",
       header: "Expense",
       sort: (r) => r.description,
-      cell: (r) => (
-        <div className="space-y-1.5">
-          {link(r)}
-          {flags(r)}
-        </div>
-      ),
+      cell: (r) => link(r),
     },
     ...(mode === "mine"
       ? []
@@ -95,8 +84,8 @@ export function ExpensesView({
             sort: (r: ExpenseRow) => r.by,
             cell: (r: ExpenseRow) => (
               <>
-                {r.by}
-                <span className="text-muted block text-xs">{r.department}</span>
+                <span className="whitespace-nowrap">{r.by}</span>
+                <span className="text-muted block text-xs whitespace-nowrap">{r.department}</span>
               </>
             ),
           },
@@ -170,10 +159,7 @@ export function ExpensesView({
           <p className="text-muted mb-2 text-sm">
             {[mode !== "mine" && r.by, r.category, date(r)].filter(Boolean).join(" · ")}
           </p>
-          <div className="flex flex-wrap gap-1.5">
-            {receipt(r)}
-            {flags(r)}
-          </div>
+          <div className="flex flex-wrap items-center gap-1.5">{receipt(r)}</div>
         </>
       )}
       empty={

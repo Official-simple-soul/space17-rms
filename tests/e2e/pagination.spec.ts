@@ -62,10 +62,15 @@ test("people are paged, searched and sorted by the server", async ({ page }) => 
   await expect(page.getByText("1–20 of 45").first()).toBeVisible();
   // Changes made in quick succession are all kept.
   await page.getByLabel("Sort").selectOption("-name");
+  await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByLabel("Filter by status").selectOption("active");
   await page.getByLabel("Filter by role").selectOption({ label: "Organisation admin" });
   await expect(page.getByText("1–1 of 1").first()).toBeVisible();
   await expect(page).toHaveURL(/sort=-name&status=active&role=/);
+  await page.keyboard.press("Escape");
+  const chips = page.getByRole("list", { name: "Filters in use" });
+  await expect(chips).toContainText("Status:Active");
+  await page.screenshot({ animations: "disabled", path: "test-results/list-toolbar.png" });
   await page.goto(`${base}/members?page=99`);
   await expect(page.getByText("1–20 of 45").first()).toBeVisible();
 });

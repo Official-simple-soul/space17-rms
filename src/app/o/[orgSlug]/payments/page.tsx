@@ -1,3 +1,4 @@
+import { Table } from "lucide-react";
 import type { Metadata } from "next";
 import { MfaNotice } from "@/components/layout/mfa-notice";
 import { DownloadLink, queryString } from "@/components/ui/download-link";
@@ -39,8 +40,8 @@ export default async function PaymentsPage({
         action={
           tab === "history" &&
           can("exports.create") && (
-            <DownloadLink href={`/o/${orgSlug}/payments/export${queryString(query)}`}>
-              Download Excel
+            <DownloadLink href={`/o/${orgSlug}/payments/export${queryString(query)}`} icon={Table}>
+              Export to Excel
             </DownloadLink>
           )
         }

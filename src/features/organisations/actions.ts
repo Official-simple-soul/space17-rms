@@ -1,5 +1,6 @@
 "use server";
 
+import { CAPTCHA_FAILED, passedCaptcha } from "@/lib/captcha";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failure, invalid, type ActionState } from "@/lib/action-state";
@@ -75,6 +76,7 @@ export async function updateOrganisation(_: ActionState, form: FormData): Promis
 export async function requestAccess(_: ActionState, form: FormData): Promise<ActionState> {
   const input = accessRequestSchema.safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
+  if (!(await passedCaptcha(form))) return CAPTCHA_FAILED;
   const done = {
     ok: true,
     message: "Thanks. We'll review your request and email you if it's approved.",

@@ -19,10 +19,12 @@ export const funding = z.enum(["department", "personal"]);
 
 export const EVIDENCE = {
   vendor_receipt: "Receipt",
-  internal_receipt: "Our receipt",
   missing: "No receipt",
 } as const;
-export const evidence = z.enum(["vendor_receipt", "internal_receipt", "missing"]);
+export const evidence = z.enum(["vendor_receipt", "missing"]);
+
+export const RECEIPT_KINDS = { seller: "Seller's receipt", voucher: "Our voucher" } as const;
+export type ReceiptKind = keyof typeof RECEIPT_KINDS;
 
 export const FLAGS = {
   missing_receipt: "No receipt",
@@ -147,19 +149,10 @@ export const expenseDetail = z.object({
       is_payee: z.boolean(),
     })
     .nullable(),
-  receipts: z.array(
-    z.object({
-      id: z.uuid(),
-      number: z.string(),
-      status: z.enum(["issued", "voided"]),
-      issued_by: z.string(),
-      issued_at: z.string(),
-      void_reason: z.string().nullable(),
-      verify_token: z.string(),
-    }),
-  ),
-  can_issue_receipt: z.boolean(),
-  can_void_receipt: z.boolean(),
+  receipt_kind: z.enum(["seller", "voucher"]).nullable(),
+  voucher_number: z.number().nullable(),
+  /** From this amount a receipt is required. */
+  receipt_required_from_minor: z.number(),
 });
 export type ExpenseDetail = z.infer<typeof expenseDetail>;
 
@@ -178,6 +171,8 @@ export const draftSchema = z.object({
   funding,
   noReceipt: z.boolean(),
   reason: z.string().max(500),
+  receiptKind: z.enum(["seller", "voucher"]).nullable(),
+  voucher: z.number().int().min(1).max(999_999_999).nullable(),
   items: z
     .array(
       z.object({

@@ -16,8 +16,6 @@ import { getExpense } from "@/features/expenses/repository";
 import { MarkRead } from "@/features/notifications/components/mark-read";
 import { getOrganisation } from "@/features/organisations/repository";
 import { RepaymentCard } from "@/features/payments/components/repayment-card";
-import { ReceiptCard } from "@/features/receipts/components/receipt-card";
-import { getAiSettings } from "@/features/receipts/repository";
 import { getRepaymentAccount } from "@/features/payments/repository";
 import { getMyWork } from "@/features/requests/repository";
 import { getOrganisationContext } from "@/lib/auth/session";
@@ -35,10 +33,9 @@ export default async function ExpensePage({
     getMyWork(organisation.id),
   ]);
   if (!expense) notFound();
-  const [bank, details, ai] = await Promise.all([
+  const [bank, details] = await Promise.all([
     expense.repayment?.can_pay ? getRepaymentAccount(expense.id) : null,
     getOrganisation(organisation.id),
-    expense.can_issue_receipt ? getAiSettings(organisation.id) : null,
   ]);
   const base = `/o/${orgSlug}`;
   const back = expense.can_decide ? `${base}/expenses?tab=inbox` : `${base}/expenses`;
@@ -92,7 +89,6 @@ export default async function ExpensePage({
               <DecideExpense expense={expense} />
             </Card>
           )}
-          <ReceiptCard expense={expense} base={base} ai={ai?.can_use ?? false} />
           <RepaymentCard
             expense={expense}
             bank={bank}

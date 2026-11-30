@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
   orgId: z.uuid(),
-  type: z.enum(["request", "report", "payment", "internal_receipt"]),
+  type: z.enum(["request", "report", "payment"]),
   prefix: z
     .string()
     .trim()

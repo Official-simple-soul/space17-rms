@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { sessionCookies } from "@/lib/supabase/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { LAST_ORG_COOKIE } from "@/config/constants";
 import { env } from "@/config/env";
@@ -9,7 +10,6 @@ const PUBLIC = [
   "/request-access",
   "/invite",
   "/join",
-  "/verify",
   "/auth",
   "/api/jobs",
 ];
@@ -18,6 +18,7 @@ const PUBLIC = [
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.supabaseUrl, env.supabaseKey, {
+    cookieOptions: sessionCookies,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (items) => {

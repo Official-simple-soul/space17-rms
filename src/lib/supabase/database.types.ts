@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"expense_lines": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"category_id": string | null,"created_at": string,"department_id": string | null,"description": string,"entered_by": string,"expense_date": string | null,"funding": string,"id": string,"import_batch": string | null,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string | null,"org_id": string,"paid_by_membership_id": string | null,"report_id": string | null,"request_id": string | null,"seller_location": string | null,"seller_name": string,"seller_phone": string | null,"status": string,"submitted_at": string | null,"total_minor": number,"updated_at": string
+                    "accepted_at": string | null,"accepted_by": string | null,"category_id": string | null,"created_at": string,"department_id": string | null,"description": string,"entered_by": string,"expense_date": string | null,"funding": string,"id": string,"import_batch": string | null,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string | null,"org_id": string,"paid_by_membership_id": string | null,"receipt_kind": string | null,"report_id": string | null,"request_id": string | null,"seller_location": string | null,"seller_name": string,"seller_phone": string | null,"status": string,"submitted_at": string | null,"total_minor": number,"updated_at": string,"voucher_number": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by": string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id": string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by": string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id": string,"paid_by_membership_id"?: string | null,"receipt_kind"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string,"voucher_number"?: number | null
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by"?: string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id"?: string,"paid_by_membership_id"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"category_id"?: string | null,"created_at"?: string,"department_id"?: string | null,"description"?: string,"entered_by"?: string,"expense_date"?: string | null,"funding"?: string,"id"?: string,"import_batch"?: string | null,"lock_version"?: number,"no_receipt"?: boolean,"no_receipt_reason"?: string | null,"org_id"?: string,"paid_by_membership_id"?: string | null,"receipt_kind"?: string | null,"report_id"?: string | null,"request_id"?: string | null,"seller_location"?: string | null,"seller_name"?: string,"seller_phone"?: string | null,"status"?: string,"submitted_at"?: string | null,"total_minor"?: number,"updated_at"?: string,"voucher_number"?: number | null
                   }
                   Relationships: [
                     {
@@ -428,44 +428,6 @@ isOneToOne: false
       columns: ["org_id","request_id"]
 isOneToOne: false
       referencedRelation: "requests"
-      referencedColumns: ["org_id","id"]
-    }
-                  ]
-                },"internal_receipts": {
-                  Row: {
-                    "expense_line_id": string,"id": string,"issued_at": string,"issued_by": string,"number": string,"org_id": string,"replaces_id": string | null,"snapshot": NonNullable<Json>,"status": string,"verify_token": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "expense_line_id": string,"id"?: string,"issued_at"?: string,"issued_by": string,"number": string,"org_id": string,"replaces_id"?: string | null,"snapshot": NonNullable<Json>,"status"?: string,"verify_token"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
-                  }
-                  Update: {
-                    "expense_line_id"?: string,"id"?: string,"issued_at"?: string,"issued_by"?: string,"number"?: string,"org_id"?: string,"replaces_id"?: string | null,"snapshot"?: NonNullable<Json>,"status"?: string,"verify_token"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "internal_receipts_org_id_expense_line_id_fkey"
-      columns: ["org_id","expense_line_id"]
-isOneToOne: false
-      referencedRelation: "expense_lines"
-      referencedColumns: ["org_id","id"]
-    },{
-      foreignKeyName: "internal_receipts_org_id_issued_by_fkey"
-      columns: ["org_id","issued_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
-      referencedColumns: ["org_id","id"]
-    },{
-      foreignKeyName: "internal_receipts_org_id_replaces_id_fkey"
-      columns: ["org_id","replaces_id"]
-isOneToOne: false
-      referencedRelation: "internal_receipts"
-      referencedColumns: ["org_id","id"]
-    },{
-      foreignKeyName: "internal_receipts_org_id_voided_by_fkey"
-      columns: ["org_id","voided_by"]
-isOneToOne: false
-      referencedRelation: "memberships"
       referencedColumns: ["org_id","id"]
     }
                   ]
@@ -749,14 +711,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "ai_enabled": boolean,"ai_monthly_limit": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string
+                    "ai_enabled": boolean,"ai_monthly_limit": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"receipt_required_from_minor": number,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1235,6 +1197,38 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"voucher_gaps": {
+                  Row: {
+                    "department_id": string,"explained_at": string,"explained_by": string,"from_number": number,"id": string,"org_id": string,"reason": string,"report_id": string,"to_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "department_id": string,"explained_at"?: string,"explained_by": string,"from_number": number,"id"?: string,"org_id": string,"reason": string,"report_id": string,"to_number": number
+                  }
+                  Update: {
+                    "department_id"?: string,"explained_at"?: string,"explained_by"?: string,"from_number"?: number,"id"?: string,"org_id"?: string,"reason"?: string,"report_id"?: string,"to_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "voucher_gaps_org_id_department_id_fkey"
+      columns: ["org_id","department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "voucher_gaps_org_id_explained_by_fkey"
+      columns: ["org_id","explained_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "voucher_gaps_org_id_report_id_fkey"
+      columns: ["org_id","report_id"]
+isOneToOne: false
+      referencedRelation: "reports"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1295,6 +1289,9 @@ isOneToOne: false
 "create_org_invite":
 { Args: { "p_email": string }; Returns: string
                            },
+"create_recovery_codes":
+{ Args: { "p_codes": (string)[] }; Returns: undefined
+                           },
 "decide_adjustment":
 { Args: { "p_approve": boolean,"p_id": string,"p_note"?: string }; Returns: undefined
                            },
@@ -1329,14 +1326,14 @@ isOneToOne: false
               "departments": (string)[],"id": string,"name": string
             }[]
                            },
+"explain_voucher_gap":
+{ Args: { "p_from": number,"p_reason": string,"p_report": string,"p_to": number }; Returns: undefined
+                           },
 "finish_attachment":
 { Args: { "p_id": string,"p_sha256": string,"p_size": number }; Returns: undefined
                            },
 "finish_email":
 { Args: { "p_attempt": number,"p_error"?: string,"p_id": string,"p_ok": boolean }; Returns: undefined
-                           },
-"finish_receipt_draft":
-{ Args: { "p_input": number,"p_model": string,"p_ok": boolean,"p_output": number,"p_usage": string }; Returns: undefined
                            },
 "finish_tour":
 { Args: { "p_org": string }; Returns: undefined
@@ -1347,9 +1344,6 @@ isOneToOne: false
             }[]
                            },
 "get_expense":
-{ Args: { "p_id": string }; Returns: Json
-                           },
-"get_internal_receipt":
 { Args: { "p_id": string }; Returns: Json
                            },
 "get_join_code":
@@ -1385,9 +1379,6 @@ isOneToOne: false
                            },
 "invite_member":
 { Args: { "p_department"?: string,"p_email": string,"p_org": string,"p_role": string }; Returns: string
-                           },
-"issue_internal_receipt":
-{ Args: { "p_description"?: string,"p_line": string,"p_lock": number }; Returns: string
                            },
 "linkable_requests":
 { Args: { "p_org": string }; Returns: {
@@ -1523,6 +1514,9 @@ isOneToOne: false
 "record_repayment":
 { Args: { "p_amount": number,"p_line": string,"p_lock": number,"p_method": string,"p_note": string,"p_paid_on": string,"p_reference": string }; Returns: string
                            },
+"recovery_codes_left":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "reject_join_request":
 { Args: { "p_id": string,"p_org": string }; Returns: undefined
                            },
@@ -1587,7 +1581,7 @@ isOneToOne: false
 { Args: { "p_code": string,"p_id": string,"p_name": string,"p_org": string,"p_parent": string }; Returns: string
                            },
 "save_expense":
-{ Args: { "p_category": string,"p_date": string,"p_department": string,"p_description": string,"p_funding": string,"p_id": string,"p_items": Json,"p_location": string,"p_lock": number,"p_no_receipt": boolean,"p_org": string,"p_phone": string,"p_reason": string,"p_request": string,"p_seller": string }; Returns: Json
+{ Args: { "p_category": string,"p_date": string,"p_department": string,"p_description": string,"p_funding": string,"p_id": string,"p_items": Json,"p_location": string,"p_lock": number,"p_no_receipt": boolean,"p_org": string,"p_phone": string,"p_reason": string,"p_receipt_kind"?: string,"p_request": string,"p_seller": string,"p_voucher"?: number }; Returns: Json
                            },
 "save_numbering":
 { Args: { "p_digits": number,"p_org": string,"p_prefix": string,"p_reset": string,"p_type": string }; Returns: undefined
@@ -1622,6 +1616,9 @@ isOneToOne: false
 "set_organisation_suspended":
 { Args: { "p_org": string,"p_reason": string,"p_suspended": boolean }; Returns: undefined
                            },
+"set_receipt_threshold":
+{ Args: { "p_minor": number,"p_org": string }; Returns: undefined
+                           },
 "set_report_due_day":
 { Args: { "p_day": number,"p_org": string }; Returns: undefined
                            },
@@ -1648,9 +1645,6 @@ isOneToOne: false
                            },
 "start_payment_proof":
 { Args: { "p_mime": string,"p_name": string,"p_payment": string,"p_size": number }; Returns: Json
-                           },
-"start_receipt_draft":
-{ Args: { "p_line": string }; Returns: Json
                            },
 "start_report_file":
 { Args: { "p_field": string,"p_mime": string,"p_name": string,"p_report": string,"p_size": number }; Returns: Json
@@ -1681,14 +1675,11 @@ isOneToOne: false
 "update_organisation":
 { Args: { "p_fiscal_month": number,"p_name": string,"p_org": string,"p_timezone": string }; Returns: undefined
                            },
-"verify_internal_receipt":
-{ Args: { "p_token": string }; Returns: Json
+"use_recovery_code":
+{ Args: { "p_code": string }; Returns: boolean
                            },
 "verify_join_request":
 { Args: { "p_token": string }; Returns: string
-                           },
-"void_internal_receipt":
-{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "void_payment":
 { Args: { "p_id": string,"p_lock": number,"p_reason": string }; Returns: undefined

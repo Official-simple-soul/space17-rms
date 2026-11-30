@@ -257,3 +257,45 @@ export async function decideAdjustment(_: ActionState, form: FormData): Promise<
     message: v.decision === "approve" ? "Adjustment approved." : "Adjustment rejected.",
   };
 }
+
+/** The head says what happened to a run of missing voucher numbers. */
+export async function explainVoucherGap(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      reportId: z.uuid(),
+      from: z.coerce.number().int().min(1),
+      to: z.coerce.number().int().min(1),
+      reason: z
+        .string()
+        .trim()
+        .min(5, "Say what happened, in at least 5 characters.")
+        .max(500, "Keep it under 500 characters."),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("explain_voucher_gap", {
+    p_report: input.data.reportId,
+    p_from: input.data.from,
+    p_to: input.data.to,
+    p_reason: input.data.reason,
+  });
+  revalidatePath("/o/[orgSlug]", "layout");
+  return error ? failure(error) : { ok: true, message: "Reason saved." };
+}
+
+/** The amount from which every expense needs a receipt photo. */
+export async function setReceiptThreshold(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({ orgId: z.uuid(), amount: z.string().trim() })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const minor = input.data.amount === "0" ? 0 : parseMoney(input.data.amount);
+  if (minor === null) return { fieldErrors: { amount: ["Enter an amount, such as 20,000."] } };
+  const { error } = await (
+    await createClient()
+  ).rpc("set_receipt_threshold", { p_org: input.data.orgId, p_minor: minor });
+  refresh();
+  return error ? failure(error) : { ok: true, message: "Receipt rule saved." };
+}

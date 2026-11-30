@@ -77,8 +77,8 @@ export function RequestsView({
             sort: (r: RequestRow) => r.requester,
             cell: (r: RequestRow) => (
               <>
-                {r.requester}
-                <span className="text-muted block text-xs">{r.department}</span>
+                <span className="whitespace-nowrap">{r.requester}</span>
+                <span className="text-muted block text-xs whitespace-nowrap">{r.department}</span>
               </>
             ),
           },

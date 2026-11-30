@@ -1,5 +1,5 @@
 import { isDate } from "@/lib/data-view";
-import { parseMoney } from "@/lib/format";
+import { formatMoney, parseMoney } from "@/lib/format";
 
 /** The most rows one upload may add. */
 export const IMPORT_LIMIT = 200;
@@ -14,11 +14,14 @@ export const COLUMNS = {
   amount: "Amount",
   funding: "Paid with",
   receipt: "Has a receipt?",
+  kind: "Receipt type",
+  voucher: "Voucher number",
   reason: "Why no receipt",
 } as const;
 export type Column = keyof typeof COLUMNS;
 export const FUNDING_CHOICES = ["Department funds", "Personal money"] as const;
 export const RECEIPT_CHOICES = ["Yes", "No"] as const;
+export const KIND_CHOICES = ["Seller's receipt", "Our voucher"] as const;
 
 /** A cell as read from the sheet. */
 export type Cell = string | number | boolean | Date | null;
@@ -42,6 +45,8 @@ export type ImportRow = {
   amountMinor: number;
   funding: "department" | "personal";
   noReceipt: boolean;
+  receiptKind: "seller" | "voucher" | null;
+  voucher: string;
   reason: string;
   errors: string[];
 };
@@ -80,7 +85,13 @@ export function readAmount(cell: Cell | undefined): number | null {
 const isBlank = (r: SheetRow) => Object.values(r.cells).every((c) => text(c ?? null) === "");
 
 /** Checks each filled row the way the expense form does, so problems are shown before anything is saved. */
-export function checkRows(rows: SheetRow[], choices: ImportChoices, today: string): ImportRow[] {
+export function checkRows(
+  rows: SheetRow[],
+  choices: ImportChoices,
+  today: string,
+  /** From this amount, in kobo, a receipt is required. */
+  receiptFrom: number,
+): ImportRow[] {
   const only = choices.departments.length === 1 ? choices.departments[0] : null;
   return rows
     .filter((r) => !isBlank(r))
@@ -139,8 +150,24 @@ export function checkRows(rows: SheetRow[], choices: ImportChoices, today: strin
           ? false
           : null;
       const reason = text(cells.reason).slice(0, 500);
+      const kindText = text(cells.kind);
+      const receiptKind = /voucher/i.test(kindText)
+        ? "voucher"
+        : /seller|shop|vendor/i.test(kindText)
+          ? "seller"
+          : null;
+      const voucher = text(cells.voucher).replace(/^0+(?=\d)/, "");
       if (hasReceipt === null) errors.push("Answer Yes or No under Has a receipt?");
-      else if (!hasReceipt && reason.length < 5) errors.push("Say why there is no receipt.");
+      else if (!hasReceipt) {
+        if (amount && amount >= receiptFrom)
+          errors.push(
+            `A receipt is needed from ${formatMoney(receiptFrom)}. Answer Yes and add it after uploading.`,
+          );
+        if (reason.length < 5) errors.push("Say why there is no receipt.");
+      } else if (!receiptKind)
+        errors.push("Choose Seller's receipt or Our voucher under Receipt type.");
+      else if (receiptKind === "voucher" && !/^[0-9]{1,9}$/.test(voucher))
+        errors.push("Add the voucher number.");
 
       return {
         row,
@@ -153,6 +180,8 @@ export function checkRows(rows: SheetRow[], choices: ImportChoices, today: strin
         amountMinor: amount ?? 0,
         funding: funding ?? "department",
         noReceipt: hasReceipt === false,
+        receiptKind: hasReceipt === false ? null : receiptKind,
+        voucher: hasReceipt !== false && receiptKind === "voucher" ? voucher : "",
         reason: hasReceipt === false ? reason : "",
         errors,
       };

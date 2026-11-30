@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { admin, confirm, createOrganisation, enrol, newClient, password, signIn } from "./helpers";
@@ -96,7 +96,8 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await page.goto(`${base}/expenses/new`);
   await page.getByRole("button", { name: "Submit expense" }).click();
   await expect(page.getByText("Say what was bought.").first()).toBeVisible();
-  await expect(page.getByText("Add the receipt.").first()).toBeVisible();
+  await expect(page.getByText("Add a photo of the receipt.").first()).toBeVisible();
+  await expect(page.getByText("Is it the seller's receipt or our voucher?").first()).toBeVisible();
   await page.screenshot({
     animations: "disabled",
     path: "test-results/expense-mobile.png",
@@ -104,6 +105,8 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   });
   expect(await fits(page)).toBe(true);
   await fillExpense(page, "Printer paper", "Office Mart", "12,500");
+  await page.getByLabel("Our voucher").check();
+  await page.getByLabel("Voucher number").fill("0101");
   await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
   await page.locator('input[type="file"]:not([capture])').setInputFiles(receipt);
   await expect(page.getByRole("button", { name: "Remove receipt.pdf" })).toBeVisible();
@@ -111,14 +114,18 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(page.locator("body[data-same-page]")).toBeAttached();
   await page.reload();
   await expect(page.getByLabel("What was it for?")).toHaveValue("Printer paper");
+  await expect(page.getByLabel("Voucher number")).toHaveValue("101");
   await page.getByRole("button", { name: "Submit expense" }).click();
   await expect(page.getByText("With head of department").first()).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/expenses/new`);
   await page.getByLabel("No receipt available").check();
-  await fillExpense(page, "Market soap", "Mama Nkechi, stall 14", "3,000");
+  await fillExpense(page, "Market soap", "Mama Nkechi, stall 14", "25,000");
   await page.getByLabel("Why is there no receipt?").fill("The market stall gives none");
+  await page.getByRole("button", { name: "Submit expense" }).click();
+  await expect(page.getByText("A receipt is needed from ₦20,000.00.").first()).toBeVisible();
+  await page.getByLabel("Unit price, NGN").fill("3,000");
   await page.getByRole("button", { name: "Submit expense" }).click();
   await expect(page.getByText("With head of department").first()).toBeVisible();
   const soap = page.url();
@@ -133,7 +140,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(boss.getByRole("link", { name: /Expenses to review/ })).toContainText("2");
   await boss.goto(`${base}/expenses?tab=inbox`);
   await expect(boss.getByRole("button", { name: "Accept 1 ready" })).toBeVisible();
-  const inbox = await sheetFrom(boss, "Download Excel", "Expenses");
+  const inbox = await sheetFrom(boss, "Export to Excel", "Expenses");
   expect(inbox.map((r) => r[2]).sort()).toEqual(["Market soap", "Printer paper"]);
   await boss.screenshot({
     animations: "disabled",
@@ -288,38 +295,11 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await payer.setViewportSize({ width: 1280, height: 900 });
   await payer.goBack();
 
-  // Finance issues a Cash Purchase Receipt for the line with no seller's receipt.
   await payer
-    .getByRole("link", { name: /Market soap/ })
+    .getByRole("link", { name: /Printer paper/ })
     .first()
     .click();
-  await payer.getByRole("button", { name: "Issue receipt" }).click();
-  const issue = payer.getByRole("dialog");
-  await expect(issue).toContainText("issued internally because the seller gave none");
-  await issue.getByLabel("What was bought").fill("Cleaning soap for the office");
-  await issue.getByRole("button", { name: "Issue receipt" }).click();
-  await confirm(payer);
-  await expect(payer.getByText("Receipt issued.").first()).toBeVisible();
-  await expect(payer.getByText(/CPR-\d{4}-0001/).first()).toBeVisible();
-  await payer.screenshot({
-    animations: "disabled",
-    path: "test-results/receipt-issued.png",
-    fullPage: true,
-  });
-  const pdfLink = await payer.getByRole("link", { name: "Open PDF" }).getAttribute("href");
-  const pdf = await payer.request.get(pdfLink!);
-  expect(pdf.headers()["content-type"]).toBe("application/pdf");
-  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  writeFileSync("test-results/receipt.pdf", await pdf.body());
-  const visitor = await (await browser.newContext()).newPage();
-  // Only people who may see the expense get the PDF; visitors are sent to sign in.
-  const blocked = await visitor.request.get(pdfLink!, { maxRedirects: 0 });
-  expect([302, 303, 307]).toContain(blocked.status());
-  const check = await payer.getByRole("link", { name: "Check page" }).getAttribute("href");
-  await visitor.goto(check!);
-  await expect(visitor.getByRole("heading", { name: "This receipt is genuine" })).toBeVisible();
-  await expect(visitor.getByText("Mama Nkechi").first()).toBeVisible();
-  await visitor.screenshot({ animations: "disabled", path: "test-results/receipt-check.png" });
+  await expect(payer.getByText("Our voucher No. 101").first()).toBeVisible();
 
   await page.goto(report);
   await expect(page.getByText("We couldn't find that page").first()).toBeVisible();
@@ -421,7 +401,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(payer.getByRole("link", { name: /Taxi to the market/ })).toHaveCount(0);
   await payer.goto(`${base}/payments?tab=history`);
   await expect(payer.getByRole("link", { name: /Repaid: Taxi to the market/ })).toBeVisible();
-  const paid = await sheetFrom(payer, "Download Excel", "Payments");
+  const paid = await sheetFrom(payer, "Export to Excel", "Payments");
   expect(paid.some((r) => String(r[3]).includes("Repaid: Taxi to the market"))).toBe(true);
 
   await page.goto(`${base}/expenses/${taxi.data.id}`);

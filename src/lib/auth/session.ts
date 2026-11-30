@@ -64,3 +64,9 @@ export const getOrganisationContext = cache(async (slug: string) => {
     can: (key: string) => (permissions ?? []).some((p) => p.permission_key === key),
   };
 });
+
+/** How many unused recovery codes the signed-in person has. */
+export async function recoveryCodesLeft() {
+  const { data } = await (await createClient()).rpc("recovery_codes_left");
+  return data ?? 0;
+}

@@ -13,7 +13,13 @@ import { FileUploader } from "@/features/files/components/file-uploader";
 import type { Attachment } from "@/features/files/schema";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { createImport, previewImport, sendImported, startExpenseFile } from "../actions";
+import {
+  createImport,
+  discardImported,
+  previewImport,
+  sendImported,
+  startExpenseFile,
+} from "../actions";
 import { IMPORT_LIMIT, type ImportRow } from "../import";
 import type { ImportedExpense } from "../repository";
 import { STATUSES } from "../schema";
@@ -240,6 +246,8 @@ export function ImportChecklist({
   const ready = rows.filter((r) => open(r.status) && (r.no_receipt || hasReceipt(r)));
   const waiting = rows.filter((r) => open(r.status) && !r.no_receipt && !hasReceipt(r));
   const sent = rows.filter((r) => !open(r.status));
+  // Only drafts that were never sent can be deleted.
+  const discardable = waiting.filter((r) => r.status === "draft");
   const total = rows.reduce((sum, r) => sum + r.total_minor, 0);
 
   return (
@@ -258,7 +266,10 @@ export function ImportChecklist({
                   ? "Everything has what it needs. "
                   : ""}
               {ready.length > 0 && `${ready.length} ready to send.`}
-              {sent.length > 0 && ` ${sent.length} already sent.`}
+              {sent.length > 0 &&
+                (sent.length === rows.length
+                  ? "All sent to your head of department. You're done."
+                  : ` ${sent.length} already sent.`)}
             </p>
           </div>
           {ready.length > 0 && (
@@ -280,6 +291,42 @@ export function ImportChecklist({
                 </>
               )}
             </ActionForm>
+          )}
+          {ready.length === 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {discardable.length > 0 && (
+                <ActionForm
+                  action={discardImported}
+                  submit={`Discard ${discardable.length}`}
+                  variant="danger"
+                  confirm={{
+                    title: `Discard ${plural(discardable.length, "expense")} without a receipt?`,
+                    description:
+                      "They're deleted, with any files on them. Expenses already sent stay as they are.",
+                  }}
+                >
+                  {() => (
+                    <>
+                      <input type="hidden" name="orgId" value={orgId} />
+                      <input type="hidden" name="batch" value={batch} />
+                      <input type="hidden" name="slug" value={base.split("/")[2]} />
+                    </>
+                  )}
+                </ActionForm>
+              )}
+              <Link
+                href={base}
+                className={buttonStyles({ variant: "primary" })}
+                onClick={() =>
+                  waiting.length > 0 &&
+                  toast.success(
+                    `${plural(waiting.length, "expense")} kept as ${waiting.length === 1 ? "a draft" : "drafts"} in My expenses.`,
+                  )
+                }
+              >
+                Finish
+              </Link>
+            </div>
           )}
         </div>
         <ul aria-label="Added expenses" className="divide-line divide-y">

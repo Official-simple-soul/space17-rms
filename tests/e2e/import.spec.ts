@@ -68,6 +68,8 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     15000,
     "Department funds",
     "Yes",
+    "Our voucher",
+    "0207",
   ];
   sheet.getRow(3).values = [
     day,
@@ -78,6 +80,8 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     2500,
     "Personal money",
     "No",
+    null,
+    null,
     "The stall gives none",
   ];
   sheet.getRow(4).values = [
@@ -89,6 +93,18 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     null,
     "Department funds",
     "Yes",
+    "Seller's receipt",
+  ];
+  sheet.getRow(5).values = [
+    day,
+    "Tomatoes",
+    "Iya Basira",
+    null,
+    "Food",
+    3000,
+    "Department funds",
+    "Yes",
+    "Seller's receipt",
   ];
   await page.locator("#import-file").setInputFiles({
     name: "kitchen.xlsx",
@@ -96,7 +112,7 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     buffer: Buffer.from(await book.xlsx.writeBuffer()),
   });
   await expect(
-    page.getByRole("status").filter({ hasText: "2 expenses ready, 1 row with problems" }),
+    page.getByRole("status").filter({ hasText: "3 expenses ready, 1 row with problems" }),
   ).toBeVisible();
   await expect(page.getByText("Add the amount.")).toBeVisible();
   await page.screenshot({
@@ -105,15 +121,18 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     fullPage: true,
   });
 
-  await page.getByRole("button", { name: "Add 2 expenses" }).click();
+  await page.getByRole("button", { name: "Add 3 expenses" }).click();
   await expect(page).toHaveURL(/expenses\/import\/[0-9a-f-]+$/);
-  await expect(page.getByText("1 expense still needs a receipt")).toBeVisible();
-  await expect(page.getByText("Needs receipt", { exact: true })).toBeVisible();
-  await page.locator('input[type="file"]:not([capture])').setInputFiles({
-    name: "receipt.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\nreceipt"),
-  });
+  await expect(page.getByText("2 expenses still need a receipt")).toBeVisible();
+  await expect(page.getByText("Needs receipt", { exact: true })).toHaveCount(2);
+  await page
+    .locator('input[type="file"]:not([capture])')
+    .first()
+    .setInputFiles({
+      name: "receipt.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\nreceipt"),
+    });
   await expect(page.getByRole("button", { name: "Remove receipt.pdf" })).toBeVisible();
   await expect(page.getByText("Ready to send", { exact: true })).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -128,4 +147,11 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
   await confirm(page);
   await expect(page.getByText("2 expenses sent.").first()).toBeVisible();
   await expect(page.getByText("With head of department")).toHaveCount(2);
+
+  // One is left without a receipt: discard it, or finish and keep it as a draft.
+  await expect(page.getByRole("link", { name: "Finish" })).toBeVisible();
+  await page.getByRole("button", { name: "Discard 1" }).click();
+  await confirm(page);
+  await expect(page).toHaveURL(/\/expenses$/);
+  await expect(page.getByText("1 draft discarded. 2 sent.").first()).toBeVisible();
 });

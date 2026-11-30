@@ -53,53 +53,17 @@ select pg_temp.login(2);
 select decide_expense(pg_temp.v('soap'), pg_temp.lock('soap'), 'accept', null);
 insert into t select 'rep', get_expense(pg_temp.v('soap')) #>> '{report,id}';
 select pg_temp.login(3);
-select ok(not (get_expense(pg_temp.v('soap')) ->> 'can_issue_receipt')::boolean, 'not before the report reaches Finance');
-select throws_ok($$ select issue_internal_receipt(pg_temp.v('soap'), pg_temp.lock('soap'), null) $$, '22023', 'cannot_issue', 'and refused');
 select pg_temp.login(2);
 select submit_report(pg_temp.v('rep'), (get_report(pg_temp.v('rep')) ->> 'lock_version')::int, true);
 
-select pg_temp.login(4);
-select throws_ok($$ select issue_internal_receipt(pg_temp.v('soap'), pg_temp.lock('soap'), null) $$, '42501', 'not_allowed', 'staff cannot issue');
-select pg_temp.login(3);
-select ok((get_expense(pg_temp.v('soap')) ->> 'can_issue_receipt')::boolean, 'finance can issue');
-select throws_ok($$ select issue_internal_receipt(pg_temp.v('soap'), 1, null) $$, '22023', 'stale_expense', 'an outdated page cannot issue');
-insert into t select 'r1', issue_internal_receipt(pg_temp.v('soap'), pg_temp.lock('soap'), 'Bus fare to Wuse market')::text;
-select matches(get_internal_receipt(pg_temp.v('r1')) ->> 'number', '^CPR-', 'numbered as a Cash Purchase Receipt');
-select is(get_internal_receipt(pg_temp.v('r1')) ->> 'issuer', 'Org A', 'the organisation is the issuer');
-select is(get_internal_receipt(pg_temp.v('r1')) ->> 'seller', 'Danfo driver', 'with the real seller');
-select ok(get_internal_receipt(pg_temp.v('r1')) -> 'phone' = 'null'::jsonb, 'and no phone unless one was typed');
-select is(get_internal_receipt(pg_temp.v('r1')) ->> 'description', 'Bus fare to Wuse market', 'a clearer description can be given');
-select is((get_internal_receipt(pg_temp.v('r1')) ->> 'total_minor')::bigint, 300000::bigint, 'amounts are as entered');
-select is(get_expense(pg_temp.v('soap')) ->> 'evidence', 'internal_receipt', 'it now counts as evidence');
-select ok(not (get_expense(pg_temp.v('soap')) -> 'flags' @> '["missing_receipt"]'), 'and is no longer flagged');
-select throws_ok($$ select issue_internal_receipt(pg_temp.v('soap'), pg_temp.lock('soap'), null) $$, '22023', 'cannot_issue', 'one at a time');
-select pg_temp.login(4);
-select ok(exists (select 1 from list_notifications(pg_temp.v('org')) n where n.type = 'receipt_issued'), 'the person who entered it is told');
-select is(get_internal_receipt(pg_temp.v('r1')) ->> 'status', 'issued', 'and can see it');
-
--- The public check shows only what proves it is genuine.
-reset role;
-insert into t select 'token', verify_token from internal_receipts where id = pg_temp.v('r1');
-set local role service_role;
-select is(verify_internal_receipt((select v from t where k = 'token')) ->> 'status', 'issued', 'the QR code checks it');
-select ok(not (verify_internal_receipt((select v from t where k = 'token')) ? 'items'), 'without the items');
-select ok(not (verify_internal_receipt((select v from t where k = 'token')) ? 'entered_by'), 'or who entered it');
-select is(verify_internal_receipt('not-a-real-token'), null, 'made-up codes find nothing');
-reset role;
-set local role anon;
-select throws_ok($$ select verify_internal_receipt('x') $$, '42501', null, 'visitors go through the page, not the database');
-select throws_ok($$ select get_internal_receipt(pg_temp.v('r1')) $$, '42501', null, 'the full receipt is private');
-reset role;
-select throws_ok($$ update internal_receipts set snapshot = '{}' $$, '42501', 'receipt_immutable', 'an issued receipt never changes');
 set local role authenticated;
-
--- Void and reissue.
+-- Spending totals follow who may see reports.
 select pg_temp.login(3);
-select throws_ok($$ select void_internal_receipt(pg_temp.v('r1'), 'no') $$, '22023', 'reason_required', 'voiding needs a reason');
-select lives_ok($$ select void_internal_receipt(pg_temp.v('r1'), 'Wrong description') $$, 'finance voids it');
-select is(get_expense(pg_temp.v('soap')) ->> 'evidence', 'missing', 'the line has no receipt again');
-insert into t select 'r2', issue_internal_receipt(pg_temp.v('soap'), pg_temp.lock('soap'), null)::text;
-select is(get_internal_receipt(pg_temp.v('r2')) ->> 'replaces', get_internal_receipt(pg_temp.v('r1')) ->> 'number', 'the new one says what it replaces');
-select is(jsonb_array_length(get_expense(pg_temp.v('soap')) -> 'receipts'), 2, 'both are kept');
+select is((select sum(total_minor)::bigint from spending_summary(pg_temp.v('org'), 12)), 300000::bigint, 'Finance sees accepted spending');
+select is((select department from spending_summary(pg_temp.v('org'), 12) limit 1), 'Field', 'by department');
+select pg_temp.login(2);
+select is((select count(*)::int from spending_summary(pg_temp.v('org'), 12)), 1, 'the head sees their department');
+select pg_temp.login(4);
+select is((select count(*)::int from spending_summary(pg_temp.v('org'), 12)), 0, 'staff see none');
 select * from finish();
 rollback;

@@ -48,3 +48,7 @@ next-env.d.ts
 /test-results
 /playwright-report
 .claude/settings.local.json
+
+# backups (contain personal data)
+/backups/
+/.drill-stack/

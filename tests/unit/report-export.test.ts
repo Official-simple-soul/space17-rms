@@ -14,7 +14,7 @@ const line = (n: number, description: string) => ({
   total_minor: 150000 * n,
   funding: "department" as const,
   status: "locked" as const,
-  evidence: n === 1 ? ("vendor_receipt" as const) : ("internal_receipt" as const),
+  evidence: n === 1 ? ("vendor_receipt" as const) : ("missing" as const),
   flags: [],
   by: "Tunde",
   category: "Food",
@@ -64,6 +64,9 @@ const report = {
   adjusted_minor: -50000,
   can_adjust: false,
   period_closed: true,
+  voucher_gaps: [],
+  explained_gaps: [],
+  can_explain_gaps: false,
 } as ReportDetail;
 
 describe("report downloads", () => {

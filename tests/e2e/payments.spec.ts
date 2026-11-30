@@ -217,7 +217,9 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   await expect(payer.getByText("Some money given", { exact: true }).first()).toBeVisible();
   await payer.goto(`${base}/payments?tab=history`);
   await expect(payer.getByText("1–2 of 2").first()).toBeVisible();
+  await payer.getByRole("button", { name: /^Filters/ }).click();
   await payer.getByLabel("Filter by status").selectOption("voided");
+  await payer.keyboard.press("Escape");
   await expect(payer.getByText("1–1 of 1").first()).toBeVisible();
   await payer.screenshot({ animations: "disabled", path: "test-results/payments-history.png" });
   await payer.setViewportSize({ width: 390, height: 844 });

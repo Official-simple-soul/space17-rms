@@ -15,7 +15,14 @@ import { useAutosave } from "@/lib/use-autosave";
 import { cn } from "@/lib/utils";
 import { saveExpense, startExpenseFile, submitExpense } from "../actions";
 import { checkExpense } from "../form";
-import { FUNDING, PROOF, type ExpenseDetail, type FileKind } from "../schema";
+import {
+  FUNDING,
+  PROOF,
+  RECEIPT_KINDS,
+  type ExpenseDetail,
+  type FileKind,
+  type ReceiptKind,
+} from "../schema";
 
 type Option = { id: string; name: string };
 type Props = {
@@ -23,6 +30,8 @@ type Props = {
   base: string;
   currency: string;
   today: string;
+  /** From this amount, in kobo, a receipt is required. */
+  receiptFrom: number;
   /** Null until the first save of a new expense. */
   expense: ExpenseDetail | null;
   linkedRequestId?: string;
@@ -42,6 +51,7 @@ export function ExpenseEditor({
   base,
   currency,
   today,
+  receiptFrom,
   expense,
   linkedRequestId = "",
   categories,
@@ -67,6 +77,8 @@ export function ExpenseEditor({
   const [funding, setFunding] = useState<keyof typeof FUNDING>(expense?.funding ?? "department");
   const [noReceipt, setNoReceipt] = useState(expense?.no_receipt ?? false);
   const [reason, setReason] = useState(expense?.no_receipt_reason ?? "");
+  const [receiptKind, setReceiptKind] = useState<ReceiptKind | null>(expense?.receipt_kind ?? null);
+  const [voucher, setVoucher] = useState(expense?.voucher_number?.toString() ?? "");
   const [items, setItems] = useState(() =>
     expense?.items.length ? toItemDrafts(expense.items) : [blankItem()],
   );
@@ -90,6 +102,11 @@ export function ExpenseEditor({
       funding,
       noReceipt,
       reason,
+      receiptKind: noReceipt ? null : receiptKind,
+      voucher:
+        !noReceipt && receiptKind === "voucher" && /^[0-9]{1,9}$/.test(voucher.trim())
+          ? Number(voucher.trim())
+          : null,
       items: fromItemDrafts(items),
     },
     version: expense?.lock_version ?? null,
@@ -115,10 +132,14 @@ export function ExpenseEditor({
       phone,
       noReceipt,
       reason,
+      receiptKind,
+      voucher,
       items,
       receipts,
     },
     today,
+    receiptFrom,
+    currency,
   );
   const errors = checked ? found : null;
 
@@ -189,7 +210,56 @@ export function ExpenseEditor({
                 </label>
               ))}
             </div>
+            <p className="text-muted mt-2 text-xs">
+              A receipt is needed from {formatMoney(receiptFrom, currency)}. It can be the
+              seller&apos;s receipt or one of our vouchers from your head of department.
+            </p>
           </fieldset>
+          {!noReceipt && (
+            <div className="space-y-4">
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Which receipt is it?</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(Object.keys(RECEIPT_KINDS) as ReceiptKind[]).map((k) => (
+                    <label
+                      key={k}
+                      className={cn(
+                        "rounded-control has-focus-visible:outline-brand flex min-h-11 cursor-pointer items-center gap-3 border px-4 text-sm has-focus-visible:outline-2",
+                        receiptKind === k ? "border-ink ring-ink/10 ring-3" : "border-line",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="receiptKind"
+                        className="accent-brand size-4"
+                        checked={receiptKind === k}
+                        onChange={() => setReceiptKind(k)}
+                      />
+                      {RECEIPT_KINDS[k]}
+                    </label>
+                  ))}
+                </div>
+                {errors?.kind && (
+                  <p role="alert" className="text-brand-strong mt-1.5 text-xs font-medium">
+                    {errors.kind}
+                  </p>
+                )}
+              </fieldset>
+              {receiptKind === "voucher" && (
+                <TextField
+                  label="Voucher number"
+                  name="voucher"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={9}
+                  value={voucher}
+                  onChange={(e) => setVoucher(e.target.value.replace(/[^0-9]/g, ""))}
+                  hint="The number printed on the voucher, like 0123."
+                  errors={list(errors?.voucher)}
+                />
+              )}
+            </div>
+          )}
           {noReceipt ? (
             <>
               <TextArea
@@ -247,6 +317,36 @@ export function ExpenseEditor({
         </Card>
 
         <Card className="space-y-5 p-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <SelectField
+              label="Category"
+              name="category"
+              value={choices.some((c) => c.id === categoryId) ? categoryId : ""}
+              onChange={(e) => setCategoryId(e.target.value)}
+              errors={list(errors?.category)}
+            >
+              <option value="">Choose a category</option>
+              {choices.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Department"
+              name="department"
+              value={mine.some((d) => d.id === departmentId) ? departmentId : ""}
+              onChange={(e) => changeDepartment(e.target.value)}
+              errors={list(errors?.department)}
+            >
+              <option value="">Choose a department</option>
+              {mine.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </SelectField>
+          </div>
           <TextField
             label="What was it for?"
             name="description"
@@ -265,34 +365,6 @@ export function ExpenseEditor({
               onChange={(e) => setDate(e.target.value)}
               errors={list(errors?.date)}
             />
-            <SelectField
-              label="Department"
-              name="department"
-              value={mine.some((d) => d.id === departmentId) ? departmentId : ""}
-              onChange={(e) => changeDepartment(e.target.value)}
-              errors={list(errors?.department)}
-            >
-              <option value="">Choose a department</option>
-              {mine.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label="Category"
-              name="category"
-              value={choices.some((c) => c.id === categoryId) ? categoryId : ""}
-              onChange={(e) => setCategoryId(e.target.value)}
-              errors={list(errors?.category)}
-            >
-              <option value="">Choose a category</option>
-              {choices.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
             <SelectField
               label="Paid with"
               name="funding"

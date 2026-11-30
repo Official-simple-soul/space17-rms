@@ -1,11 +1,19 @@
-import { Download } from "lucide-react";
+import { Download, type LucideIcon } from "lucide-react";
 import { buttonStyles } from "./button";
 
 /** A plain link that downloads a file built on the server. */
-export function DownloadLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function DownloadLink({
+  href,
+  icon: Icon = Download,
+  children,
+}: {
+  href: string;
+  icon?: LucideIcon;
+  children: React.ReactNode;
+}) {
   return (
     <a href={href} download className={buttonStyles({ variant: "outline" })}>
-      <Download className="size-4" aria-hidden />
+      <Icon className="size-4" aria-hidden />
       {children}
     </a>
   );

@@ -66,7 +66,7 @@ test("admin organises departments, roles and people", async ({ page, browser }) 
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Henry Head/ })).toBeVisible();
   await expect(page.locator("main").getByText("Ada Owner")).toHaveCount(0);
-  await page.getByLabel("Filter by department").selectOption("");
+  await page.getByRole("button", { name: /^Remove filter Department/ }).click();
   await expect(page.getByRole("row", { name: /Ada Owner/ })).toBeVisible();
   await page.getByRole("button", { name: "Name" }).click();
   await expect(page.locator("tbody tr").first()).toContainText("Ada Owner");

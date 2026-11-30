@@ -14,14 +14,26 @@ const form: ExpenseForm = {
   reason: "",
   items: [{ key: "a", description: "Soap", quantity: "2", price: "500" }],
   receipts: 1,
+  receiptKind: "seller",
+  voucher: "",
 };
 const check = (changes: Partial<ExpenseForm>) =>
-  checkExpense({ ...form, ...changes }, "2026-11-25");
+  checkExpense({ ...form, ...changes }, "2026-11-25", 2_000_000);
 
 describe("checkExpense", () => {
   it("accepts a complete expense, with or without a receipt", () => {
     expect(check({})).toBeNull();
     expect(check({ noReceipt: true, receipts: 0, reason: "Market stall" })).toBeNull();
+  });
+  it("needs a receipt from the set amount, and a voucher number for our vouchers", () => {
+    const big = [{ key: "a", description: "Rice", quantity: "1", price: "20,000" }];
+    expect(
+      check({ items: big, noReceipt: true, receipts: 0, reason: "Market stall" })?.receipt,
+    ).toBe("A receipt is needed from ₦20,000.00.");
+    expect(check({ items: big })).toBeNull();
+    expect(check({ receiptKind: null })?.kind).toBeTruthy();
+    expect(check({ receiptKind: "voucher" })?.voucher).toBeTruthy();
+    expect(check({ receiptKind: "voucher", voucher: "0123" })).toBeNull();
   });
   it("needs a receipt or a reason, not both", () => {
     expect(check({ receipts: 0 })?.receipt).toBeTruthy();

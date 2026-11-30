@@ -20,7 +20,7 @@ Status: agreed, 25 November 2026; simplified 27 November 2026. Covers Foundation
 | Dashboard, My requests, My expenses, Notifications | Everyone who can create |
 | Approvals | Anyone eligible to approve; badge shows pending count |
 | Department (expense inbox, reports) | HOD, deputy |
-| Finance (payments, report review, internal receipts, periods) | Holders of the matching permission |
+| Finance (payments, report review, periods) | Holders of the matching permission |
 | Analytics | Anyone with department or org viewing scope |
 | Admin (users, configuration, audit) | Admins; auditors see audit only |
 
@@ -38,6 +38,10 @@ The header has search, notifications and profile. Mobile uses a bottom bar: Home
 **Invited staff:** open link → set password, or sign in if the account exists → confirm name → dashboard.
 
 **Join code:** enter code, name and email → verify email → "Awaiting approval" → admin assigns department and role → email with account link.
+
+**Recovery codes:** Account → Security → **Create recovery codes** shows ten one-time codes once, with Copy and Download. The dashboard reminds anyone with two-step verification and no codes. On the two-step page, **Lost your phone? Use a recovery code** accepts a code (any case, with or without the dash), signs out every other session, and asks them to set up their authenticator again. Five wrong tries wait 15 minutes. Every use is audited.
+
+**Bot check:** when Turnstile keys are set, sign-in, forgot password, join with a code and request access show a small Cloudflare check.
 
 **Problem states:** expired, revoked or used link; wrong email; suspended member; suspended organisation. Each says what to do next. Join and reset forms never reveal whether an email is registered.
 
@@ -57,13 +61,15 @@ Written for anyone, including kitchen staff and children.
 **Track a request:** detail page shows status, next actor, items, payments, timeline and a **Conversation**: chat bubbles, open to everyone who can see the request. Anyone but the requester can send a message as a question; the requester gets a notification and email, a banner with **Answer it**, and a dashboard count until they reply. New messages appear while the page is open. Available actions: edit (draft/returned), withdraw (pending), confirm receipt (paid), add expenses (received).
 
 **Add an expense**
-1. Photograph or upload a receipt, or choose **No receipt available**.
-2. With a receipt: AI fills vendor, date and items, marked "Check these details". The user confirms.
-3. Without: enter seller, location, items, amount and reason; optionally add a photo, transfer proof or acknowledgement. Phone is optional, with the hint "Leave blank if unknown".
-4. Choose department funds or personal money, and optionally link a request.
-5. Submit to the HOD.
+1. Category and department, what it was for, date and how it was paid; seller and items.
+2. **Receipt:** choose **I have a receipt** or **No receipt available**.
+   - With a receipt: say which it is, **Seller's receipt** or **Our voucher** (the numbered vouchers the head of department hands out for markets without receipts), add the voucher's number if it's ours, and add a photo.
+   - From the set amount (₦20,000 to start, in Settings → Receipts) a receipt is required. Below it a receipt is optional, but a reason is always required when there is none.
+3. Optionally link a request, then submit to the HOD.
 
-If AI is off, over quota or fails, the manual form opens. Likely duplicates show a warning and a link to the match.
+Likely duplicates show a warning and a link to the match. A voucher number already used in the department is refused.
+
+**Voucher numbers:** when the head sends the monthly report, any missing numbers in the department's vouchers (for example 102 to 103 between 101 and 104) are listed on the report. The head says what happened to each (spoiled, cancelled, a new booklet) before it can go to Finance, who see the reasons. Finance checks the receipts and vouchers themselves.
 
 **Add from Excel:** Expenses → **Add from Excel**.
 1. **Download template**: an .xlsx with one row per expense (date, what it was for, seller, optional phone, category, amount, paid with, has a receipt, why no receipt). Category, paid with and receipt are dropdowns; a Department column appears only for people in several departments. A second sheet explains each column.
@@ -103,14 +109,6 @@ If someone else has already acted, the page refreshes and explains. There is no 
 3. Ask about a line from its row: a side panel with the line's conversation. The head (or the person who entered it) answers there; the reviewer marks it resolved. Then approve (a note is required if any line has no receipt) or return with what needs to change. Approved lines are locked. Approving or returning needs two-step verification. Issuing internal receipts comes next.
 4. Open queries block approval; missing evidence requires a written reason.
 
-**Issue an internal receipt**
-1. Open a line marked "No receipt".
-2. Check seller, items, reason, evidence and flags. AI may suggest a clearer description.
-3. Preview the receipt: organisation as issuer, "Cash Purchase Receipt", "Issued internally: vendor receipt unavailable".
-4. Confirm → number assigned, PDF generated and attached.
-
-The receipt is a PDF drawn from what was recorded when issued, with a QR code to a public check page that shows only the number, issuer, dates, seller, total and whether it was voided. An issued receipt counts as evidence. The seller, amounts and date cannot be changed at this step; return the line to correct them. Issuing is unavailable to the person who entered the line. Void and reissue are on the receipt page.
-
 **Close month:** Reports → **Close a month**: each department's report for the month; excuse a department that had nothing to report (with a reason); close once all are approved or excused. Lines lock and late expenses go to the next open month. A closed month can be reopened with a reason.
 
 **Correction:** on an approved report, **Propose a correction** (amount to add or take away, and why); a different reviewer approves or rejects it. Approved corrections show beside the total.
@@ -143,11 +141,9 @@ Organisations list, invite, suspend and limits; access request queue; usage tota
 | HOD | Expense inbox, report due date, month spend, evidence coverage |
 | Finance | Payments due, reports by status, queries, missing evidence |
 | Admin | Setup checklist, pending joins, active users |
-| Auditor | Spend, evidence coverage, internal receipts by department, waived reports |
+| Auditor | Spend, evidence coverage by department, waived reports |
 
 **Spending page:** Spending in the menu for anyone who can view reports (heads see their own departments; Finance, admins and auditors see all). Last 3, 6 or 12 months: this month and last month, the period's total, the share of expenses with a receipt, a column chart by month (with a table view), and bars by department and by category. Counts accepted expenses only.
-
-**AI help (receipt wording):** off until an admin turns it on in Settings → AI help, with a monthly limit. In **Issue receipt**, people with the Use AI permission (admins and Finance to start with) see **Suggest wording with AI**: it reads the expense and its photos and suggests the "What was bought" line. The seller, amounts and date can't be changed by it; the person edits the suggestion and issues. Every use is logged. Needs `ANTHROPIC_API_KEY` on the server.
 
 **Organisation address:** Platform → each organisation has **Copy link**; Settings shows the organisation's address with a Copy button.
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/ui/action-form";
+import { Captcha } from "@/components/ui/captcha";
 import { SelectField, TextArea, TextField } from "@/components/ui/field";
 import { slugify } from "@/lib/format";
 import { acceptInvite, registerFromInvite, requestAccess, updateOrganisation } from "../actions";
@@ -175,6 +176,7 @@ export function AccessRequestForm() {
               aria-hidden
               className="absolute -left-[9999px]"
             />
+            <Captcha attempt={state} />
           </>
         )
       }
