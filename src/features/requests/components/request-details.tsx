@@ -40,7 +40,7 @@ export function RequestDetails({
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Items</caption>
-            <thead className="border-line text-muted border-b bg-white/40 text-xs">
+            <thead className="border-line text-muted bg-paper/40 border-b text-xs">
               <tr>
                 <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                   Item
@@ -109,12 +109,12 @@ export function RequestDetails({
 }
 
 const STEP = {
-  waiting: { icon: Circle, label: "Not started", tone: "bg-neutral-100 text-neutral-600" },
+  waiting: { icon: Circle, label: "Not started", tone: "bg-ink/[0.05] text-muted" },
   active: { icon: Clock, label: "In progress", tone: "bg-brand-soft text-brand-strong" },
-  approved: { icon: Check, label: "Approved", tone: "bg-ink text-white" },
+  approved: { icon: Check, label: "Approved", tone: "bg-ink text-canvas" },
   returned: { icon: X, label: "Returned", tone: "bg-brand text-white" },
   rejected: { icon: X, label: "Rejected", tone: "bg-brand text-white" },
-  cancelled: { icon: Circle, label: "Not needed", tone: "bg-neutral-100 text-neutral-400" },
+  cancelled: { icon: Circle, label: "Not needed", tone: "bg-ink/[0.05] text-muted/70" },
 } as const;
 
 export function ApprovalSteps({ steps }: { steps: RequestDetail["steps"] }) {

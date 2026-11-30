@@ -49,7 +49,7 @@ function NumberingForm({ orgId, row, today }: { orgId: string; row: NumberingRow
             onChange={(e) => setDraft({ ...draft, digits: e.target.value })}
             errors={state.fieldErrors?.digits}
           />
-          <p className="rounded-control bg-neutral-100 p-3 text-sm">
+          <p className="rounded-control bg-ink/[0.05] p-3 text-sm">
             Example:{" "}
             <strong className="font-mono">
               {exampleNumber({ ...draft, digits: Math.min(Number(draft.digits) || 0, 8) }, today)}
@@ -74,7 +74,7 @@ export function NumberingView({
   return (
     <Card className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-line text-muted border-b bg-white/40 text-xs">
+        <thead className="border-line text-muted bg-paper/40 border-b text-xs">
           <tr>
             {["Document", "Format", "Restarts"].map((h, i) => (
               <th

@@ -31,7 +31,7 @@ export function SetupChecklist({ steps }: { steps: Step[] }) {
         {steps.map((step, i) => (
           <li key={step.label} className="flex items-center gap-4 px-5 py-4 text-sm">
             <span
-              className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${step.done ? "bg-ink text-white" : "border-line border"}`}
+              className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${step.done ? "bg-ink text-canvas" : "border-line border"}`}
             >
               {step.done ? <Check className="size-4" aria-label="Done" /> : i + 1}
             </span>

@@ -1,6 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeChoice } from "@/components/theme/theme-toggle";
 import { Card, Notice, PageHeader } from "@/components/ui/surface";
 import { ProfileForm } from "@/features/account/components/profile-form";
 import { EnrolPanel, RecoveryCodes } from "@/features/auth/components/mfa-panel";
@@ -38,6 +39,11 @@ export default async function AccountPage() {
           ) : (
             <EnrolPanel next="/account" />
           )}
+        </Card>
+        <Card className="p-6">
+          <h2 className="mb-1 font-semibold">Appearance</h2>
+          <p className="text-muted mb-4 text-sm">Saved on this device.</p>
+          <ThemeChoice />
         </Card>
         {organisations.length > 0 && (
           <Card className="p-6">

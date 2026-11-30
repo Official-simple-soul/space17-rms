@@ -60,7 +60,7 @@ function ApproveForm({
             );
           })}
           {items.length > 0 && (
-            <p className="rounded-control flex justify-between bg-neutral-100 p-3 text-sm font-semibold">
+            <p className="rounded-control bg-ink/[0.05] flex justify-between p-3 text-sm font-semibold">
               <span>You&apos;re approving</span>
               <span className="tabular-nums">{formatMoney(total, currency)}</span>
             </p>

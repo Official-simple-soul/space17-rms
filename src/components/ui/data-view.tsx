@@ -63,7 +63,7 @@ function rememberView(value: ListView) {
 
 const PAGE_SIZE = 20;
 const control =
-  "h-10 rounded-control border border-ink/10 bg-white/70 px-3 text-sm transition hover:border-ink/20 focus-within:border-brand/50";
+  "h-10 rounded-control border border-ink/10 bg-paper/70 px-3 text-sm transition hover:border-ink/20 focus-within:border-brand/50";
 
 /** Standard list: search, filters and sorting live in the URL so a view can be shared. */
 export function DataView<T>({
@@ -172,8 +172,8 @@ export function DataView<T>({
       className={cn(
         "grid size-8 place-items-center rounded-lg transition",
         view === value
-          ? "bg-ink text-white shadow-sm"
-          : "text-muted hover:text-ink hover:bg-white/70",
+          ? "bg-ink text-canvas shadow-sm"
+          : "text-muted hover:text-ink hover:bg-paper/70",
       )}
     >
       <Icon className="size-4" aria-hidden />
@@ -238,7 +238,7 @@ export function DataView<T>({
             <div
               role="group"
               aria-label="Layout"
-              className="rounded-control border-line flex h-10 items-center border bg-white/50 p-0.5"
+              className="rounded-control border-line bg-paper/50 flex h-10 items-center border p-0.5"
             >
               {toggle("list", List, "List view")}
               {toggle("grid", LayoutGrid, "Grid view")}
@@ -291,7 +291,7 @@ export function DataView<T>({
           {items.map((row) => (
             <li
               key={rowKey(row)}
-              className="rounded-card lift border border-white/80 bg-white/55 p-5 shadow-[inset_0_1px_0_white]"
+              className="rounded-card lift border-paper/80 bg-paper/55 border p-5 shadow-[inset_0_1px_0_var(--color-highlight)]"
             >
               {card(row)}
             </li>
@@ -300,7 +300,7 @@ export function DataView<T>({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-line text-muted border-b bg-white/40 text-xs">
+            <thead className="border-line text-muted bg-paper/40 border-b text-xs">
               <tr>
                 {columns.map((c) => {
                   const direction =
@@ -341,7 +341,7 @@ export function DataView<T>({
             </thead>
             <tbody className="divide-line divide-y">
               {items.map((row) => (
-                <tr key={rowKey(row)} className="transition-colors hover:bg-white/60">
+                <tr key={rowKey(row)} className="hover:bg-paper/60 transition-colors">
                   {columns.map((c) => (
                     <td
                       key={c.key}
@@ -417,14 +417,14 @@ function FilterPanel<T>({
           type="button"
           className={cn(
             control,
-            "inline-flex h-10 shrink-0 items-center gap-2 font-medium transition-colors hover:bg-white/90",
+            "hover:bg-paper/90 inline-flex h-10 shrink-0 items-center gap-2 font-medium transition-colors",
             count > 0 && "border-ink/30",
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           <span className="sr-only sm:not-sr-only">Filters</span>
           {count > 0 && (
-            <span className="bg-ink grid size-5 place-items-center rounded-full text-[11px] text-white">
+            <span className="bg-ink text-canvas grid size-5 place-items-center rounded-full text-[11px]">
               {count}
             </span>
           )}

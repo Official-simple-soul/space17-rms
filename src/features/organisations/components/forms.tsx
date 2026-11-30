@@ -19,7 +19,7 @@ export function RegisterForm({ token, email }: { token: string; email: string })
             value={email}
             readOnly
             autoComplete="username"
-            className="bg-neutral-100"
+            className="bg-ink/[0.05]"
           />
           <TextField
             label="Full name"
@@ -112,7 +112,7 @@ export function OrganisationForm({ organisation }: { organisation: Organisation 
               name="currency"
               value={organisation.currency}
               readOnly
-              className="bg-neutral-100"
+              className="bg-ink/[0.05]"
             />
             <SelectField
               label="Financial year starts"

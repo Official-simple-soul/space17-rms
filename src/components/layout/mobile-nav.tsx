@@ -56,7 +56,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
               <Dialog.Overlay className="data-[state=open]:animate-fade fixed inset-0 z-40 bg-black/25 backdrop-blur-[3px] lg:hidden" />
               <Dialog.Content
                 aria-describedby={undefined}
-                className="data-[state=open]:animate-sheet-in fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t border-white/70 bg-white/85 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgb(60_10_15/0.35)] backdrop-blur-2xl lg:hidden"
+                className="data-[state=open]:animate-sheet-in border-paper/70 bg-paper/85 fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-3xl border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-20px_60px_-20px_rgb(60_10_15/0.35)] backdrop-blur-2xl lg:hidden"
               >
                 <Dialog.Title className="px-3 pb-2 font-semibold">More</Dialog.Title>
                 <ul>

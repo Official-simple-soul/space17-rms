@@ -127,6 +127,23 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
     .toBe(256);
   await expect(owner.getByText("Powered by")).toBeVisible();
   await owner.screenshot({ animations: "disabled", path: "test-results/settings-logo.png" });
+  // Dark mode: one tap in the menu, kept after reloading, and changed back from Account.
+  const html = owner.locator("html");
+  await owner
+    .getByRole("complementary")
+    .getByRole("button", { name: "Switch to dark mode" })
+    .click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await owner.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(owner.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await owner.screenshot({ animations: "disabled", path: "test-results/settings-dark.png" });
+  await owner.goto("/account");
+  await owner.getByRole("radio", { name: "Light" }).click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  await owner.getByRole("radio", { name: "Match my device" }).click();
+  await expect(owner.getByRole("radio", { name: "Match my device" })).toBeChecked();
+  await owner.goto(`/o/${slug}/settings`);
   await owner.getByRole("link", { name: "Receipts", exact: true }).click();
   await expect(owner).toHaveURL(/settings\?tab=receipts/);
   const rule = owner.getByLabel("A receipt is required from (₦)");

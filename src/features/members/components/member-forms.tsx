@@ -326,7 +326,7 @@ export function JoinRegisterForm({ token, email }: { token: string; email: strin
             value={email}
             readOnly
             autoComplete="username"
-            className="bg-neutral-100"
+            className="bg-ink/[0.05]"
           />
           <TextField
             label="Full name"

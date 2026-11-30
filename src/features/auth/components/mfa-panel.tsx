@@ -138,7 +138,7 @@ export function RecoveryCodes({ left }: { left: number }) {
           {codes.map((c) => (
             <li
               key={c}
-              className="rounded-control border-line border bg-white/60 px-3 py-2 text-center"
+              className="rounded-control border-line bg-paper/60 border px-3 py-2 text-center"
             >
               {c}
             </li>

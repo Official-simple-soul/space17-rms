@@ -31,7 +31,7 @@ export function OrgMenu({ current, organisations, inverse = false }: Props) {
   );
   const box = cn(
     "rounded-control flex w-full min-w-0 items-center gap-3 p-1.5 transition-colors",
-    inverse ? "hover:bg-white/10" : "hover:bg-black/5",
+    inverse ? "hover:bg-white/10" : "hover:bg-ink/5",
   );
   if (organisations.length < 2)
     return (
@@ -63,7 +63,7 @@ export function OrgMenu({ current, organisations, inverse = false }: Props) {
                   <Link
                     href={`/o/${o.slug}`}
                     aria-current={o.slug === current.slug ? "page" : undefined}
-                    className="rounded-control text-ink flex items-center gap-3 p-2 text-sm font-medium hover:bg-black/5"
+                    className="rounded-control text-ink hover:bg-ink/5 flex items-center gap-3 p-2 text-sm font-medium"
                   >
                     <OrgMark org={o} className="size-7 rounded-md text-xs" />
                     <span className="min-w-0 flex-1 truncate">{o.name}</span>

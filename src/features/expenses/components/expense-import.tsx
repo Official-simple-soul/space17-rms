@@ -185,7 +185,10 @@ function PreviewRow({ row: r, currency }: { row: ImportRow; currency: string }) 
   return (
     <li className={cn("flex gap-3 px-6 py-4", !fine && "bg-brand-soft/40")}>
       {fine ? (
-        <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Ready" />
+        <CircleCheck
+          className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+          aria-label="Ready"
+        />
       ) : (
         <CircleAlert className="text-brand mt-0.5 size-4 shrink-0" aria-label="Has problems" />
       )}

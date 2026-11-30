@@ -1,10 +1,17 @@
 @import "tailwindcss";
 
+/* Dark mode follows a class on <html>, set before the page paints (see ThemeScript). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-canvas: #f6f4f4;
   /* Translucent so the light behind shows through; panels add the blur. */
   --color-surface: rgb(255 255 255 / 0.72);
+  /* Solid and frosted panels, inputs and cards. White in light mode. */
+  --color-paper: #fff;
+  /* The thin light edge along the top of raised things. */
+  --color-highlight: #fff;
   --color-ink: #0a0a0a;
   --color-muted: #5a5a5f;
   --color-line: rgb(10 10 10 / 0.08);
@@ -126,6 +133,31 @@
 @layer base {
   html {
     color-scheme: light;
+    --glass-bg: rgb(255 255 255 / 0.6);
+    --glass-solid: rgb(255 255 255 / 0.94);
+    --glass-edge: rgb(255 255 255 / 0.75);
+    --glass-shine: rgb(255 255 255 / 0.9);
+    --glass-shadow: rgb(60 10 15 / 0.12);
+    --skeleton: 10 10 10;
+  }
+  html.dark {
+    color-scheme: dark;
+    --color-canvas: #0e0d0e;
+    --color-surface: rgb(30 28 31 / 0.72);
+    --color-paper: #1d1b1e;
+    --color-highlight: rgb(255 255 255 / 0.05);
+    --color-ink: #ececee;
+    --color-muted: #a2a2aa;
+    --color-line: rgb(255 255 255 / 0.09);
+    --color-brand: #d93a45;
+    --color-brand-strong: #ff9b9f;
+    --color-brand-soft: rgb(217 58 69 / 0.16);
+    --glass-bg: rgb(30 28 31 / 0.62);
+    --glass-solid: rgb(30 28 31 / 0.96);
+    --glass-edge: rgb(255 255 255 / 0.07);
+    --glass-shine: rgb(255 255 255 / 0.04);
+    --glass-shadow: rgb(0 0 0 / 0.5);
+    --skeleton: 255 255 255;
   }
   body {
     background: var(--color-canvas);
@@ -156,15 +188,15 @@
 
 /* Frosted panel on the light background. */
 @utility glass {
-  background: rgb(255 255 255 / 0.6);
-  border-color: rgb(255 255 255 / 0.75);
+  background: var(--glass-bg);
+  border-color: var(--glass-edge);
   backdrop-filter: blur(16px) saturate(160%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 1px 0 var(--glass-shine),
     0 1px 2px rgb(10 10 10 / 0.04),
-    0 12px 32px -12px rgb(60 10 15 / 0.12);
+    0 12px 32px -12px var(--glass-shadow);
   @supports not (backdrop-filter: blur(1px)) {
-    background: rgb(255 255 255 / 0.94);
+    background: var(--glass-solid);
   }
 }
 
@@ -205,8 +237,8 @@
       transform: translateY(-3px);
       border-color: rgb(163 13 26 / 0.22);
       box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.9),
-        0 20px 40px -16px rgb(60 10 15 / 0.22);
+        inset 0 1px 0 var(--glass-shine),
+        0 20px 40px -16px var(--glass-shadow);
     }
     &:hover::before {
       opacity: 1;
@@ -259,9 +291,9 @@
 @utility skeleton {
   background: linear-gradient(
     90deg,
-    rgb(10 10 10 / 0.06) 25%,
-    rgb(10 10 10 / 0.11) 50%,
-    rgb(10 10 10 / 0.06) 75%
+    rgb(var(--skeleton) / 0.06) 25%,
+    rgb(var(--skeleton) / 0.11) 50%,
+    rgb(var(--skeleton) / 0.06) 75%
   );
   background-size: 200% 100%;
   animation: var(--animate-shimmer);

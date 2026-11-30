@@ -46,7 +46,7 @@ export function RoleForm({
                   id={`perm-${p.key}`}
                   name={`perm:${p.key}`}
                   defaultValue={role?.permissions.find((x) => x.key === p.key)?.scope ?? ""}
-                  className="rounded-control border-line bg-surface h-10 w-full border px-3 text-sm disabled:bg-neutral-100 sm:w-52"
+                  className="rounded-control border-line bg-surface disabled:bg-ink/[0.05] h-10 w-full border px-3 text-sm sm:w-52"
                 >
                   <option value="">No access</option>
                   {p.allowed_scopes.map((s) => (

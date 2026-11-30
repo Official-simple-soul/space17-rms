@@ -174,7 +174,7 @@ export function GuidedTour({
         key={index}
         // Shown once its position is known, so it doesn't jump.
         className={cn(
-          "rounded-card fixed border border-white/70 bg-white/90 p-5 shadow-[0_30px_80px_-20px_rgb(60_10_15/0.45)] backdrop-blur-2xl",
+          "rounded-card border-paper/70 bg-paper/90 fixed border p-5 shadow-[0_30px_80px_-20px_rgb(60_10_15/0.45)] backdrop-blur-2xl",
           ready ? "animate-rise" : "invisible",
         )}
         style={place(box)}

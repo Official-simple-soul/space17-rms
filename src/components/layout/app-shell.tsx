@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeButton } from "@/components/theme/theme-toggle";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
@@ -42,11 +43,12 @@ export function AppShell({ items, name, email, brand, children }: Props) {
             <span className="block truncate text-sm font-medium">{name}</span>
             <span className="block truncate text-xs text-neutral-400">{email}</span>
           </Link>
+          <ThemeButton className="text-neutral-300 hover:bg-white/10 hover:text-white" />
           <SignOutButton compact />
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/60 bg-white/65 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+        <header className="border-paper/60 bg-paper/65 sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
           {brand ? (
             <div className="min-w-0 flex-1">{brand.header}</div>
           ) : (
@@ -55,6 +57,7 @@ export function AppShell({ items, name, email, brand, children }: Props) {
             </Link>
           )}
           <div className="flex shrink-0 items-center gap-1">
+            <ThemeButton className="text-muted hover:bg-ink/5 hover:text-ink" />
             <Link href="/account" className="rounded-control px-3 py-2 text-sm font-medium">
               Account
             </Link>
@@ -67,7 +70,7 @@ export function AppShell({ items, name, email, brand, children }: Props) {
       </div>
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-white/60 bg-white/70 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-12px_rgb(60_10_15/0.15)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+        className="border-paper/60 bg-paper/70 fixed inset-x-0 bottom-0 z-20 border-t px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-12px_rgb(60_10_15/0.15)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
       >
         <MobileNav items={items} />
       </nav>

@@ -66,7 +66,7 @@ export function JoinCodeCard({ orgId, code, url }: { orgId: string; code: string
       <div className="mt-4 flex flex-wrap items-start gap-2">
         {code && (
           <>
-            <code className="rounded-control bg-neutral-100 px-4 py-2 text-lg font-semibold tracking-widest">
+            <code className="rounded-control bg-ink/[0.05] px-4 py-2 text-lg font-semibold tracking-widest">
               {code}
             </code>
             <Button

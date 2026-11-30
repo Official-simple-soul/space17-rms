@@ -44,7 +44,7 @@ export function FormDialog({
           onInteractOutside={(event) => {
             if ((event.target as Element).closest("[data-sonner-toaster]")) event.preventDefault();
           }}
-          className="data-[state=open]:animate-panel-in fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/70 bg-white/80 text-left shadow-[0_0_60px_-12px_rgb(60_10_15/0.35)] backdrop-blur-2xl"
+          className="data-[state=open]:animate-panel-in border-paper/70 bg-paper/80 fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l text-left shadow-[0_0_60px_-12px_rgb(60_10_15/0.35)] backdrop-blur-2xl"
         >
           <header className="border-line flex items-start justify-between gap-4 border-b p-5">
             <div>

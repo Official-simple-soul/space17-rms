@@ -28,10 +28,10 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
               <span
                 className={cn(
                   "grid size-9 place-items-center rounded-full text-sm font-semibold transition-colors",
-                  done && "bg-ink text-white shadow-[0_4px_12px_-4px_rgb(10_10_10/0.5)]",
+                  done && "bg-ink text-canvas shadow-[0_4px_12px_-4px_rgb(10_10_10/0.5)]",
                   active &&
                     "from-brand animate-halo bg-gradient-to-br to-[#c01526] text-white shadow-[0_6px_16px_-6px_rgb(163_13_26/0.7)]",
-                  !done && !active && "border-ink/15 text-muted border bg-white/70",
+                  !done && !active && "border-ink/15 text-muted bg-paper/70 border",
                 )}
               >
                 {done ? <Check className="animate-pop size-4" aria-hidden /> : i + 1}

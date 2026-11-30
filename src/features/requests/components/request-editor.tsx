@@ -423,8 +423,8 @@ function ProvisionChoice({
               className={cn(
                 "rounded-control flex cursor-pointer gap-3 border p-3 transition-all duration-200 sm:flex-col sm:gap-2",
                 chosen
-                  ? "border-brand/50 ring-brand/10 bg-white ring-4"
-                  : "border-ink/10 hover:border-ink/20 bg-white/60 hover:bg-white/80",
+                  ? "border-brand/50 ring-brand/10 bg-paper ring-4"
+                  : "border-ink/10 hover:border-ink/20 bg-paper/60 hover:bg-paper/80",
               )}
             >
               <input

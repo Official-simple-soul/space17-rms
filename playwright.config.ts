@@ -7,7 +7,13 @@ export default defineConfig({
   testDir: "tests/e2e",
   timeout: 90_000,
   workers: 1,
-  use: { baseURL, trace: "retain-on-failure", ...devices["Desktop Chrome"] },
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    ...devices["Desktop Chrome"],
+    // E2E_DARK=1 runs every test with the device set to dark, to review dark mode.
+    colorScheme: process.env.E2E_DARK ? "dark" : "light",
+  },
   webServer: {
     command: "pnpm build && pnpm exec next start -p 3210",
     url: `${baseURL}/sign-in`,

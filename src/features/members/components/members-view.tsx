@@ -20,7 +20,7 @@ export type InvitationRow = { id: string; email: string; role: string; expiresAt
 function Person({ row, href }: { row: MemberRow; href?: string }) {
   const body = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm font-semibold">
+      <span className="bg-ink/[0.05] grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold">
         {row.name[0]?.toUpperCase()}
       </span>
       <span className="font-medium">{row.name}</span>

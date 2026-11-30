@@ -24,7 +24,7 @@ export function ProfileForm({
             autoComplete="name"
             errors={state.fieldErrors?.fullName}
           />
-          <TextField label="Email" name="email" value={email} readOnly className="bg-neutral-100" />
+          <TextField label="Email" name="email" value={email} readOnly className="bg-ink/[0.05]" />
           <TextField
             label="Phone (optional)"
             name="phone"

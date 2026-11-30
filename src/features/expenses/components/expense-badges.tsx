@@ -48,7 +48,7 @@ export function ReceiptStatus({
         "inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 text-xs font-medium whitespace-nowrap",
         compact ? "px-1.5 sm:px-2.5" : "px-2.5",
         has
-          ? "bg-ink/[0.06] text-neutral-700"
+          ? "bg-ink/[0.06] text-ink/80"
           : draft
             ? "text-muted bg-ink/[0.04]"
             : "bg-brand-soft text-brand-strong",

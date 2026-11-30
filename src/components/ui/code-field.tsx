@@ -88,10 +88,10 @@ export function CodeField({
                   className={cn(
                     "grid h-13 min-w-0 flex-1 place-items-center rounded-xl border text-xl font-semibold tabular-nums shadow-[inset_0_1px_2px_rgb(10_10_10/0.04)] transition-all duration-200 ease-(--ease-out-soft)",
                     active
-                      ? "border-brand/60 ring-brand/10 -translate-y-0.5 bg-white ring-4"
+                      ? "border-brand/60 ring-brand/10 bg-paper -translate-y-0.5 ring-4"
                       : digit
-                        ? "border-ink/20 bg-white/90"
-                        : "border-ink/10 bg-white/60",
+                        ? "border-ink/20 bg-paper/90"
+                        : "border-ink/10 bg-paper/60",
                     invalid && !active && "border-brand/50",
                   )}
                 >

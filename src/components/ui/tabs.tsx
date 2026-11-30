@@ -32,7 +32,7 @@ export function LinkTabs({
         >
           {t.label}
           {t.count !== undefined && (
-            <span className="bg-ink/[0.06] rounded-full px-2 py-0.5 text-xs text-neutral-700">
+            <span className="bg-ink/[0.06] text-ink/80 rounded-full px-2 py-0.5 text-xs">
               {t.count}
             </span>
           )}

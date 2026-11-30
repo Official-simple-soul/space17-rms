@@ -86,7 +86,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               className={cn(
                 "group rounded-control flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200",
                 active
-                  ? "text-ink bg-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)]"
+                  ? "bg-white text-neutral-950 shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] dark:bg-white/12 dark:text-white dark:shadow-none"
                   : "text-neutral-300 hover:translate-x-0.5 hover:bg-white/[0.08] hover:text-white",
               )}
             >

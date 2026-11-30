@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Backdrop } from "@/components/layout/backdrop";
+import { THEME_SCRIPT } from "@/components/theme/theme";
 import { Spotlight } from "@/components/ui/spotlight";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
@@ -15,7 +16,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
+    // The theme script adds "dark" to <html> before React loads.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* Browser extensions (such as ColorZilla) add attributes to <body> before React loads. */}
       <body className="relative isolate min-h-dvh antialiased" suppressHydrationWarning>
         <Backdrop />
