@@ -33,6 +33,7 @@ export function AppShell({ items, name, email, brand, children }: Props) {
         <nav aria-label="Main" className="mt-4 flex-1 overflow-y-auto">
           <NavLinks items={items} />
         </nav>
+        {brand && <PoweredBy />}
         <div className="flex items-center gap-2 border-t border-white/10 pt-4">
           <Link
             href="/account"
@@ -43,7 +44,6 @@ export function AppShell({ items, name, email, brand, children }: Props) {
           </Link>
           <SignOutButton compact />
         </div>
-        {brand && <PoweredBy />}
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/60 bg-white/65 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
@@ -75,18 +75,24 @@ export function AppShell({ items, name, email, brand, children }: Props) {
   );
 }
 
-/** A quiet credit under the organisation's own branding. */
+/** A small credit card above the account, under the organisation's own branding. */
 function PoweredBy() {
   return (
-    <p className="mt-3 flex items-center gap-1.5 px-2 text-[11px] text-neutral-500">
-      Powered by
-      <svg viewBox="0 0 32 32" className="size-3.5" aria-hidden>
+    <div className="rounded-control mb-3 flex items-center gap-3 border border-white/10 bg-white/5 p-3">
+      <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
         <rect width="32" height="32" rx="8" fill="#fff" />
         <rect x="8" y="8" width="7" height="16" rx="2" fill="#0a0a0a" />
         <rect x="18" y="8" width="6" height="6" rx="2" fill="#a30d1a" />
         <rect x="18" y="17" width="6" height="7" rx="2" fill="#0a0a0a" />
       </svg>
-      <span className="font-semibold text-neutral-300">space17</span>
-    </p>
+      <div className="min-w-0 leading-tight">
+        <p className="text-xs text-neutral-400">
+          Powered by <span className="font-semibold text-white">space17</span>
+        </p>
+        <p className="mt-0.5 truncate text-[11px] text-neutral-500">
+          Software, AI and tech training
+        </p>
+      </div>
+    </div>
   );
 }
