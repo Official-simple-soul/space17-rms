@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export async function getMyBankAccount(orgId: string) {
+export const getMyBankAccount = cache(async (orgId: string) => {
   const { data, error } = await (
     await createClient()
   )
@@ -9,4 +10,4 @@ export async function getMyBankAccount(orgId: string) {
     .maybeSingle();
   if (error) throw new Error("Could not load bank details");
   return data;
-}
+});

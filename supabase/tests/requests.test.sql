@@ -115,6 +115,13 @@ select pg_temp.login(2);
 select is((select count(*)::int from list_requests(pg_temp.v('org-a'), 'inbox')), 1, 'it is in the approver inbox');
 select is((select approvals from my_work(pg_temp.v('org-a'))), 1::bigint, 'the badge counts it');
 select is((select type from list_notifications(pg_temp.v('org-a'))), 'approval_needed', 'the approver is notified');
+-- Two-step verification: only admins and finance need it
+select is(app.needs_mfa(pg_temp.v('org-a')), false, 'approvers don''t need two-step verification');
+select pg_temp.login(4); select is(app.needs_mfa(pg_temp.v('org-a')), false, 'staff never need it');
+select pg_temp.login(6); select is(app.needs_mfa(pg_temp.v('org-a')), false, 'nor do heads of department');
+select pg_temp.login(7); select is(app.needs_mfa(pg_temp.v('org-a')), true, 'finance does');
+select pg_temp.login(1); select is(app.needs_mfa(pg_temp.v('org-a')), true, 'and admins do');
+select pg_temp.login(2);
 select throws_ok($$ select decide_request(pg_temp.step('r'), 1, 'approve', null) $$, '22023', 'stale_request', 'an outdated page cannot decide');
 select throws_ok($$ select decide_request(pg_temp.step('r'), pg_temp.lock('r'), 'return', ' ') $$, '22023', 'reason_required', 'returning needs a reason');
 insert into t select 'paper', i ->> 'id' from jsonb_array_elements(get_request(pg_temp.v('r')) -> 'items') i where i ->> 'description' = 'Paper';
@@ -253,6 +260,48 @@ select decide_request(pg_temp.step('r6'), pg_temp.lock('r6'), 'return', 'Newer q
 select pg_temp.login(4);
 select is(remove_attachment(pg_temp.v('a')), null, 'a file approvers saw is kept in storage');
 select is(jsonb_array_length(get_request(pg_temp.v('r6')) -> 'attachments'), 0, 'but no longer shown');
+
+-- Reminders: the requester can nudge whoever it waits for, once a day
+select pg_temp.login(4);
+insert into t select 'r9', save_request(pg_temp.v('org-a'), null, pg_temp.v('FLD'), null, 'Printer ink', 'For reports', null, '', '[{"description":"Ink","quantity":1,"unit_price_minor":40000}]', null, p_provision => 'money') ->> 'id';
+select is(get_request(pg_temp.v('r9')) -> 'reminder', 'null'::jsonb, 'a draft waits for no one');
+select submit_request(pg_temp.v('r9'), 1);
+select is(get_request(pg_temp.v('r9')) -> 'reminder' ->> 'waiting_for', 'approval', 'a pending request waits for approval');
+select throws_ok($$ select send_request_reminder(pg_temp.v('r9')) $$, '22023', 'reminder_too_soon', 'not on the same day it was submitted');
+reset role;
+set local session_replication_role = replica;
+update request_events set created_at = now() - interval '25 hours' where request_id = pg_temp.v('r9');
+set local session_replication_role = origin;
+set local role authenticated;
+select pg_temp.login(2);
+select throws_ok($$ select send_request_reminder(pg_temp.v('r9')) $$, '42501', 'not_allowed', 'only the requester sends reminders');
+select pg_temp.login(4);
+select ok(send_request_reminder(pg_temp.v('r9')) >= 1, 'a day later the requester can remind');
+select throws_ok($$ select send_request_reminder(pg_temp.v('r9')) $$, '22023', 'reminder_too_soon', 'but only once a day');
+select is((get_request(pg_temp.v('r9')) -> 'events' -> 0 ->> 'type'), 'reminded', 'the timeline shows the reminder');
+select pg_temp.login(2);
+select is((select count(*)::int from list_notifications(pg_temp.v('org-a')) where type = 'request_reminder'), 1, 'the approver is reminded');
+reset role;
+select ok(exists (select 1 from email_outbox o join notifications n on n.id = o.notification_id
+  where n.type = 'request_reminder' and n.request_id = pg_temp.v('r9')), 'and emailed');
+set local role authenticated;
+select pg_temp.login(2);
+select decide_request(pg_temp.step('r9'), pg_temp.lock('r9'), 'approve', null);
+select pg_temp.login(4);
+select is(get_request(pg_temp.v('r9')) -> 'reminder' ->> 'waiting_for', 'payment', 'once approved, it waits for payment');
+reset role;
+set local session_replication_role = replica;
+update request_events set created_at = now() - interval '25 hours' where request_id = pg_temp.v('r9');
+set local session_replication_role = origin;
+set local role authenticated;
+select pg_temp.login(4);
+select is(send_request_reminder(pg_temp.v('r9')), 1, 'finance is reminded');
+reset role;
+select is((select array_agg(membership_id) from notifications where request_id = pg_temp.v('r9') and type = 'request_reminder'
+  and payload ->> 'waiting_for' = 'payment'), array[pg_temp.v('m7')], 'the finance officer gets it');
+set local role authenticated;
+select pg_temp.login(7);
+select is(get_request(pg_temp.v('r9')) -> 'reminder', 'null'::jsonb, 'only the requester sees the reminder button');
 
 select mark_notifications_read(pg_temp.v('org-a'));
 select is((select unread from my_work(pg_temp.v('org-a'))), 0::bigint, 'notifications can be cleared');

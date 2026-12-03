@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
-import { admin, confirm, createOrganisation, enrol, newClient, password, signIn } from "./helpers";
+import { admin, confirm, createOrganisation, newClient, password, signIn } from "./helpers";
 
 const receipt = {
   name: "receipt.pdf",
@@ -219,13 +219,6 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(payer.getByText(/RPT-/).first()).toBeVisible();
 
   // Finance asks about a line; it blocks approval until answered and resolved.
-  await expect(
-    payer.getByText("Approving or returning needs two-step verification").first(),
-  ).toBeVisible();
-  await payer.goto("/account");
-  await enrol(payer);
-  await expect(payer.getByText("Two-step verification is on.").first()).toBeVisible();
-  await payer.goto(report);
   await payer.getByRole("button", { name: "Ask about Market soap" }).click();
   let panel = payer.getByRole("dialog");
   await panel.getByLabel("Your message").fill("Which market was this?");

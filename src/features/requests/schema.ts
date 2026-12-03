@@ -106,6 +106,7 @@ export const requestDetail = z.object({
         "payment_confirmed",
         "handed_over",
         "item_received",
+        "reminded",
       ]),
       actor: z.string(),
       step: z.string().nullable(),
@@ -152,6 +153,17 @@ export const requestDetail = z.object({
   chat: thread,
   can_message: z.boolean(),
   can_ask: z.boolean(),
+  // Only for the person who asked, while someone else has to act.
+  reminder: z
+    .object({
+      waiting_for: z.enum(["approval", "payment", "items"]),
+      step: z.string().nullable(),
+      next_at: z.string(),
+      can_send: z.boolean(),
+      last_at: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 export type RequestDetail = z.infer<typeof requestDetail>;
 

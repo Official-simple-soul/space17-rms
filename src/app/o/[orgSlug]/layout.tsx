@@ -2,7 +2,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import type { NavItem } from "@/components/layout/nav-links";
 import { OrgMenu } from "@/components/layout/org-menu";
 import { getMyWork } from "@/features/requests/repository";
-import { opens } from "@/lib/auth/access";
+import { getMyBankAccount } from "@/features/bank/repository";
+import { asksForBank, opens } from "@/lib/auth/access";
 import { getOrganisationContext } from "@/lib/auth/session";
 
 export default async function OrganisationLayout({
@@ -10,8 +11,13 @@ export default async function OrganisationLayout({
   params,
 }: LayoutProps<"/o/[orgSlug]">) {
   const { orgSlug } = await params;
-  const { session, organisation, organisations, can } = await getOrganisationContext(orgSlug);
-  const work = await getMyWork(organisation.id);
+  const context = await getOrganisationContext(orgSlug);
+  const { session, organisation, organisations, can } = context;
+  const bank = asksForBank(context);
+  const [work, account] = await Promise.all([
+    getMyWork(organisation.id),
+    bank ? getMyBankAccount(organisation.id) : null,
+  ]);
   const base = `/o/${orgSlug}`;
   const items: NavItem[] = [{ href: base, label: "Dashboard", icon: "dashboard", exact: true }];
   if (opens(can, "requests"))
@@ -52,6 +58,13 @@ export default async function OrganisationLayout({
     icon: "notifications",
     count: work.unread,
   });
+  if (bank)
+    items.push({
+      href: `${base}/bank-details`,
+      label: "Bank details",
+      icon: "bank",
+      flag: account ? undefined : "needed so you can be paid",
+    });
   if (opens(can, "members"))
     items.push({
       href: `${base}/members`,

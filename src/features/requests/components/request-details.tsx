@@ -163,6 +163,7 @@ const EVENT = {
   payment_confirmed: "confirmed receiving a payment",
   handed_over: "handed it over",
   item_received: "confirmed receiving it",
+  reminded: "sent a reminder",
 } as const;
 
 export function Timeline({

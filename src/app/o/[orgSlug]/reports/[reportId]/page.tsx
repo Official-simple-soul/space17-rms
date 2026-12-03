@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "Report" };
 
 export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/reports/[reportId]">) {
   const { orgSlug, reportId } = await params;
-  const { session, organisation, can } = await getOrganisationContext(orgSlug);
+  const { organisation, can } = await getOrganisationContext(orgSlug);
   const [report, work] = await Promise.all([
     getReport(organisation.id, reportId),
     getMyWork(organisation.id),
@@ -83,14 +83,6 @@ export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/rep
           {report.can_review && (
             <Card className="space-y-4 p-6">
               <h2 className="font-semibold">Your review</h2>
-              {session.aal !== "aal2" && (
-                <Notice>
-                  Approving or returning needs two-step verification.{" "}
-                  <Link href="/account" className="font-medium underline">
-                    Set it up
-                  </Link>
-                </Notice>
-              )}
               <ReviewPanel report={report} />
             </Card>
           )}

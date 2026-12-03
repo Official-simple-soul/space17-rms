@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, createOrganisation, enrol, password, signIn } from "./helpers";
+import { admin, createOrganisation, password, signIn } from "./helpers";
 
 const toast = (page: Page, text: string | RegExp) =>
   page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
@@ -19,17 +19,12 @@ test("every outcome is announced", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(toast(page, "Email or password is incorrect.")).toBeVisible();
   await page.screenshot({ animations: "disabled", path: "test-results/toast-error.png" });
+  // An admin sets up two-step verification straight after signing in, then lands on the dashboard.
   await signIn(page, owner);
-  await expect(toast(page, "Signed in.")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
-
-  // A redirect back to the same page.
-  await page.goto("/account");
-  await enrol(page);
-  await expect(toast(page, "Code verified.")).toBeVisible();
 
   // A side panel stays open on failure, even when the toast is closed, and closes on success.
   await page.goto(`${base}/departments`);

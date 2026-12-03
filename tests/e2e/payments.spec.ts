@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { admin, confirm, createOrganisation, enrol, newClient, password, signIn } from "./helpers";
+import { admin, confirm, createOrganisation, newClient, password, signIn } from "./helpers";
 
 const inbox = process.env.MAILPIT_URL!;
 
@@ -125,6 +125,12 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   // Staff add bank details.
   await signIn(page, staffUser.email);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
+  // The dashboard and the menu keep asking until it's done.
+  await expect(page.getByRole("link", { name: /Add your bank details/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Bank details .*needed so you can be paid/ }).first(),
+  ).toBeVisible();
+  await page.screenshot({ animations: "disabled", path: "test-results/bank-nudge.png" });
   await page.goto(`${base}/requests/${requestId}`);
   await page.getByRole("link", { name: "Add your bank details" }).click();
   await page.getByLabel("Bank", { exact: true }).fill("GTBank");
@@ -140,19 +146,17 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   await expect(page.getByText("•••• 6789").first()).toBeVisible();
   await expect(page.getByLabel("Account number")).toHaveValue("");
   await page.screenshot({ animations: "disabled", path: "test-results/bank.png" });
+  await page.goto(base);
+  await expect(page.getByRole("heading", { name: "Hello, Tunde" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Add your bank details/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /needed so you can be paid/ })).toHaveCount(0);
   await findEmail(request, staffUser.email, "Your bank details were changed");
 
   // Finance: MFA first, then reveal and part pay.
   const payer = await (await browser.newContext()).newPage();
   await signIn(payer, finance.email);
   await expect(payer).toHaveURL(new RegExp(`${base}$`));
-  await payer.goto(`${base}/payments`);
-  await expect(payer.getByText("Two-step verification is needed").first()).toBeVisible();
-  await payer.getByRole("link", { name: /Printer paper/ }).click();
-  await payer.getByRole("button", { name: "Reveal number" }).click();
-  await expect(payer.getByText("Confirm two-step verification to continue").first()).toBeVisible();
   await payer.goto("/account");
-  await enrol(payer);
   await expect(payer.getByText("Two-step verification is on.").first()).toBeVisible();
   await payer.goto(`${base}/payments`);
   await payer.screenshot({ animations: "disabled", path: "test-results/payments-due.png" });
@@ -250,7 +254,6 @@ test("staff join with a code after their email is confirmed and an admin approve
   await signIn(page, owner);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
-  await enrol(page);
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
   await page.goto(`${base}/members?tab=requests`);
   await page.getByRole("button", { name: "Turn on" }).click();

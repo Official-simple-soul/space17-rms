@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MfaNotice } from "@/components/layout/mfa-notice";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { getOrganisation } from "@/features/organisations/repository";
@@ -18,7 +17,7 @@ export default async function MonthsPage({
   searchParams,
 }: PageProps<"/o/[orgSlug]/reports/months">) {
   const { orgSlug } = await params;
-  const { session, organisation, can } = await requireSection(orgSlug, "reports");
+  const { organisation, can } = await requireSection(orgSlug, "reports");
   if (!can("periods.close")) notFound();
   const [periods, details] = await Promise.all([
     listPeriods(organisation.id),
@@ -34,7 +33,6 @@ export default async function MonthsPage({
   const base = `/o/${orgSlug}/reports`;
   return (
     <>
-      <MfaNotice aal={session.aal} />
       <Link href={base} className="text-muted mb-4 inline-block text-sm font-medium">
         ← Reports
       </Link>

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { needsMfa } from "./mfa";
 
 export const getSession = cache(async () => {
   const supabase = await createClient();
@@ -56,7 +57,13 @@ export const getOrganisationContext = cache(async (slug: string) => {
   const { data: permissions } = await (
     await createClient()
   ).rpc("my_permissions", { p_org: current.id });
+  // Admins and finance set up two-step verification first.
+  const managesMoney = needsMfa((permissions ?? []).map((p) => p.permission_key));
+  if (session.aal !== "aal2" && managesMoney)
+    redirect(`/mfa?next=${encodeURIComponent(`/o/${slug}`)}`);
   return {
+    /** An organisation admin or finance: they pay others, so aren't asked for bank details. */
+    managesMoney,
     session,
     organisation: current,
     organisations: list.filter((o) => o.isOpen),

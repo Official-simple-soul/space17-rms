@@ -10,6 +10,7 @@ import {
   FileText,
   Gauge,
   KeyRound,
+  Landmark,
   Network,
   Receipt,
   ScrollText,
@@ -39,6 +40,7 @@ const ICONS = {
   settings: Settings2,
   audit: ScrollText,
   organisation: Building2,
+  bank: Landmark,
   platform: ShieldCheck,
 } satisfies Record<string, LucideIcon>;
 export type NavItem = {
@@ -47,9 +49,30 @@ export type NavItem = {
   icon: keyof typeof ICONS;
   exact?: boolean;
   count?: number;
+  /** Something the person still has to do here, read out to screen readers. */
+  flag?: string;
 };
 
-export function NavCount({ count, className }: { count?: number; className?: string }) {
+export function NavCount({
+  count,
+  flag,
+  className,
+}: {
+  count?: number;
+  flag?: string;
+  className?: string;
+}) {
+  if (flag)
+    return (
+      <span
+        className={cn(
+          "bg-brand grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold text-white",
+          className,
+        )}
+      >
+        !<span className="sr-only"> {flag}</span>
+      </span>
+    );
   if (!count) return null;
   return (
     <span
@@ -98,7 +121,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
                 aria-hidden
               />
               {item.label}
-              <NavCount count={item.count} className="ml-auto" />
+              <NavCount count={item.count} flag={item.flag} className="ml-auto" />
             </Link>
           </li>
         );

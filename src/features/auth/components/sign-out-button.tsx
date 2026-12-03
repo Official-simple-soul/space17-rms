@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useFormStatus } from "react-dom";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { forgetDevice } from "@/features/app/device";
 import { signOut } from "../actions";
 
 function ConfirmButton() {
@@ -33,7 +34,13 @@ export function SignOutButton({ compact, className }: { compact?: boolean; class
         </Button>
       }
     >
-      <form action={signOut}>
+      <form
+        action={async () => {
+          // So the next person to use this device doesn't get this person's notifications.
+          await forgetDevice();
+          await signOut();
+        }}
+      >
         <ConfirmButton />
       </form>
     </ConfirmDialog>

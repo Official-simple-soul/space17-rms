@@ -25,6 +25,10 @@ export type Section = keyof typeof ACCESS;
 
 export const opens = (can: (key: string) => boolean, section: Section) => ACCESS[section].some(can);
 
+/** Staff are paid into their own account; admins and finance aren't asked for one. */
+export const asksForBank = (context: { can: (key: string) => boolean; managesMoney: boolean }) =>
+  opens(context.can, "bankDetails") && !context.managesMoney;
+
 /** Layouts don't rerun on every navigation, so each page checks for itself. */
 export async function requireSection(slug: string, section: Section) {
   const context = await getOrganisationContext(slug);

@@ -162,6 +162,9 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
+    /* Keeps content clear of the notch when the installed app is turned sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss03";
   }

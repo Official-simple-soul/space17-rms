@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, confirm, createOrganisation, enrol, password, signIn } from "./helpers";
+import { admin, confirm, createOrganisation, password, signIn } from "./helpers";
 
 test("admin sets up categories and numbering", async ({ page, browser }) => {
   test.setTimeout(180_000);
@@ -35,12 +35,7 @@ test("admin sets up categories and numbering", async ({ page, browser }) => {
 
   await signIn(page, owner);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
-  await page.goto(`${base}/configuration`);
-  await expect(page.getByText("Two-step verification is needed").first()).toBeVisible();
-  await page.getByRole("button", { name: "Add these" }).click();
-  await expect(page.getByText("Confirm two-step verification to continue").first()).toBeVisible();
   await page.goto("/account");
-  await enrol(page);
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
   await page.goto(base);
   await expect(page.getByText("1 person can record payments.").first()).toBeVisible();

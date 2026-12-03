@@ -38,6 +38,8 @@ const csp = [
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  // Loaded by Node as it is, not bundled: it uses Node's own crypto and http modules.
+  serverExternalPackages: ["web-push"],
   // Development only. Local links and emails use 127.0.0.1; without this, pages opened there never
   // become interactive.
   allowedDevOrigins: ownAddresses,
@@ -66,6 +68,14 @@ const nextConfig: NextConfig = {
           ...(secure
             ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
             : []),
+        ],
+      },
+      // Browsers check for a new service worker on every visit, so updates reach installed apps.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
         ],
       },
     ];

@@ -95,6 +95,10 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await owner.screenshot({ animations: "disabled", path: "test-results/invite-step-2.png" });
   await owner.getByLabel("Organisation name").fill(`Acme ${id}`);
   await owner.getByRole("button", { name: "Create organisation" }).click();
+  // A new admin sets up two-step verification before anything else.
+  await expect(owner).toHaveURL(/\/mfa/);
+  await expect(owner.getByText("Your role needs an extra layer of security.")).toBeVisible();
+  const secret = await enrol(owner);
   await expect(owner.getByRole("heading", { name: "Hello, Ada" })).toBeVisible();
   const slug = `acme-${id}`;
   await expect(owner).toHaveURL(new RegExp(`/o/${slug}$`));
@@ -104,12 +108,7 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
     fullPage: true,
   });
 
-  await owner.goto(`/o/${slug}/settings`);
-  await owner.getByLabel("Organisation name").fill(`Acme Group ${id}`);
-  await owner.getByRole("button", { name: "Save changes" }).click();
-  await expect(owner.getByText("Confirm two-step verification").first()).toBeVisible();
   await owner.goto("/account");
-  const secret = await enrol(owner);
   await expect(owner.getByText("Two-step verification is on.").first()).toBeVisible();
   await owner.goto(`/o/${slug}/settings`);
   await owner.getByLabel("Organisation name").fill(`Acme Group ${id}`);
@@ -340,6 +339,9 @@ test("someone in two organisations can switch and returns to the last one", asyn
   }
   expect(data.user).toBeTruthy();
   await signIn(page, email);
+  // They run both organisations, so two-step verification comes first.
+  await expect(page).toHaveURL(/\/mfa/);
+  await enrol(page);
   await expect(page).toHaveURL(new RegExp(`/o/alpha-${id}$`));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: `alpha ${id}. Switch organisation` }).click();

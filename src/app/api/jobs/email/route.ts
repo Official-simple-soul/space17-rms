@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { deliverEmails, queueReminders } from "@/features/notifications/deliver";
+import { deliverPushes } from "@/features/notifications/push";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -13,5 +14,14 @@ export async function GET(request: Request) {
   await queueReminders().catch((error: unknown) =>
     console.error("Reminders failed", error instanceof Error ? error.message : "unknown"),
   );
-  return Response.json(await deliverEmails());
+  const fail = (what: string) => (error: unknown) => {
+    console.error(`${what} failed`, error instanceof Error ? error.message : "unknown");
+    return { sent: 0, failed: 0, error: true };
+  };
+  // Push and email are independent: one failing never holds up the other.
+  const [email, push] = await Promise.all([
+    deliverEmails(),
+    deliverPushes().catch(fail("Push delivery")),
+  ]);
+  return Response.json({ ...email, push });
 }

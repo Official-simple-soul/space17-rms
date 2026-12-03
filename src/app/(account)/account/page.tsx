@@ -2,6 +2,8 @@ import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeChoice } from "@/components/theme/theme-toggle";
+import { env } from "@/config/env";
+import { PushSettings } from "@/features/app/components/push-settings";
 import { Card, Notice, PageHeader } from "@/components/ui/surface";
 import { ProfileForm } from "@/features/account/components/profile-form";
 import { EnrolPanel, RecoveryCodes } from "@/features/auth/components/mfa-panel";
@@ -37,9 +39,23 @@ export default async function AccountPage() {
               </section>
             </div>
           ) : (
-            <EnrolPanel next="/account" />
+            <div className="space-y-3">
+              <p className="text-sm">
+                Optional for most people. Organisation admins and finance are asked to set it up.
+              </p>
+              <EnrolPanel next="/account" />
+            </div>
           )}
         </Card>
+        {env.vapidPublicKey && (
+          <Card className="p-6">
+            <h2 className="mb-1 font-semibold">Notifications</h2>
+            <p className="text-muted mb-4 text-sm">
+              Alerts on this phone or computer when something needs you.
+            </p>
+            <PushSettings />
+          </Card>
+        )}
         <Card className="p-6">
           <h2 className="mb-1 font-semibold">Appearance</h2>
           <p className="text-muted mb-4 text-sm">Saved on this device.</p>

@@ -14,6 +14,7 @@ import {
   WithdrawButton,
   ConfirmItemForm,
   HandOverForm,
+  ReminderButton,
 } from "@/features/requests/components/request-actions";
 import {
   ApprovalSteps,
@@ -25,7 +26,9 @@ import { getMyWork, getRequest } from "@/features/requests/repository";
 import { Chat } from "@/components/ui/chat";
 import { sendRequestMessage } from "@/features/requests/actions";
 import { getOrganisationContext } from "@/lib/auth/session";
-import { formatDate, formatMoney, todayIn } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, todayIn } from "@/lib/format";
+
+const WAITING = { approval: "approval", payment: "payment", items: "the item to be handed over" };
 
 export const metadata: Metadata = { title: "Request" };
 
@@ -52,6 +55,8 @@ export default async function RequestPage({
     request.is_requester && (request.status === "draft" || request.status === "returned");
   const withdrawable =
     request.is_requester && (request.status === "pending" || request.status === "returned");
+  const reminder = request.reminder;
+  const canRemind = reminder?.can_send ?? false;
   const lastReason = request.events.find((e) => e.type === "returned" || e.type === "rejected");
   return (
     <>
@@ -129,6 +134,21 @@ export default async function RequestPage({
             <Notice>
               You can&apos;t approve your own request. We&apos;ll tell you when it&apos;s decided.
             </Notice>
+          )}
+          {reminder && (
+            <Card className="space-y-3 p-6">
+              <div>
+                <h2 className="font-semibold">Waiting for {WAITING[reminder.waiting_for]}</h2>
+                <p className="text-muted mt-1 text-sm">
+                  {canRemind
+                    ? "Taking a while? Send a reminder by email to the people who need to act."
+                    : `If nothing happens, you can send a reminder from ${formatDateTime(reminder.next_at, details.timezone)}.`}
+                  {reminder.last_at &&
+                    ` Last reminder sent ${formatDateTime(reminder.last_at, details.timezone)}.`}
+                </p>
+              </div>
+              {canRemind && <ReminderButton id={request.id} />}
+            </Card>
           )}
           {request.already_decided && (
             <Notice>You&apos;ve approved this step. It&apos;s waiting for someone else.</Notice>

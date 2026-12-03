@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeButton } from "@/components/theme/theme-toggle";
+import { DeviceStarter } from "@/features/app/components/device-starter";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
@@ -17,6 +18,7 @@ type Props = {
 export function AppShell({ items, name, email, brand, children }: Props) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <DeviceStarter />
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded focus:bg-white focus:p-3"

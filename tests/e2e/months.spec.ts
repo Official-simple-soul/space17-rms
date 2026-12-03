@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, confirm, createOrganisation, enrol, password, signIn } from "./helpers";
+import { admin, confirm, createOrganisation, password, signIn } from "./helpers";
 
 test("finance excuses a quiet department, closes the month and can reopen it", async ({ page }) => {
   test.setTimeout(120_000);
@@ -35,7 +35,6 @@ test("finance excuses a quiet department, closes the month and can reopen it", a
   await signIn(page, email);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
-  await enrol(page);
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
 
   await page.goto(`${base}/reports`);

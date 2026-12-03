@@ -63,3 +63,13 @@ it("words notifications", () =>
   expect(
     notificationMessage("request_returned", { number: "REQ-1", title: "Paper", actor: "Ada" }),
   ).toBe("Ada returned your request: REQ-1 Paper"));
+
+it("words reminders for what the request is waiting for", () => {
+  const p = { number: "REQ-1", title: "Paper", requester: "Tunde" };
+  expect(notificationMessage("request_reminder", { ...p, waiting_for: "approval" })).toBe(
+    "Reminder from Tunde: REQ-1 Paper is waiting for your approval",
+  );
+  expect(notificationMessage("request_reminder", { ...p, waiting_for: "payment" })).toBe(
+    "Reminder from Tunde: REQ-1 Paper is waiting for your payment",
+  );
+});

@@ -20,11 +20,29 @@ export function totp(secret: string) {
   return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+/**
+ * Signs in. Organisation admins and finance are sent to set up two-step verification first; this does that too, and returns the authenticator secret when it did.
+ */
 export async function signIn(page: Page, email: string) {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // "/" only forwards to the person's organisation, which may forward on to /mfa.
+  // Wait for where sign-in finally lands: the two-step screen, an organisation (its menu has a
+  // Dashboard link, which is never drawn when /mfa is due), or the page for people without one.
+  const setUp = page.getByRole("button", { name: "Set up two-step verification" });
+  const code = page.getByLabel("6-digit code");
+  const landed = setUp
+    .or(code)
+    .or(page.getByRole("link", { name: "Dashboard" }))
+    .or(page.getByText(/not in an organisation yet|is suspended/));
+  await expect(landed.first()).toBeVisible({ timeout: 15_000 });
+  // Someone with an authenticator already just enters a code; the test decides what to do then.
+  if (!(await setUp.isVisible())) return undefined;
+  const secret = await enrol(page);
+  await page.waitForURL((u) => !u.pathname.startsWith("/mfa"));
+  return secret;
 }
 
 export async function enrol(page: Page) {

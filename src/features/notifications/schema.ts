@@ -7,6 +7,7 @@ const schema = z
     requester: z.string(),
     actor: z.string().nullish(),
     line: z.string().nullish(),
+    waiting_for: z.string().nullish(),
   })
   .partial();
 export type NotificationPayload = z.infer<typeof schema>;

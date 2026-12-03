@@ -37,6 +37,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                 <Icon className="size-4.5" aria-hidden />
                 <NavCount
                   count={item.count}
+                  flag={item.flag}
                   className="absolute -top-2 left-3 h-4 min-w-4 px-1 text-[10px]"
                 />
               </span>
@@ -76,7 +77,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                         >
                           <Icon className="size-5" aria-hidden />
                           {item.label}
-                          <NavCount count={item.count} className="ml-auto" />
+                          <NavCount count={item.count} flag={item.flag} className="ml-auto" />
                         </Link>
                       </li>
                     );

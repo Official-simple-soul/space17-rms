@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { MfaNotice } from "@/components/layout/mfa-notice";
 import { CopyBox } from "@/components/ui/copy-box";
 import { Card, PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
@@ -27,13 +26,12 @@ export default async function SettingsPage({
 }: PageProps<"/o/[orgSlug]/settings">) {
   const { orgSlug } = await params;
   const query = await searchParams;
-  const { session, organisation } = await requireSection(orgSlug, "settings");
+  const { organisation } = await requireSection(orgSlug, "settings");
   const details = await getOrganisation(organisation.id);
   const tab: Tab = TABS.find((t) => t.id === query.tab)?.id ?? "organisation";
   return (
     <>
       <PageHeader title="Settings" description="Details used across your organisation." />
-      <MfaNotice aal={session.aal} />
       <LinkTabs label="Settings" base={`/o/${orgSlug}/settings`} current={tab} tabs={[...TABS]} />
       <div className="max-w-2xl space-y-6">
         {tab === "organisation" && (

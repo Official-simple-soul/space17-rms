@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirm, createOrganisation, enrol, password, signIn } from "./helpers";
+import { confirm, createOrganisation, password, signIn } from "./helpers";
 
 test("admin organises departments, roles and people", async ({ page, browser }) => {
   const id = `p${Date.now().toString(36)}`;
@@ -8,7 +8,6 @@ test("admin organises departments, roles and people", async ({ page, browser }) 
   await signIn(page, owner);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
-  await enrol(page);
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
 
   await page.goto(`${base}/departments`);

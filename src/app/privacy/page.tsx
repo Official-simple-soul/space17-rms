@@ -175,7 +175,7 @@ const SECTIONS: Section[] = [
       <ul>
         <li>All traffic is encrypted, and stored files are private.</li>
         <li>Access rules in the database decide what each person can see, not just the screens.</li>
-        <li>Admins must use two-step verification.</li>
+        <li>Organisation admins and finance must use two-step verification.</li>
         <li>Important actions are recorded in an activity history that cannot be edited.</li>
       </ul>
     ),

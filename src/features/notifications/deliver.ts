@@ -5,6 +5,7 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { renderEmail } from "@/lib/email/template";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notificationMessage, notificationPath } from "./message";
+import { deliverPushes } from "./push";
 import { notificationPayload } from "./schema";
 
 const BATCH = 20;
@@ -51,14 +52,22 @@ export async function deliverEmails() {
   return result;
 }
 
-/** Sends after the response, so people never wait for email. The scheduled job catches anything missed. */
+const reason = (error: unknown) => (error instanceof Error ? error.message : "unknown");
+
+/**
+ * Sends push and email after the response, so people never wait. The scheduled job catches anything
+ * missed. Push goes first: it's the quicker way to reach someone.
+ */
 export function deliverSoon() {
   after(async () => {
-    try {
-      await deliverEmails();
-    } catch (error) {
-      console.error("Email delivery failed", error instanceof Error ? error.message : "unknown");
-    }
+    await Promise.all([
+      deliverPushes().catch((error: unknown) =>
+        console.error("Push delivery failed", reason(error)),
+      ),
+      deliverEmails().catch((error: unknown) =>
+        console.error("Email delivery failed", reason(error)),
+      ),
+    ]);
   });
 }
 

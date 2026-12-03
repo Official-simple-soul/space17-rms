@@ -861,6 +861,40 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_outbox": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"notification_id": string,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_id": string,"sent_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"notification_id"?: string,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_outbox_notification_id_fkey"
+      columns: ["notification_id"]
+isOneToOne: true
+      referencedRelation: "notifications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"label": string | null,"last_sent_at": string | null,"p256dh": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"label"?: string | null,"last_sent_at"?: string | null,"p256dh": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"label"?: string | null,"last_sent_at"?: string | null,"p256dh"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"report_adjustments": {
                   Row: {
                     "amount_minor": number,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": string,"org_id": string,"proposed_at": string,"proposed_by": string,"reason": string,"report_id": string,"status": string
@@ -1274,6 +1308,11 @@ isOneToOne: false
               "attempt": number,"email": string,"expense_id": string,"id": string,"name": string,"org_name": string,"org_slug": string,"payload": Json,"report_id": string,"request_id": string,"type": string
             }[]
                            },
+"claim_pushes":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempt": number,"devices": Json,"expense_id": string,"id": string,"org_name": string,"org_slug": string,"payload": Json,"report_id": string,"request_id": string,"type": string
+            }[]
+                           },
 "close_period":
 { Args: { "p_month": string,"p_org": string }; Returns: undefined
                            },
@@ -1334,6 +1373,9 @@ isOneToOne: false
                            },
 "finish_email":
 { Args: { "p_attempt": number,"p_error"?: string,"p_id": string,"p_ok": boolean }; Returns: undefined
+                           },
+"finish_push":
+{ Args: { "p_attempt": number,"p_error"?: string,"p_gone"?: (string)[],"p_id": string,"p_ok": boolean,"p_sent"?: (string)[] }; Returns: undefined
                            },
 "finish_tour":
 { Args: { "p_org": string }; Returns: undefined
@@ -1497,6 +1539,11 @@ isOneToOne: false
 "propose_adjustment":
 { Args: { "p_amount": number,"p_reason": string,"p_report": string }; Returns: string
                            },
+"push_device":
+{ Args: { "p_endpoint": string,"p_user": string }; Returns: {
+              "auth": string,"endpoint": string,"p256dh": string
+            }[]
+                           },
 "queue_report_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1525,6 +1572,9 @@ isOneToOne: false
                            },
 "remove_bank_account":
 { Args: { "p_org": string }; Returns: undefined
+                           },
+"remove_push_subscription":
+{ Args: { "p_endpoint": string }; Returns: undefined
                            },
 "remove_report_line":
 { Args: { "p_id": string,"p_lock": number,"p_reason": string }; Returns: undefined
@@ -1586,6 +1636,9 @@ isOneToOne: false
 "save_numbering":
 { Args: { "p_digits": number,"p_org": string,"p_prefix": string,"p_reset": string,"p_type": string }; Returns: undefined
                            },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_label"?: string,"p_p256dh": string }; Returns: undefined
+                           },
 "save_report":
 { Args: { "p_id": string,"p_lock": number,"p_summary": string }; Returns: Json
                            },
@@ -1600,6 +1653,9 @@ isOneToOne: false
                            },
 "send_request_message":
 { Args: { "p_body": string,"p_id": string,"p_question"?: boolean }; Returns: undefined
+                           },
+"send_request_reminder":
+{ Args: { "p_id": string }; Returns: number
                            },
 "set_ai":
 { Args: { "p_enabled": boolean,"p_limit": number,"p_org": string }; Returns: undefined

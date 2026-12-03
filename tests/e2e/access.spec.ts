@@ -1,6 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { expect, test } from "@playwright/test";
-import { admin, createOrganisation, enrol, password, signIn } from "./helpers";
+import { admin, createOrganisation, password, signIn } from "./helpers";
 
 // A real 8x8 photo, so the preview can be checked.
 const photo = Buffer.from(
@@ -22,7 +22,6 @@ test("people only reach what their role allows, and photos work from a phone", a
   await signIn(page, owner);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
-  await enrol(page);
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
   await page.goto(`${base}/configuration`);
   await page.getByRole("button", { name: "Add these" }).click();
@@ -77,7 +76,12 @@ test("people only reach what their role allows, and photos work from a phone", a
   await phone.goto(base);
   await phone.setViewportSize({ width: 1280, height: 800 });
   const menu = phone.getByRole("navigation").first();
-  await expect(menu.getByRole("listitem")).toHaveText(["Dashboard", "Requests", "Notifications"]);
+  await expect(menu.getByRole("listitem")).toHaveText([
+    "Dashboard",
+    "Requests",
+    "Notifications",
+    /^Bank details/,
+  ]);
   await phone.screenshot({ animations: "disabled", path: "test-results/limited-menu.png" });
   await phone.setViewportSize({ width: 390, height: 844 });
 

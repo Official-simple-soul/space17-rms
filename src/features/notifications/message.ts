@@ -6,6 +6,14 @@ export function notificationMessage(type: string, p: NotificationPayload): strin
   switch (type) {
     case "approval_needed":
       return `${p.requester ?? "Someone"} needs your approval: ${item}`;
+    case "request_reminder":
+      return `Reminder from ${p.requester ?? "Someone"}: ${item} is waiting for your ${
+        p.waiting_for === "payment"
+          ? "payment"
+          : p.waiting_for === "items"
+            ? "hand-over"
+            : "approval"
+      }`;
     case "request_approved":
       return `Your request was approved: ${item}`;
     case "request_returned":

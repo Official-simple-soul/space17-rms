@@ -29,8 +29,11 @@ Keys go only into the hosting provider's environment settings, never into chat, 
 | `EMAIL_FROM` | `space17 RMS <no-reply@rms.space17.org>` | Domain must be verified in Resend |
 | `CRON_SECRET` | 40+ random characters | The email job only answers when called with this |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | | Both set turns the check on |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | From `pnpm exec web-push generate-vapid-keys` | Both set turns on push notifications. Generate once and keep: new keys mean everyone turns notifications on again |
 
 Generate `CRON_SECRET` with `openssl rand -base64 36`.
+
+The installed app (home screen, dock or taskbar) needs nothing extra: it uses `/manifest.webmanifest`, `/sw.js` and the icons in `public/icons`. Redraw the icons with `node scripts/pwa-icons.mjs` if the mark changes.
 
 ## 3. Deploying
 
@@ -45,7 +48,7 @@ Generate `CRON_SECRET` with `openssl rand -base64 36`.
    - Rate limits: keep the defaults or lower; sign-in attempts are also limited per address.
 3. **Storage.** The `attachments` bucket is created by the migrations and stays private.
 4. **Hosting.** Connect the repository, set the settings above, and deploy the `main` branch.
-5. **Email job.** Schedule `GET https://<domain>/api/jobs/email` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`. On Vercel Pro this is a cron in `vercel.json`; any scheduler that can send a header works.
+5. **Email and push job.** Schedule `GET https://<domain>/api/jobs/email` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`. On Vercel Pro this is a cron in `vercel.json`; any scheduler that can send a header works.
 6. **First superadmin.** On a trusted computer, put the production `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env.local` and run `pnpm create-superadmin`. It asks for the email and password and stores nothing in files. Remove the secret key from `.env.local` afterwards. The superadmin then signs in, sets up two-step verification and saves their recovery codes.
 7. **Smoke test** on a real phone: invite an organisation, accept, set up two-step verification, create a request, approve it, record a payment, add an expense with a photo, send a report, issue a receipt, download a report PDF.
 

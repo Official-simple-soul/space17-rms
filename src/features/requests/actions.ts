@@ -206,3 +206,19 @@ export async function confirmItem(_: ActionState, form: FormData): Promise<Actio
   refresh();
   return { ok: true, message: "Thanks. It's marked as received." };
 }
+
+/** The requester nudges whoever the request is waiting for. Allowed once a day. */
+export async function sendReminder(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { data, error } = await (
+    await createClient()
+  ).rpc("send_request_reminder", { p_id: input.data.id });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return {
+    ok: true,
+    message: data === 1 ? "Reminder sent to 1 person." : `Reminder sent to ${data} people.`,
+  };
+}

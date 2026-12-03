@@ -5,7 +5,14 @@ import { ActionForm } from "@/components/ui/action-form";
 import { TextArea, TextField } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { formatMoney, parseMoney } from "@/lib/format";
-import { confirmItem, decideRequest, deleteDraft, handOverItem, withdrawRequest } from "../actions";
+import {
+  confirmItem,
+  decideRequest,
+  deleteDraft,
+  handOverItem,
+  sendReminder,
+  withdrawRequest,
+} from "../actions";
 import type { RequestDetail } from "../schema";
 
 type Item = RequestDetail["items"][number];
@@ -230,6 +237,15 @@ export function ConfirmItemForm({ request: r }: { request: RequestDetail }) {
           <input type="hidden" name="lock" value={r.lock_version} />
         </>
       )}
+    </ActionForm>
+  );
+}
+
+/** For the requester, when the request has waited a day: nudges whoever has to act next. */
+export function ReminderButton({ id }: { id: string }) {
+  return (
+    <ActionForm action={sendReminder} submit="Send a reminder" variant="outline" fullWidth>
+      {() => <input type="hidden" name="id" value={id} />}
     </ActionForm>
   );
 }

@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleHelp,
   ClipboardList,
+  Landmark,
   FileText,
   Package,
   Plus,
@@ -16,12 +17,14 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Notice, PageHeader } from "@/components/ui/surface";
+import { AppCards } from "@/features/app/components/app-cards";
+import { getMyBankAccount } from "@/features/bank/repository";
 import { getMyWork } from "@/features/requests/repository";
 import { SetupChecklist, SetupWarnings } from "@/features/setup/components/setup-checklist";
 import { SetupNudge } from "@/features/setup/components/setup-nudge";
 import { getSetupCounts, listSetupWarnings } from "@/features/setup/repository";
 import { describeWarning } from "@/features/setup/warnings";
-import { opens } from "@/lib/auth/access";
+import { asksForBank, opens } from "@/lib/auth/access";
 import { GuidedTour, TourButton, type TourStep } from "@/features/tour/components/guided-tour";
 import { tourNeeded } from "@/features/tour/repository";
 import { getOrganisationContext, recoveryCodesLeft } from "@/lib/auth/session";
@@ -30,15 +33,19 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]">) {
   const { orgSlug } = await params;
-  const { session, organisation, can } = await getOrganisationContext(orgSlug);
+  const context = await getOrganisationContext(orgSlug);
+  const { session, organisation, can } = context;
   const manage = can("org.manage") || can("config.manage");
-  const [work, counts, warnings, firstVisit, codesLeft] = await Promise.all([
+  const [work, counts, warnings, firstVisit, codesLeft, account] = await Promise.all([
     getMyWork(organisation.id),
     manage ? getSetupCounts(organisation.id) : null,
     manage ? listSetupWarnings(organisation.id) : [],
     tourNeeded(organisation.id),
     session.aal === "aal2" ? recoveryCodesLeft() : null,
+    asksForBank(context) ? getMyBankAccount(organisation.id) : undefined,
   ]);
+  // null: asked for, and none saved yet. undefined: not asked.
+  const needsBank = account === null;
   const base = `/o/${orgSlug}`;
   const tasks = [
     ...(can("requests.create")
@@ -166,7 +173,6 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
   const blocked = (code: string) => warnings.some((w) => w.code === code);
   const steps = counts
     ? [
-        { label: "Turn on two-step verification", done: session.aal === "aal2", href: "/account" },
         { label: "Add departments", done: counts.departments > 0, href: `${base}/departments` },
         { label: "Invite your team", done: counts.members > 1, href: `${base}/members` },
         {
@@ -196,6 +202,15 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
             target: "ask",
             title: "Ask for something",
             body: "Need something? Tap here, say what you need and why, and add a photo if it helps. You'll see who will approve it.",
+          },
+        ]
+      : []),
+    ...(needsBank
+      ? [
+          {
+            target: "bank",
+            title: "Add your bank details",
+            body: "Do this first, so Finance can pay you. You'll see a red mark in the menu until it's done.",
           },
         ]
       : []),
@@ -288,6 +303,35 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           </Notice>
         </div>
       )}
+      {needsBank && (
+        <Link
+          href={`${base}/bank-details`}
+          data-tour="bank"
+          className="group rounded-card mb-6 block focus-visible:outline-offset-4"
+        >
+          <Card className="lift border-brand/30 bg-brand-soft flex items-center gap-5 p-5 sm:p-6">
+            <span className="text-brand ring-brand/20 relative grid size-14 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 transition-transform duration-300 ease-(--ease-spring) group-hover:scale-105 group-hover:rotate-3 dark:bg-white/10">
+              <Landmark className="size-7" aria-hidden />
+              <span className="bg-brand absolute -top-1 -right-1 size-3.5 rounded-full ring-2 ring-white dark:ring-neutral-900" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="text-brand block text-xs font-semibold tracking-wide uppercase">
+                One thing left
+              </span>
+              <span className="block text-lg font-semibold">Add your bank details</span>
+              <span className="text-muted block text-sm">
+                Finance pays approved requests, and pays you back for what you spend, straight into
+                your account. It takes a minute, and your account number is kept encrypted.
+              </span>
+            </span>
+            <ChevronRight
+              className="text-brand size-5 shrink-0 transition-transform group-hover:translate-x-1"
+              aria-hidden
+            />
+          </Card>
+        </Link>
+      )}
+      <AppCards />
       {can("requests.create") && (
         <Link
           href={`${base}/requests/new`}
