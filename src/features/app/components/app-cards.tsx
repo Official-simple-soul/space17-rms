@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Share, SquarePlus } from "lucide-react";
+import { Bell, Download, Share, SquarePlus, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,32 +13,49 @@ const where = (d: DeviceState) =>
 const thing = (d: DeviceState) =>
   d.platform === "ios" || d.platform === "android" ? "phone" : "computer";
 
-/** The install steps Apple requires; Safari has no install button for websites. */
+/** Looks like the button or menu row Safari shows, so people know what to tap. */
+function SafariChip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="bg-paper border-ink/10 mx-0.5 inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 align-middle text-[13px] font-medium whitespace-nowrap shadow-[0_1px_2px_rgb(10_10_10/0.08)]">
+      {children}
+    </span>
+  );
+}
+
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="bg-ink text-canvas mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums">
+        {n}
+      </span>
+      <p className="min-w-0 flex-1 text-sm leading-7">{children}</p>
+    </li>
+  );
+}
+
+/** The steps Apple requires: Safari has no install button for websites. */
 function IosSteps({ push }: { push: boolean }) {
   return (
-    <ol className="mt-3 space-y-2 text-sm">
-      <li className="flex items-center gap-2">
-        <span className="bg-ink/[0.06] grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
-          1
-        </span>
-        Tap <Share className="size-4 text-[#0a84ff]" aria-label="Share" /> at the bottom (or top) of
-        the screen
-      </li>
-      <li className="flex items-center gap-2">
-        <span className="bg-ink/[0.06] grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
-          2
-        </span>
-        Choose <SquarePlus className="size-4" aria-hidden />
-        <strong className="font-semibold">Add to Home Screen</strong>, then Add
-      </li>
-      {push && (
-        <li className="flex items-center gap-2">
-          <span className="bg-ink/[0.06] grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">
-            3
-          </span>
-          Open it from your home screen to turn on notifications
-        </li>
-      )}
+    <ol className="bg-ink/[0.035] space-y-3 rounded-2xl p-4">
+      <Step n={1}>
+        Tap the Share button{" "}
+        <SafariChip>
+          <Share className="size-4 text-[#0a84ff]" aria-hidden />
+          <span className="sr-only">Share</span>
+        </SafariChip>{" "}
+        in Safari&apos;s toolbar
+      </Step>
+      <Step n={2}>
+        Scroll down and tap{" "}
+        <SafariChip>
+          Add to Home Screen
+          <SquarePlus className="size-4" aria-hidden />
+        </SafariChip>
+      </Step>
+      <Step n={3}>
+        Tap <strong className="font-semibold">Add</strong>
+        {push ? ", then open it from your home screen to turn on notifications" : ""}
+      </Step>
     </ol>
   );
 }
@@ -46,48 +63,59 @@ function IosSteps({ push }: { push: boolean }) {
 function InstallCard({ device }: { device: DeviceState }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Card className="flex items-start gap-4 p-5 sm:items-center sm:gap-5 sm:p-6">
-      <Image
-        src="/icons/icon-192.png"
-        alt=""
-        width={56}
-        height={56}
-        unoptimized
-        className="size-14 shrink-0 rounded-2xl shadow-[0_8px_20px_-8px_rgb(10_10_10/0.5)]"
-      />
-      <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-semibold">Get the space17 RMS app</h2>
-        <p className="text-muted text-sm">
-          Open it from your {where(device)} like any other app. No browser, no link to remember.
-        </p>
-        {device.platform === "ios" && <IosSteps push={device.push === "needs-install"} />}
-        {device.platform === "mac-safari" && (
-          <p className="mt-3 text-sm">
-            In Safari&apos;s menu bar, choose <strong className="font-semibold">File</strong>, then{" "}
-            <strong className="font-semibold">Add to Dock</strong>.
+    <Card className="relative overflow-hidden p-5 sm:p-6">
+      <button
+        type="button"
+        onClick={installLater}
+        aria-label="Not now"
+        title="Not now"
+        className="text-muted hover:bg-ink/[0.06] hover:text-ink absolute top-3 right-3 grid size-9 place-items-center rounded-full transition-colors"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+      <div className="flex items-center gap-4 pr-8">
+        <Image
+          src="/icons/icon-192.png"
+          alt=""
+          width={52}
+          height={52}
+          unoptimized
+          className="size-13 shrink-0 rounded-[14px] shadow-[0_8px_20px_-8px_rgb(10_10_10/0.5)]"
+        />
+        <div className="min-w-0">
+          <h2 className="font-semibold">Get the space17 RMS app</h2>
+          <p className="text-muted text-sm">
+            Open it from your {where(device)}, like any other app.
           </p>
-        )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {device.canPrompt && (
-            <Button
-              variant="brand"
-              size="sm"
-              loading={busy}
-              onClick={async () => {
-                setBusy(true);
-                if (await installApp())
-                  toast.success("Installed. Look for it on your " + where(device) + ".");
-                setBusy(false);
-              }}
-            >
-              Install app
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" onClick={installLater}>
-            Not now
-          </Button>
         </div>
       </div>
+      {device.platform === "ios" && (
+        <div className="mt-4">
+          <IosSteps push={device.push === "needs-install"} />
+        </div>
+      )}
+      {device.platform === "mac-safari" && (
+        <p className="bg-ink/[0.035] mt-4 rounded-2xl p-4 text-sm leading-7">
+          In Safari&apos;s menu bar, choose <SafariChip>File</SafariChip> then{" "}
+          <SafariChip>Add to Dock</SafariChip>
+        </p>
+      )}
+      {device.canPrompt && (
+        <Button
+          variant="brand"
+          className="mt-4 w-full sm:w-auto"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true);
+            if (await installApp())
+              toast.success("Installed. Look for it on your " + where(device) + ".");
+            setBusy(false);
+          }}
+        >
+          <Download className="size-4" aria-hidden />
+          Install app
+        </Button>
+      )}
     </Card>
   );
 }
