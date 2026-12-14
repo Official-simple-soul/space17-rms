@@ -39,14 +39,22 @@ export function lineTotal(item: Pick<ItemDraft, "quantity" | "price">): number {
   return Number((thousandths * BigInt(parseMoney(item.price) ?? 0) + BigInt(500)) / BigInt(1000));
 }
 
-export function itemErrors(items: ItemDraft[]): Record<string, string> {
+export function itemErrors(
+  items: ItemDraft[],
+  /** When the item is provided, a price is only an estimate and may be left empty. */
+  { priceOptional = false } = {},
+): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const i of items) {
+    const price = parseMoney(i.price);
     if (i.description.trim().length < 2) errors[i.key] = "Describe this item.";
     else if (!parseQuantity(i.quantity) || parseQuantity(i.quantity)! > 100_000)
       errors[i.key] = "Enter a quantity above zero.";
-    else if (!parseMoney(i.price) || parseMoney(i.price)! > 100_000_000_000)
-      errors[i.key] = "Enter a unit price above zero, such as 1,500.";
+    else if (priceOptional && !i.price.trim()) continue;
+    else if (!price || price > 100_000_000_000)
+      errors[i.key] = priceOptional
+        ? "Enter a unit price, such as 1,500, or leave it empty."
+        : "Enter a unit price above zero, such as 1,500.";
   }
   return errors;
 }

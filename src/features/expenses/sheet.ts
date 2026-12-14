@@ -1,21 +1,18 @@
 import "server-only";
 import ExcelJS from "exceljs";
+import { MAX_UPLOAD, readTable, unpackedSize, type TableResult } from "@/lib/spreadsheet";
 import {
   COLUMNS,
   FUNDING_CHOICES,
   KIND_CHOICES,
   IMPORT_LIMIT,
   RECEIPT_CHOICES,
-  type Cell,
   type Column,
   type ImportChoices,
-  type SheetRow,
 } from "./import";
 
 export const SHEET_NAME = "Expenses";
-/** Uploads bigger than this aren't read. A full template is far smaller. */
-export const MAX_UPLOAD = 900 * 1024;
-const MAX_UNPACKED = 40 * 1024 * 1024;
+export { MAX_UPLOAD, unpackedSize };
 
 const columnsFor = (choices: ImportChoices) =>
   (Object.keys(COLUMNS) as Column[]).filter(
@@ -127,102 +124,15 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
   return Buffer.from(await book.xlsx.writeBuffer());
 }
 
-/** An xlsx file is a zip. Refuse files that would unpack to something huge before reading them. */
-export function unpackedSize(file: Uint8Array): number | null {
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-  let end = -1;
-  for (let i = file.length - 22; i >= Math.max(0, file.length - 65_557); i--)
-    if (view.getUint32(i, true) === 0x06054b50) {
-      end = i;
-      break;
-    }
-  if (end < 0) return null;
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  let total = 0;
-  for (let n = 0; n < count; n++) {
-    if (at + 46 > file.length || view.getUint32(at, true) !== 0x02014b50) return null;
-    const size = view.getUint32(at + 24, true);
-    if (size === 0xffffffff) return null;
-    total += size;
-    at +=
-      46 +
-      view.getUint16(at + 28, true) +
-      view.getUint16(at + 30, true) +
-      view.getUint16(at + 32, true);
-  }
-  return total;
-}
-
-const plain = (s: string) =>
-  s
-    .replace(/\(.*\)/, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLowerCase();
-
-function toCell(value: ExcelJS.CellValue): Cell {
-  if (value == null) return null;
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
-    return value;
-  if (value instanceof Date) return value;
-  if (typeof value === "object") {
-    if ("richText" in value) return value.richText.map((t) => t.text).join("");
-    if ("result" in value) return toCell((value.result ?? null) as ExcelJS.CellValue);
-    if ("text" in value) return String(value.text);
-  }
-  return null;
-}
-
-export type SheetResult = { ok: true; rows: SheetRow[] } | { ok: false; message: string };
+export type SheetResult = TableResult<Column>;
 
 /** Reads the filled rows of the expenses sheet, by heading so moved columns still work. */
-export async function readSheet(file: Uint8Array): Promise<SheetResult> {
-  const size = unpackedSize(file);
-  if (size === null) return { ok: false, message: "This isn't an Excel file. Use the template." };
-  if (size > MAX_UNPACKED) return { ok: false, message: "This file is too big to read." };
-  const book = new ExcelJS.Workbook();
-  try {
-    await book.xlsx.load(
-      file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as never,
-    );
-  } catch {
-    return { ok: false, message: "This file couldn't be opened. Save it as .xlsx and try again." };
-  }
-  const sheet = book.getWorksheet(SHEET_NAME) ?? book.worksheets[0];
-  if (!sheet) return { ok: false, message: "This file has no sheets." };
-
-  const positions = new Map<Column, number>();
-  sheet.getRow(1).eachCell((cell, col) => {
-    const heading = plain(String(toCell(cell.value) ?? ""));
-    const key = (Object.keys(COLUMNS) as Column[]).find((k) => plain(COLUMNS[k]) === heading);
-    if (key && !positions.has(key)) positions.set(key, col);
+export function readSheet(file: Uint8Array): Promise<SheetResult> {
+  return readTable(file, {
+    sheet: SHEET_NAME,
+    columns: COLUMNS as Record<Column, string>,
+    required: ["date", "description", "amount"],
+    limit: IMPORT_LIMIT,
+    noun: "expenses",
   });
-  const missing = (["date", "description", "amount"] as Column[]).filter((k) => !positions.has(k));
-  if (missing.length)
-    return {
-      ok: false,
-      message: `The headings don't match the template. Missing: ${missing.map((k) => COLUMNS[k]).join(", ")}.`,
-    };
-
-  const rows: SheetRow[] = [];
-  for (let r = 2; r <= sheet.rowCount; r++) {
-    const row = sheet.getRow(r);
-    const cells: SheetRow["cells"] = {};
-    for (const [key, col] of positions) cells[key] = toCell(row.getCell(col).value);
-    if (Object.values(cells).some((c) => c !== null && String(c).trim() !== "")) {
-      if (rows.length === IMPORT_LIMIT)
-        return {
-          ok: false,
-          message: `This sheet has more than ${IMPORT_LIMIT} expenses. Split it into smaller files.`,
-        };
-      rows.push({ row: r, cells });
-    }
-  }
-  if (!rows.length)
-    return {
-      ok: false,
-      message: "The sheet has no expenses yet. Fill in a row and upload it again.",
-    };
-  return { ok: true, rows };
 }

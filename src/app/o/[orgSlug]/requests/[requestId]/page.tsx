@@ -15,6 +15,12 @@ import {
   ConfirmItemForm,
   HandOverForm,
   ReminderButton,
+  ChangeRequestButton,
+  ReopenButton,
+  RefundButton,
+  RefundDecision,
+  RefundMadeForm,
+  ConfirmRefundForm,
 } from "@/features/requests/components/request-actions";
 import {
   ApprovalSteps,
@@ -27,6 +33,20 @@ import { Chat } from "@/components/ui/chat";
 import { sendRequestMessage } from "@/features/requests/actions";
 import { getOrganisationContext } from "@/lib/auth/session";
 import { formatDate, formatDateTime, formatMoney, todayIn } from "@/lib/format";
+
+const REASON = {
+  returned: "returned this",
+  rejected: "rejected this",
+  edited: "took this back to change it",
+  reopened: "agreed to a change",
+  refund_declined: "declined the refund",
+} as const;
+const REFUND_TITLE = {
+  refund_requested: "Refund waiting for approval",
+  refund_approved: "Send the money back",
+  refund_made: "Refund sent",
+  refunded: "Money given back",
+} as const;
 
 const WAITING = { approval: "approval", payment: "payment", items: "the item to be handed over" };
 
@@ -53,11 +73,17 @@ export default async function RequestPage({
     ["approved", "part_paid", "paid", "received"].includes(request.status);
   const editable =
     request.is_requester && (request.status === "draft" || request.status === "returned");
+  // Once money was given it has to be given back instead.
   const withdrawable =
-    request.is_requester && (request.status === "pending" || request.status === "returned");
+    request.is_requester &&
+    request.paid_minor === 0 &&
+    (request.status === "pending" || request.status === "returned");
   const reminder = request.reminder;
   const canRemind = reminder?.can_send ?? false;
-  const lastReason = request.events.find((e) => e.type === "returned" || e.type === "rejected");
+  const lastReason = request.events.find((e) => e.type in REASON);
+  const refundStage =
+    request.status in REFUND_TITLE ? (request.status as keyof typeof REFUND_TITLE) : null;
+  const today = todayIn(details.timezone);
   return (
     <>
       {work.unread > 0 && <MarkRead orgId={organisation.id} subjectId={request.id} />}
@@ -87,7 +113,7 @@ export default async function RequestPage({
       {lastReason && (request.status === "returned" || request.status === "rejected") && (
         <div className="mb-6">
           <Notice tone="alert">
-            {lastReason.actor} {lastReason.type} this: {lastReason.body}
+            {lastReason.actor} {REASON[lastReason.type as keyof typeof REASON]}: {lastReason.body}
           </Notice>
         </div>
       )}
@@ -150,6 +176,48 @@ export default async function RequestPage({
               {canRemind && <ReminderButton id={request.id} />}
             </Card>
           )}
+          {(refundStage || request.can_reopen || request.can_refund) && (
+            <div data-testid="refund-card">
+              <Card className="space-y-4 p-6">
+                <div>
+                  <h2 className="font-semibold">
+                    {refundStage ? REFUND_TITLE[refundStage] : "Did the cost change?"}
+                  </h2>
+                  <p className="text-muted mt-1 text-sm">
+                    {refundStage === "refund_requested" &&
+                      (request.can_decide_refund
+                        ? `${request.requester} wants to give back ${formatMoney(request.refund?.amount_minor ?? 0, request.currency)}. Check the reason in the activity.`
+                        : `Asked to give back ${formatMoney(request.refund?.amount_minor ?? 0, request.currency)}. Waiting for the approver.`)}
+                    {refundStage === "refund_approved" &&
+                      (request.can_mark_refund
+                        ? `Send ${formatMoney(request.refund?.amount_minor ?? 0, request.currency)} back to the organisation's account, then mark it as sent.`
+                        : `Waiting for ${request.requester} to send back ${formatMoney(request.refund?.amount_minor ?? 0, request.currency)}.`)}
+                    {(refundStage === "refund_made" || refundStage === "refunded") &&
+                      `${formatMoney(request.refund?.amount_minor ?? 0, request.currency)} sent back${request.refund?.paid_on ? ` on ${formatDate(request.refund.paid_on)}` : ""}${request.refund?.reference ? `, reference ${request.refund.reference}` : ""}.`}
+                    {refundStage === "refund_made" &&
+                      (request.can_confirm_refund
+                        ? " Check it arrived, then confirm."
+                        : " Waiting for it to be confirmed.")}
+                    {!refundStage &&
+                      (request.can_reopen
+                        ? `If you and ${request.requester} agree on a new amount, let them change the request. It goes for approval again.`
+                        : request.status === "paid" || request.status === "part_paid"
+                          ? "Don't confirm the payment. Talk to the approver in the conversation. If they agree to a change, they'll send it back for you to edit. If not, give the money back."
+                          : `You were given ${formatMoney(request.paid_minor, request.currency)}. If this isn't going ahead, give it back.`)}
+                  </p>
+                </div>
+                {request.can_decide_refund && <RefundDecision request={request} />}
+                {request.can_mark_refund && <RefundMadeForm request={request} today={today} />}
+                {request.can_confirm_refund && <ConfirmRefundForm request={request} />}
+                {(request.can_reopen || request.can_refund) && (
+                  <div className="flex flex-wrap gap-2">
+                    {request.can_reopen && <ReopenButton request={request} />}
+                    {request.can_refund && <RefundButton request={request} />}
+                  </div>
+                )}
+              </Card>
+            </div>
+          )}
           {request.already_decided && (
             <Notice>You&apos;ve approved this step. It&apos;s waiting for someone else.</Notice>
           )}
@@ -208,11 +276,7 @@ export default async function RequestPage({
               so you can be paid.
             </Notice>
           )}
-          <PaymentsCard
-            request={request}
-            filesBase={`/o/${orgSlug}/files`}
-            today={todayIn(details.timezone)}
-          />
+          <PaymentsCard request={request} filesBase={`/o/${orgSlug}/files`} today={today} />
           {(spendable || expenses.length > 0) && (
             <Card className="space-y-4 p-6">
               <h2 className="font-semibold">Expenses</h2>
@@ -247,8 +311,9 @@ export default async function RequestPage({
               <ApprovalSteps steps={request.steps} />
             </Card>
           )}
-          {(editable || withdrawable) && (
+          {(editable || withdrawable || request.can_change) && (
             <div className="flex flex-wrap gap-2">
+              {request.can_change && <ChangeRequestButton request={request} slug={orgSlug} />}
               {editable && (
                 <Link
                   href={`${base}/${request.id}/edit`}

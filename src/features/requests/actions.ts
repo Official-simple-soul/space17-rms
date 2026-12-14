@@ -11,7 +11,13 @@ import { redirectWith } from "@/lib/flash";
 import { deleteFiles } from "@/lib/files/storage";
 import { parseSaved, readJson } from "@/lib/rpc-json";
 import { createClient } from "@/lib/supabase/server";
-import { draftSchema, type Draft } from "./schema";
+import { getOrganisation } from "@/features/organisations/repository";
+import { todayIn } from "@/lib/format";
+import { MAX_UPLOAD } from "@/lib/spreadsheet";
+import { checkRows, IMPORT_LIMIT, type ImportRow } from "./import";
+import { getRequestOptions } from "./repository";
+import { draftSchema, provision, type Draft } from "./schema";
+import { readSheet } from "./sheet";
 
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 const lock = z.coerce.number().int();
@@ -221,4 +227,189 @@ export async function sendReminder(_: ActionState, form: FormData): Promise<Acti
     ok: true,
     message: data === 1 ? "Reminder sent to 1 person." : `Reminder sent to ${data} people.`,
   };
+}
+
+/** The requester takes a request waiting for approval back to change it. Why goes in the conversation. */
+export async function changeRequest(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = target.extend({ lock, reason }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("change_request", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_reason: input.data.reason,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return redirectWith(
+    `/o/${input.data.slug}/requests/${input.data.id}/edit`,
+    "Make your changes, then send it again.",
+  );
+}
+
+/** An approver agrees to a change after money was given. */
+export async function reopenRequest(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ id: z.uuid(), lock, note: reason }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("reopen_request", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_note: input.data.note,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: "Sent back to be changed." };
+}
+
+export async function requestRefund(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ id: z.uuid(), lock, reason }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("request_refund", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_reason: input.data.reason,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: "Refund asked for. We'll tell you when it's approved." };
+}
+
+export async function decideRefund(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      id: z.uuid(),
+      lock,
+      decision: z.enum(["approve", "decline"]),
+      note: z.string().trim().max(1000).default(""),
+    })
+    .refine((v) => v.decision === "approve" || v.note.length >= 5, {
+      path: ["note"],
+      message: "Give a reason of at least 5 characters.",
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const v = input.data;
+  const { error } = await (
+    await createClient()
+  ).rpc("decide_refund", {
+    p_id: v.id,
+    p_lock: v.lock,
+    p_approve: v.decision === "approve",
+    p_note: v.note,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: v.decision === "approve" ? "Refund approved." : "Refund declined." };
+}
+
+export async function markRefundMade(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      id: z.uuid(),
+      lock,
+      paidOn: z.iso.date("Choose the date you sent it."),
+      reference: z.string().trim().max(200),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("mark_refund_made", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_paid_on: input.data.paidOn,
+    p_reference: input.data.reference,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: "Marked as sent. We'll tell you when it's confirmed." };
+}
+
+export async function confirmRefund(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z.object({ id: z.uuid(), lock }).safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("confirm_refund", { p_id: input.data.id, p_lock: input.data.lock });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: "Refund confirmed. The request is closed." };
+}
+
+export type ImportPreview = { ok: true; rows: ImportRow[] } | { ok: false; message: string };
+
+/** Reads an uploaded sheet and checks every row. Nothing is saved. */
+export async function previewImport(form: FormData): Promise<ImportPreview> {
+  const org = z.uuid().safeParse(form.get("orgId"));
+  const file = form.get("file");
+  if (!org.success || !(file instanceof File))
+    return { ok: false, message: "Choose a file to upload." };
+  if (!/\.xlsx$/i.test(file.name))
+    return { ok: false, message: "Upload an .xlsx file, like the template." };
+  if (file.size > MAX_UPLOAD)
+    return { ok: false, message: "This file is too big. Use the template." };
+  const sheet = await readSheet(new Uint8Array(await file.arrayBuffer()));
+  if (!sheet.ok) return sheet;
+  const [options, details] = await Promise.all([
+    getRequestOptions(org.data),
+    getOrganisation(org.data),
+  ]);
+  if (!options.departments.length)
+    return { ok: false, message: "Ask an admin to add you to a department first." };
+  return { ok: true, rows: checkRows(sheet.rows, options, todayIn(details.timezone)) };
+}
+
+const importRow = z.object({
+  title: z.string().trim().min(2).max(120),
+  purpose: z.string().trim().min(2).max(2000),
+  department: z.object({ id: z.uuid() }),
+  category: z.object({ id: z.uuid() }).nullable(),
+  provision,
+  quantity: z.number().positive().max(100_000),
+  unitPriceMinor: z.number().int().min(0).max(100_000_000_000),
+  neededBy: z.union([z.iso.date(), z.literal("")]),
+  supplier: z.string().trim().max(120),
+});
+
+/** Sends every checked row for approval at once. All are sent, or none. */
+export async function sendImport(
+  orgId: string,
+  rows: ImportRow[],
+): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
+  const parsed = z
+    .object({ orgId: z.uuid(), rows: z.array(importRow).min(1).max(IMPORT_LIMIT) })
+    .safeParse({ orgId, rows });
+  if (!parsed.success)
+    return { ok: false, message: "Some rows couldn't be read. Upload the sheet again." };
+  const { data, error } = await (
+    await createClient()
+  ).rpc("import_requests", {
+    p_org: parsed.data.orgId,
+    p_rows: parsed.data.rows.map((r) => ({
+      title: r.title,
+      purpose: r.purpose,
+      department: r.department.id,
+      category: r.category?.id ?? "",
+      provision: r.provision,
+      quantity: String(r.quantity),
+      unit_price_minor: String(r.unitPriceMinor),
+      needed_by: r.neededBy,
+      supplier: r.supplier,
+    })),
+  });
+  if (error) return { ok: false, message: failure(error).message! };
+  deliverSoon();
+  refresh();
+  return { ok: true, count: z.object({ count: z.number() }).parse(data).count };
 }

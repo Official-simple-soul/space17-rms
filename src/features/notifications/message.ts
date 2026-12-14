@@ -14,6 +14,22 @@ export function notificationMessage(type: string, p: NotificationPayload): strin
             ? "hand-over"
             : "approval"
       }`;
+    case "request_changing":
+      return `${actor} took back ${item} to change it. It will come back for approval.`;
+    case "request_reopened":
+      return `${actor} agreed to a change to ${item}. Edit it and send it again.`;
+    case "refund_requested":
+      return `${actor} asked to give back the money for ${item}. Approve or decline it.`;
+    case "refund_approved":
+      return `${actor} approved giving back the money for ${item}. Send it, then mark it as sent.`;
+    case "refund_declined":
+      return `${actor} declined the refund for ${item}`;
+    case "refund_made":
+      return `${actor} sent back the money for ${item}. Confirm when it arrives.`;
+    case "refund_confirmed":
+      return `${actor} confirmed the refund for ${item} arrived`;
+    case "requests_imported":
+      return `${p.requester ?? "Someone"} sent ${p.title ?? "several requests"} for your approval`;
     case "request_approved":
       return `Your request was approved: ${item}`;
     case "request_returned":
@@ -91,6 +107,7 @@ export function notificationPath(base: string, type: string, subject: Subject): 
   if (subject.expense_id) return `${base}/expenses/${subject.expense_id}`;
   if (subject.report_id) return `${base}/reports/${subject.report_id}`;
   if (type.startsWith("report_")) return `${base}/reports`;
+  if (type === "requests_imported") return `${base}/requests?tab=all&status=pending`;
   if (type === "bank_details_changed") return `${base}/bank-details`;
   if (type === "join_request") return `${base}/members?tab=requests`;
   return `${base}/notifications`;

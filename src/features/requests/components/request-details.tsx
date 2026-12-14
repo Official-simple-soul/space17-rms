@@ -164,6 +164,13 @@ const EVENT = {
   handed_over: "handed it over",
   item_received: "confirmed receiving it",
   reminded: "sent a reminder",
+  edited: "took it back to make changes",
+  reopened: "agreed to a change, so it can be edited and approved again",
+  refund_requested: "asked to give the money back",
+  refund_approved: "approved the refund",
+  refund_declined: "declined the refund",
+  refund_made: "sent the money back",
+  refund_confirmed: "confirmed the refund arrived",
 } as const;
 
 export function Timeline({
@@ -182,6 +189,12 @@ export function Timeline({
             {e.type.startsWith("pa") &&
               e.amount_minor !== null &&
               ` of ${formatMoney(e.amount_minor, currency)}`}
+            {e.type.startsWith("refund") &&
+              e.amount_minor !== null &&
+              ` (${formatMoney(e.amount_minor, currency)})`}
+            {e.type === "reopened" &&
+              e.amount_minor !== null &&
+              ` (${formatMoney(e.amount_minor, currency)} already paid)`}
             {e.step && ` (${e.step})`}
             {e.type === "approved" &&
               e.amount_minor !== null &&

@@ -6,10 +6,16 @@ import { TextArea, TextField } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { formatMoney, parseMoney } from "@/lib/format";
 import {
+  changeRequest,
   confirmItem,
+  confirmRefund,
+  decideRefund,
   decideRequest,
   deleteDraft,
   handOverItem,
+  markRefundMade,
+  reopenRequest,
+  requestRefund,
   sendReminder,
   withdrawRequest,
 } from "../actions";
@@ -246,6 +252,204 @@ export function ReminderButton({ id }: { id: string }) {
   return (
     <ActionForm action={sendReminder} submit="Send a reminder" variant="outline" fullWidth>
       {() => <input type="hidden" name="id" value={id} />}
+    </ActionForm>
+  );
+}
+
+/** While it waits for approval, the requester takes it back to change it. */
+export function ChangeRequestButton({
+  request: r,
+  slug,
+}: {
+  request: RequestDetail;
+  slug: string;
+}) {
+  return (
+    <FormDialog
+      label="Edit request"
+      title="Change this request"
+      description="It comes back to you to edit, then goes for approval again. Your reason is posted in the conversation so the approver knows what changed."
+      variant="primary"
+    >
+      <ActionForm action={changeRequest} submit="Continue to edit" variant="brand" closeOnSuccess>
+        {(state) => (
+          <>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="lock" value={r.lock_version} />
+            <TextArea
+              label="What are you changing, and why?"
+              name="reason"
+              maxLength={1000}
+              hint="For example: The supplier raised the price to 45,000."
+              errors={state.fieldErrors?.reason}
+            />
+          </>
+        )}
+      </ActionForm>
+    </FormDialog>
+  );
+}
+
+/** For an approver, after money was given and the cost changed. */
+export function ReopenButton({ request: r }: { request: RequestDetail }) {
+  return (
+    <FormDialog
+      label="Let them change it"
+      title="Agree to a change"
+      description={`${r.requester} can edit the request and send it for approval again. What was already paid counts towards the new amount.`}
+      variant="outline"
+    >
+      <ActionForm
+        action={reopenRequest}
+        submit="Send back to change"
+        variant="brand"
+        closeOnSuccess
+      >
+        {(state) => (
+          <>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="lock" value={r.lock_version} />
+            <TextArea
+              label="What did you agree?"
+              name="note"
+              maxLength={1000}
+              hint="Posted in the conversation."
+              errors={state.fieldErrors?.note}
+            />
+          </>
+        )}
+      </ActionForm>
+    </FormDialog>
+  );
+}
+
+/** The requester offers to give back the money. */
+export function RefundButton({ request: r }: { request: RequestDetail }) {
+  return (
+    <FormDialog
+      label="Give the money back"
+      title="Ask to give the money back"
+      description={`You'll return ${formatMoney(r.paid_minor, r.currency)}. The approver approves it first, then you send it and mark it as sent.`}
+      variant="outline"
+    >
+      <ActionForm action={requestRefund} submit="Ask for refund" variant="brand" closeOnSuccess>
+        {(state) => (
+          <>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="lock" value={r.lock_version} />
+            <TextArea
+              label="Why are you giving it back?"
+              name="reason"
+              maxLength={1000}
+              hint="For example: The fee went up and the change wasn't agreed."
+              errors={state.fieldErrors?.reason}
+            />
+          </>
+        )}
+      </ActionForm>
+    </FormDialog>
+  );
+}
+
+export function RefundDecision({ request: r }: { request: RequestDetail }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ActionForm
+        action={decideRefund}
+        submit="Approve refund"
+        variant="brand"
+        confirm={{
+          title: "Approve the refund?",
+          description: `${r.requester} will be asked to send back ${formatMoney(r.refund?.amount_minor ?? 0, r.currency)}.`,
+        }}
+      >
+        {() => (
+          <>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="lock" value={r.lock_version} />
+            <input type="hidden" name="decision" value="approve" />
+          </>
+        )}
+      </ActionForm>
+      <FormDialog
+        label="Decline"
+        title="Decline the refund"
+        description="The request goes back to where it was."
+        variant="outline"
+      >
+        <ActionForm action={decideRefund} submit="Decline refund" variant="brand" closeOnSuccess>
+          {(state) => (
+            <>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="lock" value={r.lock_version} />
+              <input type="hidden" name="decision" value="decline" />
+              <TextArea
+                label="Reason"
+                name="note"
+                maxLength={1000}
+                errors={state.fieldErrors?.note}
+              />
+            </>
+          )}
+        </ActionForm>
+      </FormDialog>
+    </div>
+  );
+}
+
+export function RefundMadeForm({ request: r, today }: { request: RequestDetail; today: string }) {
+  return (
+    <ActionForm
+      action={markRefundMade}
+      submit="Mark as sent"
+      variant="brand"
+      fullWidth
+      className="space-y-4"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="id" value={r.id} />
+          <input type="hidden" name="lock" value={r.lock_version} />
+          <TextField
+            label="Date sent"
+            name="paidOn"
+            type="date"
+            max={today}
+            defaultValue={today}
+            errors={state.fieldErrors?.paidOn}
+          />
+          <TextField
+            label="Transfer reference (optional)"
+            name="reference"
+            maxLength={200}
+            hint="Helps whoever checks the account."
+            errors={state.fieldErrors?.reference}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function ConfirmRefundForm({ request: r }: { request: RequestDetail }) {
+  return (
+    <ActionForm
+      action={confirmRefund}
+      submit="Confirm it arrived"
+      variant="brand"
+      fullWidth
+      confirm={{
+        title: "Has the money arrived?",
+        description: "Check the account first. This closes the request.",
+      }}
+    >
+      {() => (
+        <>
+          <input type="hidden" name="id" value={r.id} />
+          <input type="hidden" name="lock" value={r.lock_version} />
+        </>
+      )}
     </ActionForm>
   );
 }

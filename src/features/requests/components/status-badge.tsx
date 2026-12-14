@@ -9,7 +9,10 @@ export function StatusBadge({
   provision?: Provision;
 }) {
   const tone =
-    status === "returned" || status === "rejected"
+    status === "returned" ||
+    status === "rejected" ||
+    status === "refund_requested" ||
+    status === "refund_approved"
       ? "alert"
       : [
             "approved",

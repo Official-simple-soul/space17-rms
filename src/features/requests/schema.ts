@@ -16,6 +16,10 @@ export const STATUSES = {
   closed: "Done",
   cancelled: "Withdrawn",
   handed_over: "Handed over",
+  refund_requested: "Refund asked for",
+  refund_approved: "Refund approved",
+  refund_made: "Refund sent",
+  refunded: "Refunded",
 } as const;
 export type RequestStatus = keyof typeof STATUSES;
 export const requestStatus = z.enum(Object.keys(STATUSES) as [RequestStatus, ...RequestStatus[]]);
@@ -107,6 +111,13 @@ export const requestDetail = z.object({
         "handed_over",
         "item_received",
         "reminded",
+        "edited",
+        "reopened",
+        "refund_requested",
+        "refund_approved",
+        "refund_declined",
+        "refund_made",
+        "refund_confirmed",
       ]),
       actor: z.string(),
       step: z.string().nullable(),
@@ -164,6 +175,21 @@ export const requestDetail = z.object({
     })
     .nullable()
     .optional(),
+  refund: z
+    .object({
+      amount_minor: z.number(),
+      paid_on: z.string().nullable(),
+      reference: z.string().nullable(),
+    })
+    .nullable(),
+  /** The requester can take it back to change it while it waits for approval. */
+  can_change: z.boolean(),
+  /** An approver can let the requester change it after money was given. */
+  can_reopen: z.boolean(),
+  can_refund: z.boolean(),
+  can_decide_refund: z.boolean(),
+  can_mark_refund: z.boolean(),
+  can_confirm_refund: z.boolean(),
 });
 export type RequestDetail = z.infer<typeof requestDetail>;
 

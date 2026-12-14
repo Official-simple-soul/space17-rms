@@ -162,6 +162,7 @@ export function PaymentItem({
   filesBase,
   canConfirm,
   canVoid,
+  refunded = false,
   confirm = confirmPayment,
   voidAction = voidPayment,
 }: {
@@ -171,6 +172,8 @@ export function PaymentItem({
   filesBase: string;
   canConfirm: boolean;
   canVoid: boolean;
+  /** The money was given back. */
+  refunded?: boolean;
   confirm?: Action;
   voidAction?: Action;
 }) {
@@ -187,8 +190,14 @@ export function PaymentItem({
             {p.number} · {formatDate(p.paid_on)} · {METHODS[p.method]}
           </p>
         </div>
-        <Badge tone={voided ? "alert" : p.confirmed_at ? "solid" : "neutral"}>
-          {voided ? "Voided" : p.confirmed_at ? "Confirmed" : "Not confirmed"}
+        <Badge tone={voided ? "alert" : p.confirmed_at || refunded ? "solid" : "neutral"}>
+          {voided
+            ? "Voided"
+            : refunded
+              ? "Given back"
+              : p.confirmed_at
+                ? "Confirmed"
+                : "Not confirmed"}
         </Badge>
       </div>
       <p className="text-xs">
@@ -263,22 +272,23 @@ export function PaymentsCard({
   today: string;
 }) {
   const approved = r.approved_minor ?? 0;
-  if (
-    !approved ||
-    !["approved", "part_paid", "paid", "received", "accounted", "closed"].includes(r.status)
-  )
-    return null;
+  const paying =
+    approved > 0 &&
+    ["approved", "part_paid", "paid", "received", "accounted", "closed"].includes(r.status);
+  // Payments stay visible while the request is changed or the money is given back.
+  if (!paying && !r.payments.length) return null;
+  const totals = paying
+    ? ([
+        ["Approved", approved],
+        ["Paid", r.paid_minor],
+        ["Balance", approved - r.paid_minor],
+      ] as const)
+    : ([["Paid", r.paid_minor]] as const);
   return (
     <Card className="space-y-5 p-6">
       <h2 className="font-semibold">Payment</h2>
       <dl className="space-y-1.5 text-sm">
-        {(
-          [
-            ["Approved", approved],
-            ["Paid", r.paid_minor],
-            ["Balance", approved - r.paid_minor],
-          ] as const
-        ).map(([label, value]) => (
+        {totals.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3 last:font-semibold">
             <dt>{label}</dt>
             <dd className="tabular-nums">{formatMoney(value, r.currency)}</dd>
@@ -306,8 +316,9 @@ export function PaymentsCard({
               currency={r.currency}
               lock={r.lock_version}
               filesBase={filesBase}
-              canConfirm={r.is_requester}
+              canConfirm={r.is_requester && ["part_paid", "paid", "received"].includes(r.status)}
               canVoid={r.can_void}
+              refunded={r.status === "refunded"}
             />
           ))}
         </ul>

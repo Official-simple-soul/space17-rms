@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
@@ -46,10 +46,16 @@ export default async function RequestsPage({
         description="Ask for what you need and follow its progress."
         action={
           creates && (
-            <Link href={`${base}/new`} className={buttonStyles({ variant: "brand" })}>
-              <Plus className="size-4" aria-hidden />
-              New request
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
+                <FileSpreadsheet className="size-4" aria-hidden />
+                Add from Excel
+              </Link>
+              <Link href={`${base}/new`} className={buttonStyles({ variant: "brand" })}>
+                <Plus className="size-4" aria-hidden />
+                New request
+              </Link>
+            </div>
           )
         }
       />

@@ -1085,14 +1085,14 @@ isOneToOne: false
                   ]
                 },"requests": {
                   Row: {
-                    "approved_minor": number | null,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"provision": string | null,"purpose": string,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
+                    "approved_minor": number | null,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"import_batch": string | null,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"provision": string | null,"purpose": string,"refund_from": string | null,"refund_minor": number | null,"refund_paid_on": string | null,"refund_reference": string | null,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1303,6 +1303,9 @@ isOneToOne: false
               "kind": string,"label": string,"value": string
             }[]
                            },
+"change_request":
+{ Args: { "p_id": string,"p_lock": number,"p_reason": string }; Returns: undefined
+                           },
 "claim_emails":
 { Args: { "p_limit"?: number }; Returns: {
               "attempt": number,"email": string,"expense_id": string,"id": string,"name": string,"org_name": string,"org_slug": string,"payload": Json,"report_id": string,"request_id": string,"type": string
@@ -1322,6 +1325,9 @@ isOneToOne: false
 "confirm_payment":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"confirm_refund":
+{ Args: { "p_id": string,"p_lock": number }; Returns: undefined
+                           },
 "confirm_repayment":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1336,6 +1342,9 @@ isOneToOne: false
                            },
 "decide_expense":
 { Args: { "p_action": string,"p_id": string,"p_lock": number,"p_reason": string }; Returns: undefined
+                           },
+"decide_refund":
+{ Args: { "p_approve": boolean,"p_id": string,"p_lock": number,"p_note": string }; Returns: undefined
                            },
 "decide_request":
 { Args: { "p_action": string,"p_comment": string,"p_items"?: Json,"p_lock": number,"p_step": string }; Returns: undefined
@@ -1419,6 +1428,9 @@ isOneToOne: false
 "import_expenses":
 { Args: { "p_org": string,"p_rows": Json }; Returns: string
                            },
+"import_requests":
+{ Args: { "p_org": string,"p_rows": Json }; Returns: Json
+                           },
 "invite_member":
 { Args: { "p_department"?: string,"p_email": string,"p_org": string,"p_role": string }; Returns: string
                            },
@@ -1487,6 +1499,9 @@ isOneToOne: false
                            },
 "mark_notifications_read":
 { Args: { "p_org": string,"p_subject"?: string }; Returns: undefined
+                           },
+"mark_refund_made":
+{ Args: { "p_id": string,"p_lock": number,"p_paid_on": string,"p_reference": string }; Returns: undefined
                            },
 "month_checklist":
 { Args: { "p_month": string,"p_org": string }; Returns: {
@@ -1582,6 +1597,9 @@ isOneToOne: false
 "reopen_period":
 { Args: { "p_month": string,"p_org": string,"p_reason": string }; Returns: undefined
                            },
+"reopen_request":
+{ Args: { "p_id": string,"p_lock": number,"p_note": string }; Returns: undefined
+                           },
 "repayment_account":
 { Args: { "p_line": string }; Returns: {
               "account_name": string,"bank_name": string,"last_digits": string,"updated_at": string
@@ -1594,6 +1612,9 @@ isOneToOne: false
                            },
 "request_options":
 { Args: { "p_org": string }; Returns: Json
+                           },
+"request_refund":
+{ Args: { "p_id": string,"p_lock": number,"p_reason": string }; Returns: undefined
                            },
 "resolve_line_question":
 { Args: { "p_line": string }; Returns: undefined

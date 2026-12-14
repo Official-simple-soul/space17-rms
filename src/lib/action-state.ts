@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   invalid_timezone: "Choose a valid timezone.",
   reason_required: "Give a reason of at least 5 characters.",
   reminder_too_soon: "You can send one reminder a day. Try again later.",
+  refund_first:
+    "Money was already given for this request. Ask to give it back instead of withdrawing.",
   nothing_to_remind: "This request isn't waiting for anyone right now.",
   rate_limited: "Too many requests right now. Try again later.",
   last_admin: "The organisation must keep at least one admin.",

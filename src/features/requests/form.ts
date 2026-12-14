@@ -20,7 +20,11 @@ export function checkDraft(input: {
   /** Items listed one by one, rather than a single amount. */
   itemised: boolean;
 }): DraftErrors | null {
-  const errors: DraftErrors = { items: input.itemised ? itemErrors(input.items) : {} };
+  const errors: DraftErrors = {
+    items: input.itemised
+      ? itemErrors(input.items, { priceOptional: input.provision === "provide" })
+      : {},
+  };
   if (input.title.trim().length < 2) errors.title = "Say what you need.";
   if (input.purpose.trim().length < 2) errors.purpose = "Say why you need it.";
   if (!input.provision) errors.provision = "Choose how you'd like it.";
