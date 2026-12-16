@@ -55,7 +55,7 @@ test("requests sent from Excel, changed with a reason, then refunded", async ({
   await signIn(page, staffEmail);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto(`${base}/requests`);
-  await page.getByRole("link", { name: "Add from Excel" }).click();
+  await page.getByRole("link", { name: "Add bulk requests" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download template" }).click();
   const book = new ExcelJS.Workbook();

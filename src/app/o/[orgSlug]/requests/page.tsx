@@ -51,7 +51,7 @@ export default async function RequestsPage({
               </Link>
               <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
                 <FileSpreadsheet className="size-4" aria-hidden />
-                Add from Excel
+                Add bulk requests
               </Link>
               <Link href={`${base}/new`} className={buttonStyles({ variant: "brand" })}>
                 <Plus className="size-4" aria-hidden />
