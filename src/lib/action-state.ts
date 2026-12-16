@@ -84,6 +84,8 @@ const MESSAGES: Record<string, string> = {
   invalid_receipt_kind: "Say whether it's the seller's receipt or our voucher.",
   voucher_used:
     "That voucher number is already on another expense in this department. Check the number.",
+  variance_unexplained:
+    "Some budget lines were spent well over or under the budget. Give a reason for each before sending.",
   voucher_gaps: "Some voucher numbers are missing. Say what happened to each before sending.",
   invalid_amount: "Enter an amount of 0 or more.",
   receipt_conflict: "Remove the receipt, or choose I have a receipt.",

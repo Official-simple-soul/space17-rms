@@ -285,6 +285,31 @@ export async function explainVoucherGap(_: ActionState, form: FormData): Promise
   return error ? failure(error) : { ok: true, message: "Reason saved." };
 }
 
+/** The head's reason for a budget line spent well over or under the budget. */
+export async function explainVariance(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      reportId: z.uuid(),
+      category: z.string().min(1).max(40),
+      note: z
+        .string()
+        .trim()
+        .min(5, "Give a reason of at least 5 characters.")
+        .max(500, "Keep it under 500 characters."),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("explain_variance", {
+    p_report: input.data.reportId,
+    p_category: input.data.category,
+    p_note: input.data.note,
+  });
+  revalidatePath("/o/[orgSlug]", "layout");
+  return error ? failure(error) : { ok: true, message: "Reason saved." };
+}
+
 /** The amount from which every expense needs a receipt photo. */
 export async function setReceiptThreshold(_: ActionState, form: FormData): Promise<ActionState> {
   const input = z

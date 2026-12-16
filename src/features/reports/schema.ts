@@ -100,6 +100,25 @@ export const reportDetail = z.object({
     }),
   ),
   can_explain_gaps: z.boolean(),
+  /** Budget against spending, once the month's budget was sent. */
+  budget: z
+    .object({
+      variance_pct: z.number(),
+      lines: z.array(
+        z.object({
+          key: z.string(),
+          category: z.string(),
+          budgeted_minor: z.number(),
+          spent_minor: z.number(),
+          flagged: z.boolean(),
+          note: z.string().nullable(),
+          noted_by: z.string().nullable(),
+          noted_at: z.string().nullable(),
+        }),
+      ),
+    })
+    .nullable(),
+  can_explain_variances: z.boolean(),
 });
 export type ReportDetail = z.infer<typeof reportDetail>;
 

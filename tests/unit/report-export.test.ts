@@ -67,6 +67,8 @@ const report = {
   voucher_gaps: [],
   explained_gaps: [],
   can_explain_gaps: false,
+  budget: null,
+  can_explain_variances: false,
 } as ReportDetail;
 
 describe("report downloads", () => {

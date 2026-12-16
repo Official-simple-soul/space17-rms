@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { BudgetView } from "@/features/budgets/components/budget-view";
-import { getBudget } from "@/features/budgets/repository";
+import { MonthMoney } from "@/features/budgets/components/month-money";
+import { getBudget, getMonthReport } from "@/features/budgets/repository";
 import { getOrganisation } from "@/features/organisations/repository";
 import { requireSection } from "@/lib/auth/access";
 import { formatMonth } from "@/lib/format";
@@ -22,6 +23,7 @@ export default async function BudgetPage({
     getBudget(organisation.id, month),
     getOrganisation(organisation.id),
   ]);
+  const report = await getMonthReport(organisation.id, budget.month);
   const base = `/o/${orgSlug}/budget`;
   return (
     <>
@@ -38,12 +40,15 @@ export default async function BudgetPage({
           href: `${base}?month=${m.month}`,
         }))}
       />
-      <BudgetView
-        orgId={organisation.id}
-        slug={orgSlug}
-        budget={budget}
-        timezone={details.timezone}
-      />
+      <div className="space-y-6">
+        <BudgetView
+          orgId={organisation.id}
+          slug={orgSlug}
+          budget={budget}
+          timezone={details.timezone}
+        />
+        <MonthMoney slug={orgSlug} report={report} />
+      </div>
     </>
   );
 }

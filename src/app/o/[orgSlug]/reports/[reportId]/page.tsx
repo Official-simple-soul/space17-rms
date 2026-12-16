@@ -13,6 +13,7 @@ import { ReportEditor } from "@/features/reports/components/report-editor";
 import { Adjustments } from "@/features/reports/components/adjustments";
 import { ReviewPanel } from "@/features/reports/components/report-review";
 import { VoucherGaps } from "@/features/reports/components/voucher-gaps";
+import { BudgetComparison } from "@/features/reports/components/budget-comparison";
 import { ReportStatusBadge } from "@/features/reports/components/report-status";
 import { getReport } from "@/features/reports/repository";
 import { getMyWork } from "@/features/requests/repository";
@@ -78,6 +79,7 @@ export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/rep
         <div className="space-y-6">
           <ReportLines report={report} base={base} />
           <VoucherGaps report={report} />
+          <BudgetComparison report={report} />
         </div>
         <div className="space-y-6 lg:sticky lg:top-6">
           {report.can_review && (

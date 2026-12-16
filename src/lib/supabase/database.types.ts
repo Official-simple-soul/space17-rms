@@ -1025,6 +1025,38 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"report_variance_notes": {
+                  Row: {
+                    "category_key": string,"explained_at": string,"explained_by": string,"note": string,"org_id": string,"report_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_key": string,"explained_at"?: string,"explained_by": string,"note": string,"org_id": string,"report_id": string
+                  }
+                  Update: {
+                    "category_key"?: string,"explained_at"?: string,"explained_by"?: string,"note"?: string,"org_id"?: string,"report_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "report_variance_notes_org_id_explained_by_fkey"
+      columns: ["org_id","explained_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "report_variance_notes_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "report_variance_notes_report_id_fkey"
+      columns: ["report_id"]
+isOneToOne: false
+      referencedRelation: "reports"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reports": {
                   Row: {
                     "created_at": string,"decided_at": string | null,"decided_by": string | null,"department_id": string,"id": string,"kind": string,"lock_version": number,"number": string | null,"org_id": string,"period_id": string,"status": string,"submitted_at": string | null,"submitted_by": string | null,"summary": string,"updated_at": string
@@ -1400,6 +1432,9 @@ isOneToOne: false
               "departments": (string)[],"id": string,"name": string
             }[]
                            },
+"explain_variance":
+{ Args: { "p_category": string,"p_note": string,"p_report": string }; Returns: undefined
+                           },
 "explain_voucher_gap":
 { Args: { "p_from": number,"p_reason": string,"p_report": string,"p_to": number }; Returns: undefined
                            },
@@ -1428,6 +1463,9 @@ isOneToOne: false
                            },
 "get_join_code":
 { Args: { "p_org": string }; Returns: string
+                           },
+"get_month_report":
+{ Args: { "p_month": string,"p_org": string }; Returns: Json
                            },
 "get_pending_attachment":
 { Args: { "p_id": string }; Returns: {
@@ -1528,6 +1566,9 @@ isOneToOne: false
                            },
 "log_export":
 { Args: { "p_filters"?: Json,"p_kind": string,"p_org": string,"p_rows": number }; Returns: undefined
+                           },
+"log_month_report_export":
+{ Args: { "p_files": number,"p_month": string,"p_org": string }; Returns: undefined
                            },
 "mark_notifications_read":
 { Args: { "p_org": string,"p_subject"?: string }; Returns: undefined
