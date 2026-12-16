@@ -72,7 +72,6 @@ export const expenseDetail = z.object({
   evidence,
   flags: expenseFlags,
   currency: z.string(),
-  category: named.nullable(),
   department: named.nullable(),
   request: z
     .object({ id: z.uuid(), number: z.string(), title: z.string(), visible: z.boolean() })
@@ -160,7 +159,6 @@ export const draftSchema = z.object({
   orgId: z.uuid(),
   id: z.uuid().nullable(),
   lock: z.number().int().nullable(),
-  categoryId: z.uuid().nullable(),
   departmentId: z.uuid().nullable(),
   requestId: z.uuid().nullable(),
   date: z.iso.date().nullable(),

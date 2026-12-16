@@ -16,7 +16,6 @@ export function ExpenseDetails({ expense: e, base }: { expense: ExpenseDetail; b
           <Term label="Entered by">{e.by}</Term>
           <Term label="Date of purchase">{e.date ? formatDate(e.date) : "—"}</Term>
           <Term label="Department">{e.department?.name ?? "—"}</Term>
-          <Term label="Category">{e.category?.name ?? "—"}</Term>
           <Term label="Seller">{e.seller || "—"}</Term>
           <Term label="Location">{e.location ?? "—"}</Term>
           {e.phone && <Term label="Phone">{e.phone}</Term>}

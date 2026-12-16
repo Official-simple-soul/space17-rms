@@ -9,7 +9,7 @@ import {
 } from "@/features/budgets/schema";
 
 vi.mock("server-only", () => ({}));
-const { budgetWorkbook } = await import("@/features/budgets/export");
+const { budgetWorkbook, tabName } = await import("@/features/budgets/export");
 
 const item = (over: Partial<BudgetItem>): BudgetItem => ({
   id: crypto.randomUUID(),
@@ -19,7 +19,6 @@ const item = (over: Partial<BudgetItem>): BudgetItem => ({
   status: "pending",
   provision: "money",
   department: "Field",
-  category: null,
   requester: "Ada",
   needed_by: null,
   supplier: null,
@@ -107,33 +106,93 @@ describe("the budget Excel file", () => {
         ],
       }),
       item({ status: "cancelled", title: "Withdrawn" }),
+      item({ status: "rejected", department: "Security", title: "Dogs" }),
     ],
   };
 
-  it("has a summary per unit and one row per item line", async () => {
-    const { file, rows } = await budgetWorkbook(budget, {
+  const open = async (b: Budget) => {
+    const { file, rows } = await budgetWorkbook(b, {
       organisation: "ACAEDF",
       preparedBy: "Bola",
       preparedOn: "2026-12-18",
     });
-    expect(rows).toBe(3);
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(file as unknown as ArrayBuffer);
+    return { book, rows };
+  };
+  const result = (v: ExcelJS.CellValue) =>
+    v && typeof v === "object" && "result" in v ? v.result : v;
+
+  it("has a summary of every unit, linked to its tab", async () => {
+    const { book, rows } = await open(budget);
+    expect(rows).toBe(3);
+    expect(book.worksheets.map((w) => w.name)).toEqual(["Summary", "Field", "Admin"]);
     const summary = book.getWorksheet("Summary")!;
     expect(summary.getCell("A1").value).toBe("ACAEDF");
-    expect(summary.getCell("A2").value).toBe("Budget for January 2027");
-    const values = summary.getSheetValues().map((r) => (Array.isArray(r) ? r.slice(1) : []));
-    expect(values).toContainEqual(["Field", 1, 1000, 0, 1000]);
-    expect(values).toContainEqual(["Total", 2, 1000, 300, 1300]);
+    expect(summary.getCell("A2").value).toBe("Monthly budget · January 2027");
+    expect(summary.getRow(5).getCell(2).value).toBe("Unit");
+    expect(summary.getRow(6).getCell(2).value).toEqual({ text: "Field", hyperlink: "#'Field'!A1" });
+    expect(summary.getRow(6).getCell(6).value).toBe(1000);
+    expect(summary.getRow(7).getCell(2).value).toMatchObject({ text: "Admin" });
+    const total = summary.getRow(8);
+    expect(total.getCell(2).value).toBe("Total");
+    expect(total.getCell(6).value).toMatchObject({ formula: "SUM(F6:F7)", result: 1300 });
+    expect([4, 5, 6].map((c) => result(total.getCell(c).value))).toEqual([1000, 300, 1300]);
+    expect(summary.pageSetup).toMatchObject({ fitToWidth: 1, orientation: "portrait" });
+  });
 
-    const items = book.getWorksheet("Items")!;
-    const titles = items.getColumn(3).values.slice(2);
-    expect(titles.slice(0, 3)).toEqual(["'=HYPERLINK(1): Fuel", "Office: Pens", "Office: Paper"]);
-    expect(items.getColumn(10).values.slice(2, 5)).toEqual([
-      "Approved",
-      "Waiting for approval",
-      "Waiting for approval",
+  it("lists each unit's items on its own tab, with a total", async () => {
+    const { book } = await open(budget);
+    const field = book.getWorksheet("Field")!;
+    expect(field.getCell("A2").value).toBe("Field · Budget for January 2027");
+    expect(field.getRow(5).values).toEqual([
+      ,
+      "S/N",
+      "Ref",
+      "Item",
+      "Qty",
+      "Unit cost (NGN)",
+      "Total cost (NGN)",
+      "Remark",
+      "Status",
+      "Added after sending",
     ]);
-    expect(titles).not.toContain("Withdrawn");
+    expect(field.getRow(6).values).toEqual([
+      ,
+      1,
+      "REQ-1",
+      "'=HYPERLINK(1): Fuel",
+      2,
+      500,
+      1000,
+      "Field trips",
+      "Approved",
+    ]);
+    const admin = book.getWorksheet("Admin")!;
+    expect([6, 7].map((r) => admin.getRow(r).getCell(3).value)).toEqual([
+      "Office: Pens",
+      "Office: Paper",
+    ]);
+    expect(admin.getRow(6).getCell(8).value).toBe("Waiting for approval");
+    expect(admin.getRow(8).getCell(6).value).toMatchObject({ formula: "SUM(F6:F7)", result: 300 });
+    expect(admin.pageSetup).toMatchObject({ orientation: "landscape", fitToWidth: 1 });
+  });
+
+  it("leaves out the default remark and units with nothing in the budget", async () => {
+    const { book } = await open({
+      ...budget,
+      items: [item({ purpose: "Budget item", status: "approved" })],
+    });
+    expect(book.worksheets.map((w) => w.name)).toEqual(["Summary", "Field"]);
+    expect(book.getWorksheet("Field")!.getRow(6).getCell(7).value).toBeNull();
+  });
+
+  it("makes tab names Excel accepts", () => {
+    const taken = new Set(["summary"]);
+    expect(tabName("Food/Nutrition [Main]", taken)).toBe("Food Nutrition Main");
+    expect(tabName("Summary", taken)).toBe("Summary (2)");
+    const long = "Child Support and Rehabilitation Unit";
+    expect(tabName(long, taken)).toBe(long.slice(0, 31));
+    expect(tabName(long, taken)).toBe(`${long.slice(0, 27)} (2)`);
   });
 });

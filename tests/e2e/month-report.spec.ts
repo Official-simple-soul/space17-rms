@@ -35,9 +35,6 @@ test("a unit explains spending against its budget and finance downloads the mont
       .select("id")
       .single()
   ).data!.id as string;
-  const fuel = (
-    await admin.from("categories").insert({ org_id: org, name: "Fuel" }).select("id").single()
-  ).data!.id as string;
   const add = async (name: string, key: string) => {
     const email = `${name.toLowerCase()}-${id}@test.local`;
     const user = await admin.auth.admin.createUser({
@@ -78,7 +75,7 @@ test("a unit explains spending against its budget and finance downloads the mont
     p_org: org,
     p_id: null,
     p_department: dept,
-    p_category: fuel,
+    p_category: null as never,
     p_title: "Fuel",
     p_purpose: "Field trips",
     p_needed_by: null,
@@ -120,7 +117,7 @@ test("a unit explains spending against its budget and finance downloads the mont
   const expense = await staff.client.rpc("save_expense", {
     p_org: org,
     p_id: null,
-    p_category: fuel,
+    p_category: null as never,
     p_department: dept,
     p_request: null,
     p_date: `${month.iso.slice(0, 8)}05`,
@@ -155,13 +152,15 @@ test("a unit explains spending against its budget and finance downloads the mont
     (await head.client.rpc("get_expense", { p_id: line })).data as { report: { id: string } }
   ).report.id;
 
-  // The head sees fuel 38% over and gives a reason.
+  // The head sees Field's spending 38% over the budget and gives a reason.
   await signIn(page, head.email);
   await page.goto(`${base}/reports/${reportId}`);
   const comparison = page.locator("#budget");
   await expect(comparison).toContainText("Budget ₦40,000.00 · Spent ₦55,000.00");
   await expect(comparison).toContainText("+38%");
-  await comparison.getByLabel("Why is Fuel over?").fill("Diesel price rose in the second week");
+  await comparison
+    .getByLabel("Why is spending over the budget?")
+    .fill("Diesel price rose in the second week");
   await comparison.getByRole("button", { name: "Save reason" }).click();
   await expect(page.getByText("Reason saved.")).toBeVisible();
   await expect(comparison).toContainText("Diesel price rose in the second week");
@@ -193,9 +192,7 @@ test("a unit explains spending against its budget and finance downloads the mont
     `Monthly report for ${month.label}`,
   );
   const bva = book.getWorksheet("Budget vs Actual")!.getRow(2);
-  expect(bva.getCell(2).value).toBe("Fuel");
-  expect(bva.getCell(8).value).toBe("Diesel price rose in the second week");
-  expect(book.getWorksheet("Expenses")!.getRow(2).getCell(10).value).toBe(
-    "Pump printer was broken",
-  );
+  expect(bva.getCell(1).value).toBe("Field");
+  expect(bva.getCell(7).value).toBe("Diesel price rose in the second week");
+  expect(book.getWorksheet("Expenses")!.getRow(2).getCell(9).value).toBe("Pump printer was broken");
 });

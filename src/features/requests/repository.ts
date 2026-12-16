@@ -13,14 +13,13 @@ export async function listRequests(orgId: string, view: RequestView, query: Quer
   // "to_hand_over" lists items ready to be given out.
   const wanted = text(query.status);
   const status = wanted === "to_hand_over" ? { data: wanted } : requestStatus.safeParse(wanted);
-  const [category, department] = [text(query.category), text(query.department)];
+  const department = text(query.department);
   const { rows, server } = await loadPage(query, async (range) => {
     const { data, error } = await supabase.rpc("list_requests", {
       p_org: orgId,
       p_view: view,
       p_search: text(query.q),
       p_status: status.data,
-      p_category: isId(category) ? category : undefined,
       p_department: isId(department) ? department : undefined,
       p_sort: sort?.key,
       p_desc: sort?.desc,
@@ -36,7 +35,6 @@ export async function listRequests(orgId: string, view: RequestView, query: Quer
       number: r.number ?? "",
       title: r.title || "Untitled request",
       requester: r.requester,
-      category: r.category,
       department: r.department,
       status: requestStatus.parse(r.status),
       provision: provision.parse(r.provision),
@@ -64,7 +62,7 @@ export async function countWaiting(orgId: string) {
   return error ? 0 : Number(data[0]?.total ?? 0);
 }
 
-/** The caller's departments, with who approves each, and the category labels. */
+/** The caller's departments, with who approves each, and the budget months. */
 export async function getRequestOptions(orgId: string) {
   const { data, error } = await (await createClient()).rpc("request_options", { p_org: orgId });
   if (error) throw new Error("Could not load request options");

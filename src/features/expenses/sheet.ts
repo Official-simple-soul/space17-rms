@@ -19,7 +19,7 @@ const columnsFor = (choices: ImportChoices) =>
     (c) => c !== "department" || choices.departments.length > 1,
   );
 
-/** A blank sheet with dropdowns for the person's own categories and departments. */
+/** A blank sheet with a dropdown of the person's own units. */
 export async function buildTemplate(choices: ImportChoices, currency: string) {
   const book = new ExcelJS.Workbook();
   book.creator = "space17 RMS";
@@ -27,8 +27,6 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
   const help = book.addWorksheet("How to fill");
   const lists = book.addWorksheet("Lists", { state: "veryHidden" });
 
-  const categories = [...new Set(choices.categories.map((c) => c.name))].sort();
-  categories.forEach((name, i) => (lists.getCell(i + 1, 1).value = name));
   choices.departments.forEach((d, i) => (lists.getCell(i + 1, 2).value = d.name));
   const listOf = (col: string, n: number) => [`Lists!$${col}$1:$${col}$${Math.max(n, 1)}`];
   const quoted = (values: readonly string[]) => [`"${values.join(",")}"`];
@@ -38,9 +36,7 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     key,
     header: key === "amount" ? `${COLUMNS.amount} (${currency})` : COLUMNS[key],
     width:
-      { description: 36, seller: 26, phone: 22, category: 24, department: 22, reason: 36 }[
-        key as string
-      ] ?? 16,
+      { description: 36, seller: 26, phone: 22, department: 22, reason: 36 }[key as string] ?? 16,
   }));
   const header = sheet.getRow(1);
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -49,7 +45,6 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
   header.alignment = { vertical: "middle" };
 
   const dropdowns: Partial<Record<Column, string[]>> = {
-    category: listOf("A", categories.length),
     department: listOf("B", choices.departments.length),
     funding: quoted(FUNDING_CHOICES),
     receipt: quoted(RECEIPT_CHOICES),
@@ -96,7 +91,6 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     [COLUMNS.description, "Say what you bought, like Rice and beans for lunch."],
     [COLUMNS.seller, "The shop or person you paid."],
     [COLUMNS.phone, "Only if you know it. Leave it blank otherwise."],
-    [COLUMNS.category, "Choose from the list."],
     ...(choices.departments.length > 1
       ? [[COLUMNS.department, "Choose which of your departments this was for."] as [string, string]]
       : []),

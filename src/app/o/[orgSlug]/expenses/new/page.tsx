@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Notice, PageHeader } from "@/components/ui/surface";
-import { listDepartments } from "@/features/departments/repository";
 import { DeleteExpense } from "@/features/expenses/components/expense-actions";
 import { ExpenseEditor } from "@/features/expenses/components/expense-editor";
 import {
   getExpense,
-  listExpenseCategories,
+  listMyDepartments,
   listLinkableRequests,
 } from "@/features/expenses/repository";
 import { getOrganisation } from "@/features/organisations/repository";
@@ -30,9 +29,8 @@ export default async function NewExpensePage({
   const expense = draft ? await getExpense(organisation.id, draft) : null;
   if (draft && !expense?.is_mine) notFound();
   if (expense && expense.status !== "draft") redirect(`${base}/${expense.id}`);
-  const [categories, departments, requests, details] = await Promise.all([
-    listExpenseCategories(organisation.id),
-    listDepartments(organisation.id),
+  const [units, requests, details] = await Promise.all([
+    listMyDepartments(organisation.id),
     listLinkableRequests(organisation.id),
     getOrganisation(organisation.id),
   ]);
@@ -46,7 +44,7 @@ export default async function NewExpensePage({
         description="Saved as you type."
         action={expense && <DeleteExpense id={expense.id} slug={orgSlug} />}
       />
-      {categories.length ? (
+      {units.length ? (
         <ExpenseEditor
           orgId={organisation.id}
           base={base}
@@ -55,15 +53,11 @@ export default async function NewExpensePage({
           today={todayIn(details.timezone)}
           expense={expense}
           linkedRequestId={text(query.request)}
-          categories={categories}
-          departments={departments}
+          units={units}
           requests={requests}
         />
       ) : (
-        <Notice>
-          You can&apos;t add expenses yet. Ask an admin to add you to a department and set up
-          expense categories.
-        </Notice>
+        <Notice>You can&apos;t add expenses yet. Ask an admin to add you to a unit.</Notice>
       )}
     </>
   );

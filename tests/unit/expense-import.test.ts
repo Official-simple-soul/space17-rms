@@ -6,17 +6,12 @@ vi.mock("server-only", () => ({}));
 const { buildTemplate, readSheet, unpackedSize } = await import("@/features/expenses/sheet");
 
 const choices: ImportChoices = {
-  categories: [
-    { id: "food", name: "Food", departments: ["kit"] },
-    { id: "fuel", name: "Fuel", departments: ["fld"] },
-  ],
   departments: [{ id: "kit", name: "Kitchen" }],
 };
 const good = {
   date: "2026-11-20",
   description: "Rice for lunch",
   seller: "Mama Nkechi",
-  category: "food",
   amount: 1500,
   funding: "Department funds",
   receipt: "Yes",
@@ -47,18 +42,16 @@ describe("reading cells", () => {
 
 describe("checking rows", () => {
   it("accepts a complete row and uses the only department", () => {
-    const row = check({ category: "food " });
+    const row = check({});
     expect(row.errors).toEqual([]);
     expect(row).toMatchObject({
       department: { id: "kit" },
-      category: { id: "food" },
       amountMinor: 150000,
     });
   });
   it("matches names whatever the case", () => {
     expect(
       check({
-        category: "FOOD",
         funding: "personal money",
         receipt: "no",
         reason: "Market seller",
@@ -71,12 +64,10 @@ describe("checking rows", () => {
       description: "",
       amount: "",
       receipt: "No",
-      category: "Fuel",
     });
     expect(row.errors).toEqual([
       "The date can't be in the future.",
       "Say what it was for.",
-      `Kitchen can't use the category "Fuel".`,
       "Add the amount.",
       "Say why there is no receipt.",
     ]);
@@ -131,7 +122,6 @@ describe("the template", () => {
       "Rice",
       "Mama Nkechi",
       null,
-      "Food",
       1500,
       "Department funds",
       "Yes",
@@ -141,7 +131,6 @@ describe("the template", () => {
       "Beans",
       "Iya Basira",
       null,
-      "Food",
       { formula: "1000+500", result: 1500 },
       "Personal money",
       "No",

@@ -4,7 +4,7 @@ import { getRequestOptions } from "@/features/requests/repository";
 import { buildTemplate } from "@/features/requests/sheet";
 import { getOrganisationContext } from "@/lib/auth/session";
 
-/** A blank requests sheet with the person's departments and the categories as dropdowns. */
+/** A blank requests sheet with the person's departments as a dropdown. */
 export async function GET(
   _: Request,
   { params }: RouteContext<"/o/[orgSlug]/requests/import/template">,

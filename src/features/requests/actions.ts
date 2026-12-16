@@ -14,10 +14,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getOrganisation } from "@/features/organisations/repository";
 import { todayIn } from "@/lib/format";
 import { MAX_UPLOAD } from "@/lib/spreadsheet";
-import { checkRows, IMPORT_LIMIT, type ImportRow } from "./import";
+import { checkBudgetRows, checkRows, IMPORT_LIMIT, type ImportRow } from "./import";
 import { getRequestOptions } from "./repository";
 import { draftSchema, provision, type Draft } from "./schema";
-import { readSheet } from "./sheet";
+import { readBudgetSheet, readSheet } from "./sheet";
 
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 const lock = z.coerce.number().int();
@@ -42,7 +42,7 @@ export async function saveDraft(input: Draft): Promise<SaveResult> {
     p_org: v.orgId,
     p_id: v.id as string,
     p_department: v.departmentId as string,
-    p_category: v.categoryId as string,
+    p_category: null as never,
     p_title: v.title,
     p_purpose: v.purpose,
     p_needed_by: v.neededBy as string,
@@ -360,7 +360,16 @@ export async function previewImport(form: FormData): Promise<ImportPreview> {
     return { ok: false, message: "Upload an .xlsx file, like the template." };
   if (file.size > MAX_UPLOAD)
     return { ok: false, message: "This file is too big. Use the template." };
-  const sheet = await readSheet(new Uint8Array(await file.arrayBuffer()));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (form.get("kind") === "budget") {
+    const sheet = await readBudgetSheet(bytes);
+    if (!sheet.ok) return sheet;
+    const options = await getRequestOptions(org.data);
+    const unit = options.departments.find((d) => d.id === form.get("departmentId"));
+    if (!unit) return { ok: false, message: "Choose which unit this budget is for." };
+    return { ok: true, rows: checkBudgetRows(sheet.rows, unit) };
+  }
+  const sheet = await readSheet(bytes);
   if (!sheet.ok) return sheet;
   const [options, details] = await Promise.all([
     getRequestOptions(org.data),
@@ -375,7 +384,6 @@ const importRow = z.object({
   title: z.string().trim().min(2).max(120),
   purpose: z.string().trim().min(2).max(2000),
   department: z.object({ id: z.uuid() }),
-  category: z.object({ id: z.uuid() }).nullable(),
   provision,
   quantity: z.number().positive().max(100_000),
   unitPriceMinor: z.number().int().min(0).max(100_000_000_000),
@@ -406,7 +414,6 @@ export async function sendImport(
       title: r.title,
       purpose: r.purpose,
       department: r.department.id,
-      category: r.category?.id ?? "",
       provision: r.provision,
       quantity: String(r.quantity),
       unit_price_minor: String(r.unitPriceMinor),

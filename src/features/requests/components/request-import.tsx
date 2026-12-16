@@ -24,19 +24,30 @@ export function RequestImport({
   base,
   currency,
   budget,
+  kind = "requests",
+  units = [],
 }: {
   orgId: string;
   base: string;
   currency: string;
   budget: RequestOptions["budget"];
+  /** A unit's monthly budget, on its own template, rather than any requests. */
+  kind?: "requests" | "budget";
+  units?: RequestOptions["departments"];
 }) {
+  const isBudget = kind === "budget";
+  const noun = isBudget ? "item" : "request";
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ImportRow[] | null>(null);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"reading" | "sending" | null>(null);
-  const [month, setMonth] = useState(budget.default_month);
+  // A budget is usually for next month; other uploads go where a new request would.
+  const [month, setMonth] = useState(
+    isBudget ? (budget.months[1]?.month ?? budget.default_month) : budget.default_month,
+  );
+  const [unit, setUnit] = useState(units[0]?.id ?? "");
   const good = rows?.filter((r) => !r.errors.length) ?? [];
   const bad = (rows?.length ?? 0) - good.length;
   const total = good.reduce((sum, r) => sum + r.totalMinor, 0);
@@ -49,6 +60,8 @@ export function RequestImport({
     const form = new FormData();
     form.set("orgId", orgId);
     form.set("file", file);
+    form.set("kind", kind);
+    form.set("departmentId", unit);
     try {
       const result = await previewImport(form);
       if (result.ok) setRows(result.rows);
@@ -72,7 +85,7 @@ export function RequestImport({
         setBusy(null);
         return toast.error("Nothing was sent.", { description: result.message });
       }
-      toast.success(`${plural(result.count, "request")} sent for approval.`);
+      toast.success(`${plural(result.count, noun)} sent for approval.`);
       router.push(base);
     } catch {
       setBusy(null);
@@ -90,11 +103,12 @@ export function RequestImport({
             1. Download the template
           </h2>
           <p className="text-muted mt-1.5 text-sm">
-            One row for each request, like the lines of a budget. Your departments and the
-            categories are in dropdowns. Instructions are on the second sheet.
+            {isBudget
+              ? "One row for each item: what it is, how many and the price of one. The total works itself out. Instructions are on the second sheet."
+              : "One row for each request. Your departments are in a dropdown. Instructions are on the second sheet."}
           </p>
           <a
-            href={`${base}/import/template`}
+            href={isBudget ? `${base}/budget/template?unit=${unit}` : `${base}/import/template`}
             download
             className={buttonStyles({ variant: "outline", className: "mt-5" })}
           >
@@ -108,8 +122,27 @@ export function RequestImport({
             2. Upload the filled sheet
           </h2>
           <p className="text-muted mt-1.5 text-sm">
-            Up to {IMPORT_LIMIT} requests. We check every row first, so nothing is sent yet.
+            Up to {IMPORT_LIMIT} {noun}s. We check every row first, so nothing is sent yet.
           </p>
+          {isBudget && units.length > 1 && (
+            <div className="mt-4 max-w-xs">
+              <SelectField
+                label="Which unit is this budget for?"
+                name="unit"
+                value={unit}
+                onChange={(e) => {
+                  setUnit(e.target.value);
+                  setRows(null);
+                }}
+              >
+                {units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          )}
           <label className="sr-only" htmlFor="import-file">
             Filled sheet
           </label>
@@ -149,7 +182,7 @@ export function RequestImport({
             <div>
               <h2 className="font-semibold">Check before sending</h2>
               <p className="text-muted mt-1 text-sm" role="status">
-                {plural(good.length, "request")} ready
+                {plural(good.length, noun)} ready
                 {good.length > 0 && `, ${formatMoney(total, currency)} in all`}
                 {bad > 0 && `, ${plural(bad, "row")} with problems`}.{" "}
                 {bad > 0 &&
@@ -171,8 +204,8 @@ export function RequestImport({
                 ))}
               </SelectField>
               <ConfirmDialog
-                title={`Send ${plural(good.length, "request")} for approval?`}
-                description={`They go in the ${formatMonth(month)} budget. Each one goes to the approver for its department, like a request you send yourself. Approvers get one notice for the whole upload.`}
+                title={`Send ${plural(good.length, noun)} for approval?`}
+                description={`They go in the ${formatMonth(month)} budget. Each one goes to the approver for its ${isBudget ? "unit" : "department"}, like a request you send yourself. Approvers get one notice for the whole upload.`}
                 trigger={
                   <Button
                     type="button"
@@ -180,7 +213,7 @@ export function RequestImport({
                     disabled={!good.length || busy !== null}
                     loading={busy === "sending"}
                   >
-                    Send {plural(good.length, "request")}
+                    Send {plural(good.length, noun)}
                   </Button>
                 }
               >
@@ -196,7 +229,7 @@ export function RequestImport({
           </div>
           <ul aria-label="Rows in the sheet" className="divide-line divide-y">
             {rows.map((r) => (
-              <PreviewRow key={r.row} row={r} currency={currency} />
+              <PreviewRow key={r.row} row={r} currency={currency} budget={isBudget} />
             ))}
           </ul>
         </Card>
@@ -205,7 +238,15 @@ export function RequestImport({
   );
 }
 
-function PreviewRow({ row: r, currency }: { row: ImportRow; currency: string }) {
+function PreviewRow({
+  row: r,
+  currency,
+  budget,
+}: {
+  row: ImportRow;
+  currency: string;
+  budget: boolean;
+}) {
   const fine = !r.errors.length;
   return (
     <li className={cn("flex gap-3 px-6 py-4", !fine && "bg-brand-soft/40")}>
@@ -236,9 +277,9 @@ function PreviewRow({ row: r, currency }: { row: ImportRow; currency: string }) 
               : r.quantity !== 1
                 ? `${r.quantity} needed`
                 : null,
-            PROVISIONS[r.provision].label,
-            r.department?.name,
-            r.category?.name,
+            !budget && PROVISIONS[r.provision].label,
+            !budget && r.department?.name,
+            budget && r.purpose !== "Budget item" && r.purpose,
             r.neededBy && `Needed by ${formatDate(r.neededBy)}`,
           ]
             .filter(Boolean)

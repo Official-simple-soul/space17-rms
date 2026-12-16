@@ -11,7 +11,6 @@ const receipt = {
 
 async function fillExpense(page: Page, what: string, seller: string, price: string) {
   await page.getByLabel("What was it for?").fill(what);
-  await page.getByLabel("Category").selectOption({ label: "Supplies" });
   await page.getByLabel("Seller's name or description").fill(seller);
   await page.getByLabel("Item 1", { exact: true }).fill(what);
   await page.getByLabel("Unit price, NGN").fill(price);
@@ -87,7 +86,6 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   const staff = await add("Tunde", [["staff", null]]);
   const head = await add("Halima", [["hod", dept]]);
   const finance = await add("Femi", [["finance", null]]);
-  await admin.from("categories").insert({ org_id: org, name: "Supplies" });
 
   // Staff: one with a receipt, one without.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -271,7 +269,6 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await payer.goto(`${base}/spending`);
   await expect(payer.getByRole("heading", { name: "Spending" })).toBeVisible();
   await expect(payer.getByRole("list", { name: "By department" })).toContainText("Field");
-  await expect(payer.getByRole("list", { name: "By category" })).toContainText("Supplies");
   await expect(payer.getByText("With a receipt")).toBeVisible();
   await payer.screenshot({
     animations: "disabled",
@@ -315,7 +312,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   const saved = await client.rpc("save_expense", {
     p_org: org,
     p_id: null,
-    p_category: (await admin.from("categories").select("id").eq("org_id", org).single()).data!.id,
+    p_category: null as never,
     p_department: dept,
     p_request: null,
     p_date: new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date()),
@@ -349,7 +346,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   const taxi = await client.rpc("save_expense", {
     p_org: org,
     p_id: null,
-    p_category: (await admin.from("categories").select("id").eq("org_id", org).single()).data!.id,
+    p_category: null as never,
     p_department: dept,
     p_request: null,
     p_date: new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date()),

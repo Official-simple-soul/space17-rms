@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Notice, PageHeader } from "@/components/ui/surface";
-import { listDepartments } from "@/features/departments/repository";
 import { DeleteExpense } from "@/features/expenses/components/expense-actions";
 import { ExpenseEditor } from "@/features/expenses/components/expense-editor";
 import {
   getExpense,
-  listExpenseCategories,
+  listMyDepartments,
   listLinkableRequests,
 } from "@/features/expenses/repository";
 import { getOrganisation } from "@/features/organisations/repository";
@@ -26,9 +25,8 @@ export default async function EditExpensePage({
   const base = `/o/${orgSlug}/expenses`;
   if (expense.status !== "draft" && expense.status !== "returned")
     redirect(`${base}/${expense.id}`);
-  const [categories, departments, requests, details] = await Promise.all([
-    listExpenseCategories(organisation.id),
-    listDepartments(organisation.id),
+  const [units, requests, details] = await Promise.all([
+    listMyDepartments(organisation.id),
     listLinkableRequests(organisation.id),
     getOrganisation(organisation.id),
   ]);
@@ -60,8 +58,7 @@ export default async function EditExpensePage({
         receiptFrom={details.receipt_required_from_minor}
         today={todayIn(details.timezone)}
         expense={expense}
-        categories={categories}
-        departments={departments}
+        units={units}
         requests={requests}
       />
     </>

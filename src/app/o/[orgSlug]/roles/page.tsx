@@ -43,9 +43,7 @@ export default async function RolesPage({ params }: PageProps<"/o/[orgSlug]/role
             ? "One department"
             : r.permissions.some((p) => p.scope === "org")
               ? "Whole organisation"
-              : r.permissions.some((p) => p.scope === "category")
-                ? "Assigned categories"
-                : "Own items",
+              : "Own items",
           people: counts.get(r.id) ?? 0,
         }))}
       />

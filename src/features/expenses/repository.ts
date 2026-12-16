@@ -14,19 +14,13 @@ export async function listExpenses(
 ) {
   const supabase = await createClient();
   const sort = parseSort(text(query.sort));
-  const [category, department, from, to] = [
-    query.category,
-    query.department,
-    query.from,
-    query.to,
-  ].map(text);
+  const [department, from, to] = [query.department, query.from, query.to].map(text);
   const { rows, server } = await (all ? loadAll : loadPage)(query, async (range) => {
     const { data, error } = await supabase.rpc("list_expenses", {
       p_org: orgId,
       p_view: view,
       p_search: text(query.q),
       p_status: expenseStatus.safeParse(text(query.status)).data,
-      p_category: isId(category) ? category : undefined,
       p_department: isId(department) ? department : undefined,
       p_evidence: evidence.safeParse(text(query.evidence)).data,
       p_from: isDate(from) ? from : undefined,
@@ -45,7 +39,6 @@ export async function listExpenses(
       description: r.description || "Untitled expense",
       seller: r.seller,
       by: r.entered_by,
-      category: r.category,
       department: r.department,
       date: r.expense_date ?? "",
       amount: r.total_minor,
@@ -66,9 +59,10 @@ export async function getExpense(orgId: string, id: string) {
   return expense.org_id === orgId ? expense : null;
 }
 
-export async function listExpenseCategories(orgId: string) {
-  const { data, error } = await (await createClient()).rpc("expense_categories", { p_org: orgId });
-  if (error) throw new Error("Could not load categories");
+/** The units the person belongs to, where they may add expenses. */
+export async function listMyDepartments(orgId: string) {
+  const { data, error } = await (await createClient()).rpc("my_departments", { p_org: orgId });
+  if (error) throw new Error("Could not load units");
   return data;
 }
 
@@ -93,21 +87,9 @@ export async function listRequestExpenses(requestId: string) {
   return data.map((e) => ({ ...e, status: expenseStatus.parse(e.status) }));
 }
 
-/** The categories and departments a person may use, for the spreadsheet template and its checks. */
+/** The units a person may use, for the spreadsheet template and its checks. */
 export async function getImportChoices(orgId: string) {
-  const supabase = await createClient();
-  const [categories, departments] = await Promise.all([
-    listExpenseCategories(orgId),
-    supabase
-      .from("departments")
-      .select("id, name")
-      .eq("org_id", orgId)
-      .is("archived_at", null)
-      .order("name"),
-  ]);
-  if (departments.error) throw new Error("Could not load departments");
-  const mine = departments.data.filter((d) => categories.some((c) => c.departments.includes(d.id)));
-  return { categories, departments: mine };
+  return { departments: await listMyDepartments(orgId) };
 }
 
 /** The person's own expenses from one upload. */

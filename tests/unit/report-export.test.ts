@@ -17,7 +17,6 @@ const line = (n: number, description: string) => ({
   evidence: n === 1 ? ("vendor_receipt" as const) : ("missing" as const),
   flags: [],
   by: "Tunde",
-  category: "Food",
   thread: null,
   can_message: false,
 });
@@ -84,7 +83,7 @@ describe("report downloads", () => {
       "About",
     ]);
     const lines = book.getWorksheet("Expenses")!;
-    expect(lines.getCell("F2").value).toBe(1500);
+    expect(lines.getCell("E2").value).toBe(1500);
     expect(lines.getCell("B3").value).toBe(`'=HYPERLINK("x") pepper`);
     const summary = book.getWorksheet("Summary")!;
     const values = summary.getSheetValues().flat().filter(Boolean);

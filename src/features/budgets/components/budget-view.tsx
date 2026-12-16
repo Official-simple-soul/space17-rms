@@ -183,7 +183,7 @@ function ItemRow({
           {item.title}
         </Link>
         <span className="text-muted block text-xs">
-          {[item.number, item.requester, item.category].filter(Boolean).join(" · ")}
+          {[item.number, item.requester].filter(Boolean).join(" · ")}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

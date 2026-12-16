@@ -32,7 +32,6 @@ export const monthReport = z.object({
       missing_receipts: z.number(),
       variances: z.array(
         z.object({
-          category: z.string(),
           budgeted_minor: z.number(),
           spent_minor: z.number(),
           flagged: z.boolean(),
@@ -59,7 +58,6 @@ export const monthReport = z.object({
       id: z.uuid(),
       date: z.string(),
       department: z.string(),
-      category: z.string().nullable(),
       description: z.string(),
       seller: z.string(),
       total_minor: z.number(),
@@ -167,7 +165,7 @@ export function notesOf(report: MonthReport) {
       notes.push(`${u.department}: some money given is not yet confirmed as received by staff.`);
     for (const v of u.variances)
       if (v.flagged && !v.note)
-        notes.push(`${u.department}: ${v.category} differs from the budget and has no reason yet.`);
+        notes.push(`${u.department}: spending differs from the budget and has no reason yet.`);
   }
   return notes;
 }

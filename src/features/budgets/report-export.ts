@@ -126,8 +126,7 @@ export async function monthWorkbook(
 
   // Budget vs Actual -------------------------------------------------------------------------
   const bva = table(book, "Budget vs Actual", [
-    { header: "Unit", width: 22 },
-    { header: "Budget line", width: 24 },
+    { header: "Unit", width: 26 },
     { header: `Budgeted (${cur})`, width: 16, money: true },
     { header: `Spent (${cur})`, width: 16, money: true },
     { header: `Difference (${cur})`, width: 16, money: true },
@@ -139,7 +138,6 @@ export async function monthWorkbook(
     for (const v of u.variances)
       bva.addRow([
         safe(u.department),
-        safe(v.category),
         naira(v.budgeted_minor),
         naira(v.spent_minor),
         naira(v.spent_minor - v.budgeted_minor),
@@ -149,7 +147,7 @@ export async function monthWorkbook(
         v.flagged ? "Yes" : null,
         safe(v.note ?? (v.flagged ? "No reason given yet" : null)),
       ]);
-  bva.getColumn(8).alignment = { wrapText: true, vertical: "top" };
+  bva.getColumn(7).alignment = { wrapText: true, vertical: "top" };
 
   // Changes to the budget ---------------------------------------------------------------------
   const changes = table(book, "Changes to budget", [
@@ -179,7 +177,6 @@ export async function monthWorkbook(
   const expenses = table(book, "Expenses", [
     { header: "Date", width: 12, date: true },
     { header: "Unit", width: 20 },
-    { header: "Budget line", width: 20 },
     { header: "What it was for", width: 34 },
     { header: "Seller", width: 22 },
     { header: `Amount (${cur})`, width: 15, money: true },
@@ -201,7 +198,6 @@ export async function monthWorkbook(
     const row = expenses.addRow([
       new Date(`${e.date}T00:00:00Z`),
       safe(e.department),
-      safe(e.category),
       safe(e.description),
       safe(e.seller),
       naira(e.total_minor),
@@ -213,18 +209,18 @@ export async function monthWorkbook(
       safe(e.by),
     ]);
     if (files.length) {
-      row.getCell(8).value = { text: `${label} (open)`, hyperlink: files[0].path };
-      row.getCell(8).font = { color: { argb: "FF1D4ED8" }, underline: true };
+      row.getCell(7).value = { text: `${label} (open)`, hyperlink: files[0].path };
+      row.getCell(7).font = { color: { argb: "FF1D4ED8" }, underline: true };
     }
   }
   const endRow = expenses.addRow([]);
-  endRow.getCell(5).value = "Total";
-  endRow.getCell(6).value = {
-    formula: `SUM(F2:F${report.expenses.length + 1})`,
+  endRow.getCell(4).value = "Total";
+  endRow.getCell(5).value = {
+    formula: `SUM(E2:E${report.expenses.length + 1})`,
     result: report.expenses.reduce((n, e) => n + e.total_minor, 0) / 100,
   };
   endRow.font = { bold: true };
-  expenses.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 12 } };
+  expenses.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: 11 } };
 
   // Notes ------------------------------------------------------------------------------------
   const notes = book.addWorksheet("Notes");

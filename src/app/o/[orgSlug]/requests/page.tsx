@@ -1,10 +1,9 @@
-import { FileSpreadsheet, Plus } from "lucide-react";
+import { FileSpreadsheet, Plus, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
-import { listCategories } from "@/features/categories/repository";
 import { listDepartments } from "@/features/departments/repository";
 import { getOrganisation } from "@/features/organisations/repository";
 import { RequestsView } from "@/features/requests/components/requests-view";
@@ -32,9 +31,8 @@ export default async function RequestsPage({
   ] as { id: "mine" | "all"; label: string; badge?: number }[];
   const base = `/o/${orgSlug}/requests`;
   const mode = tabs.find((t) => t.id === query.tab)?.id ?? tabs[0]?.id ?? "mine";
-  const [requests, categories, departments, details, view] = await Promise.all([
+  const [requests, departments, details, view] = await Promise.all([
     listRequests(organisation.id, mode, query),
-    listCategories(organisation.id),
     listDepartments(organisation.id),
     getOrganisation(organisation.id),
     getListView(),
@@ -47,6 +45,10 @@ export default async function RequestsPage({
         action={
           creates && (
             <div className="flex flex-wrap gap-2">
+              <Link href={`${base}/budget`} className={buttonStyles({ variant: "outline" })}>
+                <Wallet className="size-4" aria-hidden />
+                Send monthly budget
+              </Link>
               <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
                 <FileSpreadsheet className="size-4" aria-hidden />
                 Add from Excel
@@ -68,7 +70,6 @@ export default async function RequestsPage({
         base={base}
         currency={details.currency}
         now={new Date().toISOString()}
-        categories={categories}
         departments={departments}
       />
     </>

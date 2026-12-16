@@ -46,7 +46,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
   };
   const cook = await add("Bisi", "staff", null);
   await add("Halima", "hod", dept);
-  await admin.from("categories").insert({ org_id: org, name: "Food" });
 
   await signIn(page, cook);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
@@ -64,7 +63,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Rice for lunch",
     "Mama Nkechi",
     null,
-    "Food",
     15000,
     "Department funds",
     "Yes",
@@ -76,7 +74,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Pepper and onions",
     "Market stall",
     null,
-    "food",
     2500,
     "Personal money",
     "No",
@@ -89,7 +86,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Palm oil",
     "Iya Basira",
     null,
-    "Food",
     null,
     "Department funds",
     "Yes",
@@ -100,7 +96,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Tomatoes",
     "Iya Basira",
     null,
-    "Food",
     3000,
     "Department funds",
     "Yes",

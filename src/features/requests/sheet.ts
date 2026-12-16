@@ -1,7 +1,15 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { readTable, styleHeader, writeHelp, type TableResult } from "@/lib/spreadsheet";
-import { COLUMNS, IMPORT_LIMIT, PROVISION_CHOICES, type Column } from "./import";
+import {
+  BUDGET_COLUMNS,
+  BUDGET_TOTAL,
+  COLUMNS,
+  IMPORT_LIMIT,
+  PROVISION_CHOICES,
+  type BudgetColumn,
+  type Column,
+} from "./import";
 import type { RequestOptions } from "./schema";
 
 export const SHEET_NAME = "Requests";
@@ -11,7 +19,7 @@ const columnsFor = (options: RequestOptions) =>
     (c) => c !== "department" || options.departments.length > 1,
   );
 
-/** A blank sheet with the person's own departments and the categories as dropdowns. */
+/** A blank sheet with the person's own departments as a dropdown. */
 export async function buildTemplate(options: RequestOptions, currency: string) {
   const book = new ExcelJS.Workbook();
   book.creator = "space17 RMS";
@@ -19,7 +27,6 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
   const help = book.addWorksheet("How to fill");
   const lists = book.addWorksheet("Lists", { state: "veryHidden" });
 
-  options.categories.forEach((c, i) => (lists.getCell(i + 1, 1).value = c.name));
   options.departments.forEach((d, i) => (lists.getCell(i + 1, 2).value = d.name));
   const listOf = (col: string, n: number) => [`Lists!$${col}$1:$${col}$${Math.max(n, 1)}`];
 
@@ -28,14 +35,11 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     key,
     header: key === "price" ? `${COLUMNS.price} (${currency})` : COLUMNS[key],
     width:
-      { title: 32, purpose: 40, department: 22, category: 24, provision: 20, supplier: 26 }[
-        key as string
-      ] ?? 16,
+      { title: 32, purpose: 40, department: 22, provision: 20, supplier: 26 }[key as string] ?? 16,
   }));
   styleHeader(sheet);
 
   const dropdowns: Partial<Record<Column, string[]>> = {
-    category: listOf("A", options.categories.length),
     department: listOf("B", options.departments.length),
     provision: [`"${PROVISION_CHOICES.join(",")}"`],
   };
@@ -79,7 +83,6 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     ...(options.departments.length > 1
       ? [[COLUMNS.department, "Choose which of your departments it's for."] as [string, string]]
       : []),
-    [COLUMNS.category, "Choose from the list, or leave it empty."],
     [COLUMNS.provision, "Give me the money, or Provide it for me. Empty means Give me the money."],
     [COLUMNS.quantity, "How many. Empty means 1."],
     [
@@ -101,5 +104,73 @@ export function readSheet(file: Uint8Array): Promise<TableResult<Column>> {
     required: ["title", "purpose", "price"],
     limit: IMPORT_LIMIT,
     noun: "requests",
+  });
+}
+
+export const BUDGET_SHEET = "Budget";
+
+/**
+ * The monthly budget template: Item, Quantity, Unit cost, Total cost and Remark. The total is a
+ * formula in a locked column, so it always equals quantity × unit cost and can't be typed over.
+ */
+export async function buildBudgetTemplate(unit: string, currency: string) {
+  const book = new ExcelJS.Workbook();
+  book.creator = "space17 RMS";
+  const sheet = book.addWorksheet(BUDGET_SHEET, { views: [{ state: "frozen", ySplit: 1 }] });
+  const help = book.addWorksheet("How to fill");
+  sheet.columns = [
+    { header: BUDGET_COLUMNS.title, width: 40 },
+    { header: BUDGET_COLUMNS.quantity, width: 12 },
+    { header: `${BUDGET_COLUMNS.price} (${currency})`, width: 18, style: { numFmt: "#,##0.00" } },
+    { header: `${BUDGET_TOTAL} (${currency})`, width: 20, style: { numFmt: "#,##0.00" } },
+    { header: BUDGET_COLUMNS.remark, width: 44 },
+  ];
+  styleHeader(sheet);
+  for (let row = 2; row <= IMPORT_LIMIT + 1; row++) {
+    for (const col of [1, 2, 3, 5]) sheet.getCell(row, col).protection = { locked: false };
+    for (const col of [2, 3])
+      sheet.getCell(row, col).dataValidation = {
+        type: "decimal",
+        operator: "greaterThan",
+        allowBlank: true,
+        formulae: [0],
+        showErrorMessage: true,
+        errorTitle: col === 2 ? BUDGET_COLUMNS.quantity : BUDGET_COLUMNS.price,
+        error: "Write a number, such as 1500.",
+      };
+    const total = sheet.getCell(row, 4);
+    total.value = { formula: `IF(OR(B${row}="",C${row}=""),"",B${row}*C${row})`, result: "" };
+    total.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F4F6" } };
+  }
+  await sheet.protect("", {
+    selectLockedCells: true,
+    selectUnlockedCells: true,
+    formatColumns: true,
+    formatRows: true,
+  });
+
+  writeHelp(help, [
+    [`${unit}: monthly budget`, ""],
+    ["", `Use the ${BUDGET_SHEET} sheet. Write one item on each row, starting on row 2.`],
+    ["", `Don't change the headings. Up to ${IMPORT_LIMIT} items in one upload.`],
+    ["", "You choose the month when you upload. Nothing is sent until you press Send."],
+    ["", ""],
+    [BUDGET_COLUMNS.title, "What it is, like Diesel (litres) or Printer toner."],
+    [BUDGET_COLUMNS.quantity, "How many. Empty means 1."],
+    [`${BUDGET_COLUMNS.price} (${currency})`, "The price of one, numbers only, like 1500."],
+    [`${BUDGET_TOTAL} (${currency})`, "Filled in for you: quantity × unit cost."],
+    [BUDGET_COLUMNS.remark, "Anything the approver should know. Optional."],
+  ]);
+  return Buffer.from(await book.xlsx.writeBuffer());
+}
+
+/** Reads the filled rows of a budget sheet. The total column is ignored and worked out again. */
+export function readBudgetSheet(file: Uint8Array): Promise<TableResult<BudgetColumn>> {
+  return readTable(file, {
+    sheet: BUDGET_SHEET,
+    columns: BUDGET_COLUMNS as Record<BudgetColumn, string>,
+    required: ["title", "price"],
+    limit: IMPORT_LIMIT,
+    noun: "items",
   });
 }

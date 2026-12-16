@@ -32,8 +32,6 @@ insert into t select 'm' || right(user_id::text, 1), id::text from memberships w
 insert into t select system_key, id::text from roles where org_id = pg_temp.v('org');
 insert into departments (org_id, name, code, created_at) values (pg_temp.v('org'), 'Field', 'FLD', now() - interval '1 year');
 insert into t select code, id::text from departments where org_id = pg_temp.v('org');
-insert into categories (org_id, name) values (pg_temp.v('org'), 'Supplies');
-insert into t select 'cat', id::text from categories where org_id = pg_temp.v('org');
 insert into membership_roles (org_id, membership_id, role_id, department_id) values
   (pg_temp.v('org'), pg_temp.v('m1'), pg_temp.v('admin'), null), (pg_temp.v('org'), pg_temp.v('m2'), pg_temp.v('hod'), pg_temp.v('FLD')),
   (pg_temp.v('org'), pg_temp.v('m3'), pg_temp.v('finance'), null), (pg_temp.v('org'), pg_temp.v('m4'), pg_temp.v('staff'), null);
@@ -60,7 +58,7 @@ create function pg_temp.spend(p_key text, p_date date, p_amount bigint, p_fundin
 language plpgsql as $$
 begin
   perform pg_temp.login(4);
-  insert into t select p_key, save_expense(pg_temp.v('org'), null, pg_temp.v('cat'), pg_temp.v('FLD'), null, p_date,
+  insert into t select p_key, save_expense(pg_temp.v('org'), null, null, pg_temp.v('FLD'), null, p_date,
     'Printer ink', 'Office Mart', null, null, p_funding, true, 'Lost it',
     jsonb_build_array(jsonb_build_object('description', 'Ink', 'quantity', 1, 'unit_price_minor', p_amount)), null) ->> 'id';
   perform submit_expense(pg_temp.v(p_key), 1);
@@ -76,7 +74,7 @@ set local role authenticated;
 
 -- Two months ago: money given and nothing spent. Last month: a budget, money given, spending reported.
 select pg_temp.ask('old', 300000, null, 300000);
-select pg_temp.ask('fuel', 400000, pg_temp.v('cat'), 400000);
+select pg_temp.ask('fuel', 400000, null, 400000);
 select pg_temp.login(4);
 insert into t select 'drop', save_request(pg_temp.v('org'), null, pg_temp.v('FLD'), null, 'Generator', 'Backup', null, '',
   '[{"description":"Generator","quantity":1,"unit_price_minor":900000}]', null, 'money') ->> 'id';
@@ -106,22 +104,22 @@ set local role authenticated;
 -- Budget against actual on the unit's report.
 select pg_temp.login(2);
 select is(get_report(pg_temp.v('rep')) #> '{budget,lines}',
-  jsonb_build_array(jsonb_build_object('key', pg_temp.v('cat')::text, 'category', 'Supplies', 'budgeted_minor', 400000,
+  jsonb_build_array(jsonb_build_object('key', 'total', 'category', 'Total', 'budgeted_minor', 400000,
     'spent_minor', 520000, 'flagged', true, 'note', null, 'noted_by', null, 'noted_at', null)),
-  'supplies were budgeted at 4,000 and 5,200 was spent, so it needs a reason');
+  'Field was budgeted 4,000 and spent 5,200, so it needs a reason');
 select is((get_report(pg_temp.v('rep')) #>> '{budget,variance_pct}')::int, 10, 'the threshold is shown');
 select ok((get_report(pg_temp.v('rep')) ->> 'can_explain_variances')::boolean, 'the head can explain it');
 select throws_ok($$ select submit_report(pg_temp.v('rep'), pg_temp.rlock('rep'), true) $$, '22023', 'variance_unexplained',
   'the report cannot go until it is explained');
-select throws_ok($$ select explain_variance(pg_temp.v('rep'), pg_temp.v('cat')::text, 'up') $$, '22023', 'reason_required',
+select throws_ok($$ select explain_variance(pg_temp.v('rep'), 'total', 'up') $$, '22023', 'reason_required',
   'a real reason is needed');
 select throws_ok($$ select explain_variance(pg_temp.v('rep'), 'none', 'Something') $$, 'P0002', 'not_found',
   'only lines in the comparison can be explained');
 select pg_temp.login(4);
-select throws_ok($$ select explain_variance(pg_temp.v('rep'), pg_temp.v('cat')::text, 'Fuel went up') $$, 'P0002', 'not_found',
+select throws_ok($$ select explain_variance(pg_temp.v('rep'), 'total', 'Fuel went up') $$, 'P0002', 'not_found',
   'staff cannot explain it');
 select pg_temp.login(2);
-select lives_ok($$ select explain_variance(pg_temp.v('rep'), pg_temp.v('cat')::text, 'Ink cost more than planned') $$,
+select lives_ok($$ select explain_variance(pg_temp.v('rep'), 'total', 'Ink cost more than planned') $$,
   'the head explains it');
 select is(get_report(pg_temp.v('rep')) #>> '{budget,lines,0,note}', 'Ink cost more than planned', 'the reason is kept');
 select lives_ok($$ select submit_report(pg_temp.v('rep'), pg_temp.rlock('rep'), true) $$, 'and the report goes to finance');
@@ -134,6 +132,19 @@ select is((get_report(pg_temp.v('rep')) #>> '{budget,lines,0,flagged}')::boolean
 reset role;
 update organisations set variance_pct = 10 where id = pg_temp.v('org');
 set local role authenticated;
+
+-- Expenses need no category, and each person picks from their own units.
+select pg_temp.login(4);
+select results_eq($$ select name from my_departments(pg_temp.v('org')) $$, array['Field'], 'staff see the unit they are in');
+select pg_temp.login(1);
+select is_empty($$ select 1 from my_departments(pg_temp.v('org')) $$, 'the admin is in no unit');
+reset role;
+insert into departments (org_id, name, code, archived_at) values (pg_temp.v('org'), 'Old', 'OLD', now()) returning id \gset old_
+insert into department_members (org_id, department_id, membership_id) values (pg_temp.v('org'), :'old_id', pg_temp.v('m4'));
+set local role authenticated;
+select pg_temp.login(4);
+select results_eq($$ select name from my_departments(pg_temp.v('org')) $$, array['Field'], 'an archived unit is not offered');
+select is((select count(*)::int from categories where org_id = pg_temp.v('org')), 0, 'and no category was needed');
 
 -- The month for the funder.
 select pg_temp.login(4);

@@ -5,7 +5,6 @@ import { itemErrors, lineTotal, type ItemDraft } from "@/lib/line-items";
 export type ExpenseForm = {
   description: string;
   date: string;
-  categoryId: string;
   departmentId: string;
   seller: string;
   phone: string;
@@ -21,7 +20,6 @@ export type ExpenseErrors = Partial<
   Record<
     | "description"
     | "date"
-    | "category"
     | "department"
     | "seller"
     | "phone"
@@ -48,7 +46,6 @@ export function checkExpense(
   else if (f.date > today) errors.date = "The date can't be in the future.";
   else if (Date.parse(today) - Date.parse(f.date) > 366 * 86_400_000)
     errors.date = "Choose a date within the last year.";
-  if (!f.categoryId) errors.category = "Choose a category.";
   if (!f.departmentId) errors.department = "Choose a department.";
   if (f.seller.trim().length < 2) errors.seller = "Say who you bought from.";
   if (f.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(f.phone.trim()))

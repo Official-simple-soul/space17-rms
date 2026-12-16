@@ -9,7 +9,6 @@ export const COLUMNS = {
   title: "What you need",
   purpose: "Why you need it",
   department: "Department",
-  category: "Category (optional)",
   provision: "How",
   quantity: "Quantity",
   price: "Unit cost",
@@ -27,7 +26,6 @@ export type ImportRow = {
   title: string;
   purpose: string;
   department: Named | null;
-  category: Named | null;
   provision: Provision;
   quantity: number;
   unitPriceMinor: number;
@@ -75,12 +73,6 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
       else if (!department.approvers.length)
         errors.push(`No one can approve requests for ${department.name} yet. Ask an admin.`);
 
-      const categoryName = text(cells.category);
-      const category = categoryName
-        ? (options.categories.find((c) => same(c.name, categoryName)) ?? null)
-        : null;
-      if (categoryName && !category) errors.push(`"${categoryName}" isn't a category.`);
-
       const provision = readProvision(cells.provision);
       if (!provision) errors.push(`Choose ${PROVISION_CHOICES.join(" or ")} under How.`);
 
@@ -107,7 +99,6 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
         title,
         purpose,
         department: department && { id: department.id, name: department.name },
-        category,
         provision: provision ?? "money",
         quantity: quantity ?? 0,
         unitPriceMinor,
@@ -115,6 +106,60 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
         totalMinor: Math.round((quantity ?? 0) * unitPriceMinor),
         neededBy: neededBy ?? "",
         supplier,
+        errors,
+      };
+    });
+}
+
+/** The monthly budget template: always money, the unit comes from who sends it. */
+export const BUDGET_COLUMNS = {
+  title: "Item",
+  quantity: "Quantity",
+  price: "Unit cost",
+  remark: "Remark (optional)",
+} as const;
+export type BudgetColumn = keyof typeof BUDGET_COLUMNS;
+/** Worked out in the sheet and never read back: the total is always quantity × unit cost. */
+export const BUDGET_TOTAL = "Total cost";
+export type BudgetSheetRow = { row: number; cells: Partial<Record<BudgetColumn, Cell>> };
+
+/** Checks a unit's budget rows. The remark, if any, is kept as the item's note. */
+export function checkBudgetRows(
+  rows: BudgetSheetRow[],
+  unit: RequestOptions["departments"][number],
+): ImportRow[] {
+  return rows
+    .filter((r) => Object.values(r.cells).some((c) => text(c ?? null) !== ""))
+    .map(({ row, cells }) => {
+      const errors: string[] = [];
+      const title = text(cells.title).slice(0, 120);
+      if (title.length < 2) errors.push("Say what the item is.");
+      if (!unit.approvers.length)
+        errors.push(`No one can approve requests for ${unit.name} yet. Ask an admin.`);
+
+      const quantityText = text(cells.quantity);
+      const quantity = quantityText ? parseQuantity(quantityText) : 1;
+      if (!quantity || quantity > 100_000)
+        errors.push("Write the quantity as a number, such as 2.");
+
+      const priceText = text(cells.price);
+      const price = priceText ? readAmount(cells.price) : 0;
+      if (price === null || price < 0 || price > 100_000_000_000)
+        errors.push("Write the unit cost as a number, such as 1500.");
+      else if (!price) errors.push("Add the unit cost.");
+
+      const unitPriceMinor = price ?? 0;
+      return {
+        row,
+        title,
+        purpose: text(cells.remark).slice(0, 2000) || "Budget item",
+        department: { id: unit.id, name: unit.name },
+        provision: "money" as const,
+        quantity: quantity ?? 0,
+        unitPriceMinor,
+        totalMinor: Math.round((quantity ?? 0) * unitPriceMinor),
+        neededBy: "",
+        supplier: "",
         errors,
       };
     });

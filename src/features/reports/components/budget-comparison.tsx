@@ -15,7 +15,7 @@ export function difference(budgeted: number, spent: number) {
 }
 
 /**
- * The month's budget against what the report shows was spent, line by line. A line well over or
+ * The unit's budget for the month against what the report shows was spent. Spending well over or
  * under needs the head's reason before the report goes to Finance.
  */
 export function BudgetComparison({ report: r }: { report: ReportDetail }) {
@@ -29,18 +29,18 @@ export function BudgetComparison({ report: r }: { report: ReportDetail }) {
         <p className="text-muted mt-1 text-sm">
           {open
             ? r.can_explain_variances
-              ? `Give a reason for each line marked below, spent more than ${r.budget.variance_pct}% over or under, before sending.`
-              : `Lines more than ${r.budget.variance_pct}% over or under need a reason from the head of department.`
-            : `Lines more than ${r.budget.variance_pct}% over or under the budget have a reason.`}
+              ? `Spending is more than ${r.budget.variance_pct}% away from the budget. Give a reason before sending.`
+              : `Spending more than ${r.budget.variance_pct}% away from the budget needs a reason from the head of the unit.`
+            : `Spending is within ${r.budget.variance_pct}% of the budget, or has a reason.`}
         </p>
       </div>
-      <ul className="divide-line divide-y" aria-label="Budget lines">
+      <ul className="divide-line divide-y" aria-label="Budget against spending">
         {r.budget.lines.map((l) => {
           const diff = difference(l.budgeted_minor, l.spent_minor);
           return (
             <li key={l.key} className={cn("p-6", l.flagged && !l.note && "bg-brand-soft/30")}>
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <span className="font-medium">{l.category}</span>
+                <span className="font-medium">{r.department.name}</span>
                 <span className="flex items-center gap-2 text-sm tabular-nums">
                   <span className="text-muted">
                     Budget {money(l.budgeted_minor)} · Spent {money(l.spent_minor)}
@@ -73,7 +73,11 @@ export function BudgetComparison({ report: r }: { report: ReportDetail }) {
                       <input type="hidden" name="reportId" value={r.id} />
                       <input type="hidden" name="category" value={l.key} />
                       <TextField
-                        label={`Why is ${l.category} ${diff === null ? "spent without a budget" : diff > 0 ? "over" : "under"}?`}
+                        label={
+                          diff === null
+                            ? "Why was money spent without a budget?"
+                            : `Why is spending ${diff > 0 ? "over" : "under"} the budget?`
+                        }
                         name="note"
                         maxLength={500}
                         defaultValue={l.note ?? ""}

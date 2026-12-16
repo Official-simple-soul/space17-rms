@@ -57,7 +57,6 @@ export const requestDetail = z.object({
   created_at: z.string(),
   lock_version: z.number(),
   currency: z.string(),
-  category: named.nullable(),
   department: named.nullable(),
   requester: z.string(),
   supplier: z.string(),
@@ -197,7 +196,6 @@ export type RequestDetail = z.infer<typeof requestDetail>;
 
 export const requestOptions = z.object({
   departments: z.array(named.extend({ approvers: z.array(z.string()) })),
-  categories: z.array(named),
   budget: z.object({
     default_month: z.iso.date(),
     months: z.array(z.object({ month: z.iso.date(), sent: z.boolean() })),
@@ -210,7 +208,6 @@ export const draftSchema = z.object({
   id: z.uuid().nullable(),
   lock: z.number().int().nullable(),
   departmentId: z.uuid().nullable(),
-  categoryId: z.uuid().nullable(),
   title: z.string().max(120),
   purpose: z.string().max(2000),
   neededBy: z.iso.date().nullable(),

@@ -60,7 +60,6 @@ export function reportWorkbook(r: ReportDetail, org: string, by: string, timezon
           { header: "Date", value: (l) => l.date, date: true },
           { header: "What it was for", value: (l) => l.description, width: 36 },
           { header: "Seller", value: (l) => l.seller },
-          { header: "Category", value: (l) => l.category },
           { header: "Entered by", value: (l) => l.by },
           { header: `Amount (${r.currency})`, value: (l) => l.total_minor, money: true },
           { header: "Paid with", value: (l) => FUNDING[l.funding] },
@@ -171,9 +170,8 @@ export async function reportPdf(
 
   const cols = [
     { label: "Date", x: M, w: 62 },
-    { label: "What it was for", x: M + 64, w: 170 },
-    { label: "Seller", x: M + 238, w: 100 },
-    { label: "Category", x: M + 342, w: 70 },
+    { label: "What it was for", x: M + 64, w: 200 },
+    { label: "Seller", x: M + 268, w: 140 },
     { label: "Receipt", x: M + 416, w: 50 },
   ];
   const header = () => {
@@ -190,8 +188,7 @@ export async function reportPdf(
     text(formatDate(l.date, timezone), cols[0].x, 8);
     text(fit(l.description, cols[1].w, 8), cols[1].x, 8);
     text(fit(l.seller, cols[2].w, 8), cols[2].x, 8);
-    text(fit(l.category ?? "", cols[3].w, 8), cols[3].x, 8);
-    text(EVIDENCE[l.evidence], cols[4].x, 8);
+    text(EVIDENCE[l.evidence], cols[3].x, 8);
     right(money(l.total_minor, r.currency).replace(`${r.currency} `, ""), W - M, 8);
     y -= 14;
   }

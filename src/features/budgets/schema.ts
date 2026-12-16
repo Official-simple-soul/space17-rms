@@ -9,7 +9,6 @@ export const budgetItem = z.object({
   status: requestStatus,
   provision: provision.nullable(),
   department: z.string().nullable(),
-  category: z.string().nullable(),
   requester: z.string(),
   needed_by: z.string().nullable(),
   supplier: z.string().nullable(),

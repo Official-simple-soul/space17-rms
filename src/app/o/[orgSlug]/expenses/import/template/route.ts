@@ -4,7 +4,7 @@ import { buildTemplate } from "@/features/expenses/sheet";
 import { getOrganisation } from "@/features/organisations/repository";
 import { getOrganisationContext } from "@/lib/auth/session";
 
-/** A blank expenses sheet with the person's own categories and departments as dropdowns. */
+/** A blank expenses sheet with the person's own units as a dropdown. */
 export async function GET(
   _: Request,
   { params }: RouteContext<"/o/[orgSlug]/expenses/import/template">,

@@ -26,7 +26,6 @@ export function RequestDetails({
           </Term>
           <Term label="Requested by">{r.requester}</Term>
           <Term label="Department">{r.department?.name ?? "—"}</Term>
-          {r.category && <Term label="Category">{r.category.name}</Term>}
           <Term label="Needed by">{r.needed_by ? formatDate(r.needed_by) : "—"}</Term>
           {r.supplier && <Term label="Where to buy it">{r.supplier}</Term>}
           <Term label="Budget month">

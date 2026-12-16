@@ -41,7 +41,6 @@ export const reportDetail = z.object({
       evidence,
       flags: expenseFlags,
       by: z.string(),
-      category: z.string().nullable(),
       thread: thread.nullable(),
       can_message: z.boolean(),
     }),

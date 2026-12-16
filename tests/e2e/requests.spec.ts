@@ -57,9 +57,6 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
-  await page.goto(`${base}/configuration`);
-  await page.getByRole("button", { name: "Add these" }).click();
-  await expect(page.getByRole("row", { name: /Supplies/ })).toBeVisible();
 
   // Staff: no setup needed, the form says who approves; autosave, validate, upload, send.
   const staff = await (await browser.newContext()).newPage();

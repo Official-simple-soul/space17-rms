@@ -35,14 +35,13 @@ type Props = {
   /** Null until the first save of a new expense. */
   expense: ExpenseDetail | null;
   linkedRequestId?: string;
-  categories: (Option & { departments: string[] })[];
-  departments: Option[];
+  /** The units the person belongs to. */
+  units: Option[];
   requests: {
     id: string;
     number: string;
     title: string;
     department_id: string;
-    category_id: string;
   }[];
 };
 
@@ -54,21 +53,16 @@ export function ExpenseEditor({
   receiptFrom,
   expense,
   linkedRequestId = "",
-  categories,
-  departments,
+  units,
   requests,
 }: Props) {
   const router = useRouter();
   const linked = requests.find((r) => r.id === linkedRequestId);
-  const mine = departments.filter((d) => categories.some((c) => c.departments.includes(d.id)));
-  const usable = (categoryId: string) => categories.some((c) => c.id === categoryId);
+  const mine = units;
   const [description, setDescription] = useState(expense?.description ?? "");
   const [date, setDate] = useState(expense ? (expense.date ?? "") : today);
   const [departmentId, setDepartmentId] = useState(
     expense?.department?.id ?? linked?.department_id ?? (mine.length === 1 ? mine[0].id : ""),
-  );
-  const [categoryId, setCategoryId] = useState(
-    expense?.category?.id ?? (linked && usable(linked.category_id) ? linked.category_id : ""),
   );
   const [requestId, setRequestId] = useState(expense?.request?.id ?? linked?.id ?? "");
   const [seller, setSeller] = useState(expense?.seller ?? "");
@@ -91,7 +85,6 @@ export function ExpenseEditor({
   const { save, status, dirty, problem, setProblem, version } = useAutosave({
     content: {
       orgId,
-      categoryId: categoryId || null,
       departmentId: departmentId || null,
       requestId: requestId || null,
       date: date || null,
@@ -126,7 +119,6 @@ export function ExpenseEditor({
     {
       description,
       date,
-      categoryId,
       departmentId,
       seller,
       phone,
@@ -164,13 +156,11 @@ export function ExpenseEditor({
 
   const upload = (kind: FileKind, file: UploadInput) =>
     startExpenseFile({ ...file, expenseId: id.current!, kind });
-  const choices = categories.filter((c) => !departmentId || c.departments.includes(departmentId));
   const linkable = requests.filter((r) => !departmentId || r.department_id === departmentId);
   const list = (message?: string) => (message ? [message] : undefined);
 
   function changeDepartment(next: string) {
     setDepartmentId(next);
-    if (!categories.find((c) => c.id === categoryId)?.departments.includes(next)) setCategoryId("");
     if (requests.find((r) => r.id === requestId)?.department_id !== next) setRequestId("");
   }
 
@@ -318,20 +308,6 @@ export function ExpenseEditor({
 
         <Card className="space-y-5 p-6">
           <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField
-              label="Category"
-              name="category"
-              value={choices.some((c) => c.id === categoryId) ? categoryId : ""}
-              onChange={(e) => setCategoryId(e.target.value)}
-              errors={list(errors?.category)}
-            >
-              <option value="">Choose a category</option>
-              {choices.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
             <SelectField
               label="Department"
               name="department"

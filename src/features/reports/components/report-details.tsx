@@ -25,16 +25,6 @@ export function ReportSummary({ report: r }: { report: ReportDetail }) {
           </div>
         ))}
       </dl>
-      {s.categories.length > 0 && (
-        <ul className="border-line flex flex-wrap gap-x-8 gap-y-2 border-t p-5 text-sm">
-          {s.categories.map((c) => (
-            <li key={c.name}>
-              <span className="text-muted">{c.name}</span>{" "}
-              <span className="font-medium tabular-nums">{formatMoney(c.total, r.currency)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </Card>
   );
 }
@@ -66,7 +56,7 @@ export function ReportLines({ report: r, base }: { report: ReportDetail; base: s
                 <Link href={`${base}/expenses/${l.id}`} className="font-medium hover:underline">
                   {l.description}
                   <span className="text-muted block text-xs font-normal">
-                    {l.seller} · {l.by} · {l.category}
+                    {l.seller} · {l.by}
                     {l.funding === "personal" && " · Personal money"}
                   </span>
                 </Link>

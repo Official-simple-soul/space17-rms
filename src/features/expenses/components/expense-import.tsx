@@ -94,8 +94,8 @@ export function ImportUpload({
             1. Download the template
           </h2>
           <p className="text-muted mt-1.5 text-sm">
-            One row for each expense. The categories you can use are in a dropdown. Instructions are
-            on the second sheet.
+            One row for each expense. Your units are in a dropdown. Instructions are on the second
+            sheet.
           </p>
           <a
             href={`${base}/import/template`}
@@ -208,7 +208,6 @@ function PreviewRow({ row: r, currency }: { row: ImportRow; currency: string }) 
           {[
             r.date && formatDate(r.date),
             r.seller,
-            r.category?.name,
             r.department?.name,
             r.funding === "personal" ? "Personal money" : "Department funds",
             r.noReceipt ? "No receipt" : "Has a receipt",
@@ -345,12 +344,7 @@ export function ImportChecklist({
                   </span>
                 </div>
                 <p className="text-muted mt-0.5 text-xs">
-                  {[
-                    r.expense_date && formatDate(r.expense_date),
-                    r.seller,
-                    r.category,
-                    r.department,
-                  ]
+                  {[r.expense_date && formatDate(r.expense_date), r.seller, r.department]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>

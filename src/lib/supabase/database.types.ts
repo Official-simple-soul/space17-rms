@@ -1586,6 +1586,11 @@ isOneToOne: false
               "account_name": string,"bank_name": string,"last_digits": string,"updated_at": string
             }[]
                            },
+"my_departments":
+{ Args: { "p_org": string }; Returns: {
+              "id": string,"name": string
+            }[]
+                           },
 "my_organisations":
 { Args: Record<PropertyKey, never>; Returns: {
               "id": string,"logo_path": string,"membership_status": string,"name": string,"slug": string,"status": string

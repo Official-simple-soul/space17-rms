@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/surface";
-import { listCategories } from "@/features/categories/repository";
 import { listDepartments } from "@/features/departments/repository";
 import { getOrganisation } from "@/features/organisations/repository";
 import { RequestsView } from "@/features/requests/components/requests-view";
@@ -16,9 +15,8 @@ export default async function ApprovalsPage({
 }: PageProps<"/o/[orgSlug]/approvals">) {
   const { orgSlug } = await params;
   const { organisation } = await requireSection(orgSlug, "approvals");
-  const [requests, categories, departments, details, view] = await Promise.all([
+  const [requests, departments, details, view] = await Promise.all([
     listRequests(organisation.id, "inbox", await searchParams),
-    listCategories(organisation.id),
     listDepartments(organisation.id),
     getOrganisation(organisation.id),
     getListView(),
@@ -33,7 +31,6 @@ export default async function ApprovalsPage({
         base={`/o/${orgSlug}/requests`}
         currency={details.currency}
         now={new Date().toISOString()}
-        categories={categories}
         departments={departments}
       />
     </>

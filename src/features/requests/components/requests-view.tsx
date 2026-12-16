@@ -13,7 +13,6 @@ export type RequestRow = {
   number: string;
   title: string;
   requester: string;
-  category: string;
   department: string;
   status: RequestStatus;
   provision: Provision;
@@ -30,7 +29,6 @@ type Props = {
   base: string;
   currency: string;
   now: string;
-  categories: Option[];
   departments: Option[];
 };
 
@@ -47,7 +45,6 @@ export function RequestsView({
   base,
   currency,
   now,
-  categories,
   departments,
 }: Props) {
   const link = (r: RequestRow) => (
@@ -83,13 +80,6 @@ export function RequestsView({
             ),
           },
         ]),
-    {
-      key: "category",
-      header: "Category",
-      hideOnMobile: true,
-      sort: (r) => r.category,
-      cell: (r) => r.category,
-    },
     { key: "amount", header: "Amount", align: "right", sort: (r) => r.amount, cell: amount },
     mode === "inbox"
       ? {
@@ -136,7 +126,6 @@ export function RequestsView({
                 ],
               },
             ]),
-        { key: "category", label: "Category", options: options(categories) },
         ...(mode === "mine"
           ? []
           : [{ key: "department", label: "Department", options: options(departments) }]),
@@ -150,7 +139,7 @@ export function RequestsView({
           </div>
           <p className="mt-4 text-lg font-semibold">{amount(r)}</p>
           <p className="text-muted text-sm">
-            {mode === "mine" ? r.category : `${r.requester} · ${r.category}`}
+            {mode === "mine" ? r.department : `${r.requester} · ${r.department}`}
           </p>
           <p className="text-muted text-sm">
             {mode === "inbox" ? `Waiting: ${age(r.waitingSince, now)}` : formatDate(r.date)}

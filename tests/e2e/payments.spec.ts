@@ -79,14 +79,11 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   const approver = await add("Amaka", "approver");
   const staffUser = await add("Tunde", "staff");
   const finance = await add("Femi", "finance");
-  const category = (
-    await admin.from("categories").insert({ org_id: org, name: "Supplies" }).select("id").single()
-  ).data!.id as string;
   const saved = await staffUser.client.rpc("save_request", {
     p_org: org,
     p_id: null,
     p_department: dept,
-    p_category: category,
+    p_category: null as never,
     p_title: "Printer paper",
     p_purpose: "Monthly supply",
     p_needed_by: null,

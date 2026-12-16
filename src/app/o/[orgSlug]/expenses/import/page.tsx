@@ -29,13 +29,10 @@ export default async function ImportExpensesPage({
         title="Add from Excel"
         description="Add many expenses at once. They're saved as drafts, then you add receipts and send them to your head."
       />
-      {choices.departments.length && choices.categories.length ? (
+      {choices.departments.length ? (
         <ImportUpload orgId={organisation.id} base={base} currency={details.currency} />
       ) : (
-        <Notice>
-          You can&apos;t add expenses yet. Ask an admin to add you to a department and set up
-          expense categories.
-        </Notice>
+        <Notice>You can&apos;t add expenses yet. Ask an admin to add you to a unit.</Notice>
       )}
     </>
   );

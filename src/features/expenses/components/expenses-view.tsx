@@ -13,7 +13,6 @@ export type ExpenseRow = {
   description: string;
   seller: string;
   by: string;
-  category: string;
   department: string;
   date: string;
   amount: number;
@@ -31,7 +30,6 @@ export function ExpensesView({
   view,
   base,
   currency,
-  categories,
   departments,
 }: {
   mode: "mine" | "inbox" | "all";
@@ -40,7 +38,6 @@ export function ExpensesView({
   view: ListView;
   base: string;
   currency: string;
-  categories: Option[];
   departments: Option[];
 }) {
   const receipt = (r: ExpenseRow, compact = false) => (
@@ -91,13 +88,6 @@ export function ExpensesView({
           },
         ]),
     {
-      key: "category",
-      header: "Category",
-      hideOnMobile: true,
-      sort: (r) => r.category,
-      cell: (r) => r.category || "—",
-    },
-    {
       key: "date",
       header: "Date",
       hideOnMobile: true,
@@ -136,7 +126,6 @@ export function ExpensesView({
                   .map(([value, label]) => ({ value, label })),
               },
             ]),
-        { key: "category", label: "Category", options: options(categories) },
         ...(mode === "mine"
           ? []
           : [{ key: "department", label: "Department", options: options(departments) }]),
@@ -157,7 +146,7 @@ export function ExpensesView({
           </div>
           <p className="mt-4 text-lg font-semibold">{amount(r)}</p>
           <p className="text-muted mb-2 text-sm">
-            {[mode !== "mine" && r.by, r.category, date(r)].filter(Boolean).join(" · ")}
+            {[mode !== "mine" && r.by, r.department, date(r)].filter(Boolean).join(" · ")}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">{receipt(r)}</div>
         </>

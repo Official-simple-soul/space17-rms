@@ -138,7 +138,7 @@ export function MonthColumns({ months, currency }: { months: Bucket[]; currency:
   );
 }
 
-/** A ranked list of thin bars: departments or categories. The amount is written at each bar's end. */
+/** A ranked list of thin bars: departments. The amount is written at each bar's end. */
 export function BarList({
   title,
   buckets,

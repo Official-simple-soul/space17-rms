@@ -9,7 +9,6 @@ export const COLUMNS = {
   description: "What it was for",
   seller: "Seller",
   phone: "Seller's phone (optional)",
-  category: "Category",
   department: "Department",
   amount: "Amount",
   funding: "Paid with",
@@ -29,7 +28,6 @@ export type SheetRow = { row: number; cells: Partial<Record<Column, Cell>> };
 
 type Named = { id: string; name: string };
 export type ImportChoices = {
-  categories: (Named & { departments: string[] })[];
   /** Departments the person may add expenses to. */
   departments: Named[];
 };
@@ -40,7 +38,6 @@ export type ImportRow = {
   description: string;
   seller: string;
   phone: string;
-  category: Named | null;
   department: Named | null;
   amountMinor: number;
   funding: "department" | "personal";
@@ -123,13 +120,6 @@ export function checkRows(
             : "Choose the department.",
         );
 
-      const categoryName = text(cells.category);
-      const category = choices.categories.find((c) => same(c.name, categoryName)) ?? null;
-      if (!categoryName) errors.push("Choose a category.");
-      else if (!category) errors.push(`"${categoryName}" isn't a category you can use.`);
-      else if (department && !category.departments.includes(department.id))
-        errors.push(`${department.name} can't use the category "${category.name}".`);
-
       const amount = readAmount(cells.amount);
       if (!text(cells.amount)) errors.push("Add the amount.");
       else if (!amount || amount <= 0 || amount > 100_000_000_000)
@@ -175,7 +165,6 @@ export function checkRows(
         description,
         seller,
         phone,
-        category: category && { id: category.id, name: category.name },
         department,
         amountMinor: amount ?? 0,
         funding: funding ?? "department",

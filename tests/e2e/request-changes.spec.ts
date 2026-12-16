@@ -61,9 +61,9 @@ test("requests sent from Excel, changed with a reason, then refunded", async ({
   const book = new ExcelJS.Workbook();
   await book.xlsx.readFile(await (await download).path());
   const sheet = book.getWorksheet("Requests")!;
-  sheet.getRow(2).values = ["Venue", "End of year party", null, "Give me the money", 1, 50000];
-  sheet.getRow(3).values = ["Projector", "For the talks", null, "Provide it for me", 1, null];
-  sheet.getRow(4).values = ["Chairs", "For the hall", null, "Give me the money", 20, null];
+  sheet.getRow(2).values = ["Venue", "End of year party", "Give me the money", 1, 50000];
+  sheet.getRow(3).values = ["Projector", "For the talks", "Provide it for me", 1, null];
+  sheet.getRow(4).values = ["Chairs", "For the hall", "Give me the money", 20, null];
   await page.locator("#import-file").setInputFiles({
     name: "budget.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

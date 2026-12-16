@@ -19,7 +19,7 @@ export default async function NumberingPage({
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: details.timezone }).format(new Date());
   return (
     <>
-      <ConfigurationHeader slug={orgSlug} current="numbering" />
+      <ConfigurationHeader />
       <NumberingView rows={rows} orgId={organisation.id} today={today} />
     </>
   );

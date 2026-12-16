@@ -75,7 +75,6 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
   const [departmentId, setDepartmentId] = useState(
     request?.department?.id ?? (departments.length === 1 ? departments[0].id : ""),
   );
-  const [categoryId, setCategoryId] = useState(request?.category?.id ?? "");
   const [neededBy, setNeededBy] = useState(request?.needed_by ?? "");
   const [supplier, setSupplier] = useState(request?.supplier ?? "");
   const [provision, setProvision] = useState<Provision | "">(request?.provision ?? "");
@@ -99,7 +98,6 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
   const content: Omit<Draft, "lock" | "id"> = {
     orgId,
     departmentId: departmentId || null,
-    categoryId: categoryId || null,
     title,
     purpose,
     neededBy: neededBy || null,
@@ -174,7 +172,7 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
   // Files need a draft to belong to, so the first one saves it.
   const beforeUpload = async () => (title.trim() ? save() : false);
   const one = (message?: string) => (message ? [message] : undefined);
-  const extrasUsed = Boolean(categoryId || neededBy || supplier || files.some((f) => f.field_key));
+  const extrasUsed = Boolean(neededBy || supplier || files.some((f) => f.field_key));
 
   if (!departments.length && !request)
     return (
@@ -307,27 +305,20 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
                 value={neededBy}
                 onChange={(e) => setNeededBy(e.target.value)}
               />
-              {options.categories.length > 0 && (
-                <SelectField
-                  label="Category"
-                  name="category"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  <option value="">None</option>
-                  {options.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                  {request?.category &&
-                    !options.categories.some((c) => c.id === request.category!.id) && (
-                      <option value={request.category.id}>
-                        {request.category.name} (no longer used)
-                      </option>
-                    )}
-                </SelectField>
-              )}
+              <SelectField
+                label="Budget month"
+                name="budgetMonth"
+                hint="Chosen for you. Change it only if you need to."
+                value={budgetMonth}
+                onChange={(e) => setBudgetMonth(e.target.value)}
+              >
+                {months.map((m) => (
+                  <option key={m.month} value={m.month}>
+                    {formatMonth(m.month)}
+                    {m.sent ? " (budget already sent)" : ""}
+                  </option>
+                ))}
+              </SelectField>
             </div>
             <TextField
               label="Where to buy it"
@@ -337,20 +328,6 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
             />
-            <SelectField
-              label="Budget month"
-              name="budgetMonth"
-              hint="The month's budget this belongs to. It's chosen for you; change it only if you need to."
-              value={budgetMonth}
-              onChange={(e) => setBudgetMonth(e.target.value)}
-            >
-              {months.map((m) => (
-                <option key={m.month} value={m.month}>
-                  {formatMonth(m.month)}
-                  {m.sent ? " (budget already sent)" : ""}
-                </option>
-              ))}
-            </SelectField>
             <div>
               <p className="text-sm font-medium">Quotation</p>
               <p className="text-muted mt-1 mb-3 text-xs">

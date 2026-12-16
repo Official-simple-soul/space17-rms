@@ -5,7 +5,6 @@ import { buttonStyles } from "@/components/ui/button";
 import { DownloadLink, queryString } from "@/components/ui/download-link";
 import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
-import { listCategories } from "@/features/categories/repository";
 import { listDepartments } from "@/features/departments/repository";
 import { AcceptReady } from "@/features/expenses/components/expense-actions";
 import { ExpensesView } from "@/features/expenses/components/expenses-view";
@@ -38,9 +37,8 @@ export default async function ExpensesPage({
   ];
   const base = `/o/${orgSlug}/expenses`;
   const mode = tabs.find((t) => t.id === query.tab)?.id ?? tabs[0]?.id ?? "mine";
-  const [expenses, categories, departments, details, view, ready] = await Promise.all([
+  const [expenses, departments, details, view, ready] = await Promise.all([
     listExpenses(organisation.id, mode, query),
-    listCategories(organisation.id),
     listDepartments(organisation.id),
     getOrganisation(organisation.id),
     getListView(),
@@ -87,7 +85,6 @@ export default async function ExpensesPage({
         view={view}
         base={base}
         currency={details.currency}
-        categories={categories}
         departments={departments}
       />
     </>

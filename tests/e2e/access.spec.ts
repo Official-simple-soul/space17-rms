@@ -23,9 +23,6 @@ test("people only reach what their role allows, and photos work from a phone", a
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto("/account");
   await expect(page.getByText("Two-step verification is on.").first()).toBeVisible();
-  await page.goto(`${base}/configuration`);
-  await page.getByRole("button", { name: "Add these" }).click();
-  await expect(page.getByRole("row", { name: /Supplies/ })).toBeVisible();
 
   const insert = async (table: string, row: object) => {
     const { data, error } = await admin.from(table).insert(row).select().single();
@@ -67,7 +64,7 @@ test("people only reach what their role allows, and photos work from a phone", a
   await expect(phone.getByRole("heading", { name: "Hello, Rita" })).toBeVisible();
   if (address) expect(await phone.evaluate(() => isSecureContext)).toBe(false);
 
-  const closed = "members departments roles configuration configuration/categories settings audit";
+  const closed = "members departments roles configuration configuration/numbering settings audit";
   for (const path of `${closed} payments reports approvals expenses expenses/new`.split(" ")) {
     await phone.goto(`${base}/${path}`);
     await expect(phone.getByText("We couldn't find that page"), path).toBeVisible();

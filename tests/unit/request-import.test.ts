@@ -1,19 +1,19 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 import { checkDraft } from "@/features/requests/form";
-import { checkRows, readProvision } from "@/features/requests/import";
+import { checkBudgetRows, checkRows, readProvision } from "@/features/requests/import";
 import type { RequestOptions } from "@/features/requests/schema";
 import { notificationMessage, notificationPath } from "@/features/notifications/message";
 
 vi.mock("server-only", () => ({}));
-const { buildTemplate, readSheet } = await import("@/features/requests/sheet");
+const { buildBudgetTemplate, buildTemplate, readBudgetSheet, readSheet } =
+  await import("@/features/requests/sheet");
 
 const options: RequestOptions = {
   departments: [
     { id: "fld", name: "Field", approvers: ["Ada"] },
     { id: "emp", name: "Empty", approvers: [] },
   ],
-  categories: [{ id: "sup", name: "Supplies" }],
   budget: { default_month: "2027-01-01", months: [{ month: "2027-01-01", sent: false }] },
 };
 const good = {
@@ -56,7 +56,6 @@ describe("checking request rows", () => {
     const row = check({
       title: "",
       department: "Kitchen",
-      category: "Food",
       provision: "Swap it",
       quantity: "lots",
       neededBy: "01/01/2020",
@@ -64,7 +63,6 @@ describe("checking request rows", () => {
     expect(row.errors).toEqual([
       "Say what you need.",
       '"Kitchen" isn\'t one of your departments.',
-      '"Food" isn\'t a category.',
       "Choose Give me the money or Provide it for me under How.",
       "Write the quantity as a number, such as 2.",
       "The needed-by date has passed.",
@@ -89,8 +87,8 @@ describe("the requests template", () => {
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(template as never);
     const sheet = book.getWorksheet("Requests")!;
-    expect(sheet.getRow(1).getCell(7).value).toBe("Unit cost (NGN)");
-    sheet.getRow(2).values = ["Chairs", "Hall", "Field", "", "Give me the money", 10, 5000];
+    expect(sheet.getRow(1).getCell(6).value).toBe("Unit cost (NGN)");
+    sheet.getRow(2).values = ["Chairs", "Hall", "Field", "Give me the money", 10, 5000];
     const filled = new Uint8Array(await book.xlsx.writeBuffer());
     const read = await readSheet(filled);
     expect(read).toMatchObject({
@@ -104,6 +102,79 @@ describe("the requests template", () => {
     book.addWorksheet("Requests").getRow(1).values = ["Name"];
     const read = await readSheet(new Uint8Array(await book.xlsx.writeBuffer()));
     expect(read).toMatchObject({ ok: false });
+  });
+});
+
+describe("the monthly budget upload", () => {
+  const unit = options.departments[0];
+  it("turns each row into a money item for the unit, totalled", () => {
+    const [row, bare] = checkBudgetRows(
+      [
+        { row: 2, cells: { title: "Diesel", quantity: 20, price: 1200, remark: "Generator" } },
+        { row: 3, cells: { title: "Toner", price: "35,000" } },
+        { row: 4, cells: { remark: null } },
+      ],
+      unit,
+    );
+    expect(row).toMatchObject({
+      title: "Diesel",
+      purpose: "Generator",
+      department: { id: "fld" },
+      provision: "money",
+      quantity: 20,
+      totalMinor: 2_400_000,
+      neededBy: "",
+      supplier: "",
+      errors: [],
+    });
+    expect(bare).toMatchObject({ purpose: "Budget item", quantity: 1, totalMinor: 3_500_000 });
+  });
+
+  it("explains each problem", () => {
+    const [row] = checkBudgetRows(
+      [{ row: 2, cells: { title: "x", quantity: "some", price: "free" } }],
+      options.departments[1],
+    );
+    expect(row.errors).toEqual([
+      "Say what the item is.",
+      "No one can approve requests for Empty yet. Ask an admin.",
+      "Write the quantity as a number, such as 2.",
+      "Write the unit cost as a number, such as 1500.",
+    ]);
+    expect(checkBudgetRows([{ row: 2, cells: { title: "Pens" } }], unit)[0].errors).toEqual([
+      "Add the unit cost.",
+    ]);
+  });
+
+  it("has a template that totals each row and reads back what was written", async () => {
+    const template = await buildBudgetTemplate("Field", "NGN");
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(template as never);
+    const sheet = book.getWorksheet("Budget")!;
+    expect(sheet.getRow(1).values).toEqual([
+      ,
+      "Item",
+      "Quantity",
+      "Unit cost (NGN)",
+      "Total cost (NGN)",
+      "Remark (optional)",
+    ]);
+    expect(sheet.getCell("D2").value).toMatchObject({ formula: 'IF(OR(B2="",C2=""),"",B2*C2)' });
+    expect(sheet.getCell("D2").protection?.locked).not.toBe(false);
+    expect(sheet.getCell("A2").protection).toMatchObject({ locked: false });
+    sheet.getRow(2).getCell(1).value = "Diesel";
+    sheet.getRow(2).getCell(2).value = 20;
+    sheet.getRow(2).getCell(3).value = 1200;
+    sheet.getRow(3).getCell(1).value = "Toner";
+    sheet.getRow(3).getCell(3).value = 35000;
+    sheet.getRow(3).getCell(5).value = "For the office printer";
+    const read = await readBudgetSheet(new Uint8Array(await book.xlsx.writeBuffer()));
+    if (!read.ok) throw new Error(read.message);
+    const rows = checkBudgetRows(read.rows, unit);
+    expect(rows.map((r) => [r.row, r.title, r.totalMinor, r.purpose, r.errors])).toEqual([
+      [2, "Diesel", 2_400_000, "Budget item", []],
+      [3, "Toner", 3_500_000, "For the office printer", []],
+    ]);
   });
 });
 

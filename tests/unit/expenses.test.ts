@@ -6,7 +6,6 @@ import { formatMonth } from "@/lib/format";
 const form: ExpenseForm = {
   description: "Soap",
   date: "2026-11-20",
-  categoryId: "c",
   departmentId: "d",
   seller: "Mama Nkechi",
   phone: "",
@@ -50,20 +49,16 @@ describe("checkExpense", () => {
   });
 });
 
-it("summarises a report by category and evidence", () => {
-  const line = { total_minor: 100, category: "Travel", evidence: "vendor_receipt" as const };
+it("summarises a report's total and receipts", () => {
+  const line = { total_minor: 100, evidence: "vendor_receipt" as const };
   const result = summarise([
     line,
     { ...line, total_minor: 300, evidence: "missing" },
-    { ...line, category: "Office", total_minor: 50 },
+    { ...line, total_minor: 50 },
   ]);
   expect(result.total).toBe(450);
   expect(result.missing).toBe(1);
   expect(result.coverage).toBe(66);
-  expect(result.categories).toEqual([
-    { name: "Travel", total: 400 },
-    { name: "Office", total: 50 },
-  ]);
   expect(summarise([]).coverage).toBe(100);
 });
 

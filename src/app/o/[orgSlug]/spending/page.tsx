@@ -116,18 +116,11 @@ export default async function SpendingPage({
             />
           </div>
           <MonthColumns months={columns} currency={currency} />
-          <div className="grid gap-6 lg:grid-cols-2">
-            <BarList
-              title="By department"
-              currency={currency}
-              buckets={group(rows, (r) => [r.departmentId, r.department])}
-            />
-            <BarList
-              title="By category"
-              currency={currency}
-              buckets={group(rows, (r) => [r.category, r.category])}
-            />
-          </div>
+          <BarList
+            title="By department"
+            currency={currency}
+            buckets={group(rows, (r) => [r.departmentId, r.department])}
+          />
           <p className="text-muted text-xs">
             Updated {formatDate(today)}. Amounts are as entered, before report corrections.
           </p>
