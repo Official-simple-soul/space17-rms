@@ -231,6 +231,32 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"budget_sends": {
+                  Row: {
+                    "id": string,"items": NonNullable<Json>,"month": string,"note": string | null,"org_id": string,"sent_at": string,"sent_by": string,"total_minor": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"items": NonNullable<Json>,"month": string,"note"?: string | null,"org_id": string,"sent_at"?: string,"sent_by": string,"total_minor": number,"version": number
+                  }
+                  Update: {
+                    "id"?: string,"items"?: NonNullable<Json>,"month"?: string,"note"?: string | null,"org_id"?: string,"sent_at"?: string,"sent_by"?: string,"total_minor"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budget_sends_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "budget_sends_org_id_sent_by_fkey"
+      columns: ["org_id","sent_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"id": string,"name": string,"org_id": string,"updated_at": string
@@ -711,14 +737,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "ai_enabled": boolean,"ai_monthly_limit": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"receipt_required_from_minor": number,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string
+                    "ai_enabled": boolean,"ai_monthly_limit": number,"budget_due_day": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"receipt_required_from_minor": number,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string,"variance_pct": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
                   }
                   Update: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
                   }
                   Relationships: [
                     
@@ -1085,14 +1111,14 @@ isOneToOne: false
                   ]
                 },"requests": {
                   Row: {
-                    "approved_minor": number | null,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"import_batch": string | null,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"provision": string | null,"purpose": string,"refund_from": string | null,"refund_minor": number | null,"refund_paid_on": string | null,"refund_reference": string | null,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
+                    "approved_minor": number | null,"budget_month": string,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"import_batch": string | null,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"provision": string | null,"purpose": string,"refund_from": string | null,"refund_minor": number | null,"refund_paid_on": string | null,"refund_reference": string | null,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "approved_minor"?: number | null,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1394,6 +1420,9 @@ isOneToOne: false
               "file_name": string,"mime": string,"storage_path": string
             }[]
                            },
+"get_budget":
+{ Args: { "p_month"?: string,"p_org": string }; Returns: Json
+                           },
 "get_expense":
 { Args: { "p_id": string }; Returns: Json
                            },
@@ -1493,6 +1522,9 @@ isOneToOne: false
 { Args: { "p_category"?: string,"p_department"?: string,"p_desc"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_sort"?: string,"p_status"?: string,"p_view"?: string }; Returns: {
               "approved_minor": number,"category": string,"department": string,"id": string,"number": string,"provision": string,"requester": string,"status": string,"submitted_at": string,"title": string,"total": number,"total_minor": number,"updated_at": string,"waiting_since": string
             }[]
+                           },
+"log_budget_export":
+{ Args: { "p_month": string,"p_org": string,"p_rows": number }; Returns: undefined
                            },
 "log_export":
 { Args: { "p_filters"?: Json,"p_kind": string,"p_org": string,"p_rows": number }; Returns: undefined
@@ -1664,10 +1696,13 @@ isOneToOne: false
 { Args: { "p_id": string,"p_lock": number,"p_summary": string }; Returns: Json
                            },
 "save_request":
-{ Args: { "p_category": string,"p_department": string,"p_id": string,"p_items": Json,"p_lock": number,"p_needed_by": string,"p_org": string,"p_provision"?: string,"p_purpose": string,"p_supplier": string,"p_title": string }; Returns: Json
+{ Args: { "p_budget_month"?: string,"p_category": string,"p_department": string,"p_id": string,"p_items": Json,"p_lock": number,"p_needed_by": string,"p_org": string,"p_provision"?: string,"p_purpose": string,"p_supplier": string,"p_title": string }; Returns: Json
                            },
 "save_role":
 { Args: { "p_id": string,"p_name": string,"p_org": string,"p_permissions": Json }; Returns: string
+                           },
+"send_budget":
+{ Args: { "p_month": string,"p_note"?: string,"p_org": string }; Returns: Json
                            },
 "send_line_message":
 { Args: { "p_body": string,"p_line": string }; Returns: undefined
@@ -1680,6 +1715,9 @@ isOneToOne: false
                            },
 "set_ai":
 { Args: { "p_enabled": boolean,"p_limit": number,"p_org": string }; Returns: undefined
+                           },
+"set_budget_settings":
+{ Args: { "p_due_day": number,"p_org": string,"p_variance": number }; Returns: undefined
                            },
 "set_join_code":
 { Args: { "p_enabled": boolean,"p_org": string }; Returns: string

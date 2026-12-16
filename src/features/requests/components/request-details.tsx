@@ -2,7 +2,7 @@ import { Check, Circle, Clock, X } from "lucide-react";
 import { Card } from "@/components/ui/surface";
 import { Term } from "@/components/ui/term";
 import { Files } from "@/features/files/components/files";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { RequestDetail } from "../schema";
 
@@ -29,6 +29,12 @@ export function RequestDetails({
           {r.category && <Term label="Category">{r.category.name}</Term>}
           <Term label="Needed by">{r.needed_by ? formatDate(r.needed_by) : "—"}</Term>
           {r.supplier && <Term label="Where to buy it">{r.supplier}</Term>}
+          <Term label="Budget month">
+            {formatMonth(r.budget_month)}
+            {r.added_after_budget && (
+              <span className="text-muted block text-xs">Added after the budget was sent</span>
+            )}
+          </Term>
           {quotes.length > 0 && (
             <Term label="Quotation" className="sm:col-span-2">
               <Files files={quotes} base={filesBase} />

@@ -17,7 +17,7 @@ import { announceProblem, SavePanel } from "@/components/ui/save-panel";
 import { Card } from "@/components/ui/surface";
 import { FileUploader } from "@/features/files/components/file-uploader";
 import type { UploadInput } from "@/features/files/schema";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatMonth } from "@/lib/format";
 import {
   blankItem,
   fromItemDrafts,
@@ -64,6 +64,11 @@ function joinNames(names: string[]) {
 export function RequestEditor({ orgId, base, currency, request, options }: Props) {
   const router = useRouter();
   const departments = options.departments;
+  const months = options.budget.months.some((m) => m.month === request?.budget_month)
+    ? options.budget.months
+    : request
+      ? [{ month: request.budget_month, sent: false }, ...options.budget.months]
+      : options.budget.months;
   const start = useState(() => startingItems(request))[0];
   const [title, setTitle] = useState(request?.title ?? "");
   const [purpose, setPurpose] = useState(request?.purpose ?? "");
@@ -74,6 +79,9 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
   const [neededBy, setNeededBy] = useState(request?.needed_by ?? "");
   const [supplier, setSupplier] = useState(request?.supplier ?? "");
   const [provision, setProvision] = useState<Provision | "">(request?.provision ?? "");
+  const [budgetMonth, setBudgetMonth] = useState(
+    request?.budget_month ?? options.budget.default_month,
+  );
   const [itemised, setItemised] = useState(start.itemised);
   const [amount, setAmount] = useState(start.amount);
   const [list, setList] = useState<ItemDraft[]>(start.items);
@@ -97,6 +105,7 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
     neededBy: neededBy || null,
     supplier,
     provision: provision || null,
+    budgetMonth,
     items: fromItemDrafts(items),
   };
   const id = useRef(request?.id ?? null);
@@ -328,6 +337,20 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
               value={supplier}
               onChange={(e) => setSupplier(e.target.value)}
             />
+            <SelectField
+              label="Budget month"
+              name="budgetMonth"
+              hint="The month's budget this belongs to. It's chosen for you; change it only if you need to."
+              value={budgetMonth}
+              onChange={(e) => setBudgetMonth(e.target.value)}
+            >
+              {months.map((m) => (
+                <option key={m.month} value={m.month}>
+                  {formatMonth(m.month)}
+                  {m.sent ? " (budget already sent)" : ""}
+                </option>
+              ))}
+            </SelectField>
             <div>
               <p className="text-sm font-medium">Quotation</p>
               <p className="text-muted mt-1 mb-3 text-xs">

@@ -7,13 +7,14 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
+import { SelectField } from "@/components/ui/field";
 import { Stepper } from "@/components/ui/stepper";
 import { Card, Notice } from "@/components/ui/surface";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { previewImport, sendImport } from "../actions";
 import { IMPORT_LIMIT, type ImportRow } from "../import";
-import { PROVISIONS } from "../schema";
+import { PROVISIONS, type RequestOptions } from "../schema";
 
 const STEPS = ["Download the template", "Upload it", "Check and send"];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -22,10 +23,12 @@ export function RequestImport({
   orgId,
   base,
   currency,
+  budget,
 }: {
   orgId: string;
   base: string;
   currency: string;
+  budget: RequestOptions["budget"];
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -33,6 +36,7 @@ export function RequestImport({
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"reading" | "sending" | null>(null);
+  const [month, setMonth] = useState(budget.default_month);
   const good = rows?.filter((r) => !r.errors.length) ?? [];
   const bad = (rows?.length ?? 0) - good.length;
   const total = good.reduce((sum, r) => sum + r.totalMinor, 0);
@@ -63,7 +67,7 @@ export function RequestImport({
   async function send() {
     setBusy("sending");
     try {
-      const result = await sendImport(orgId, good);
+      const result = await sendImport(orgId, good, month);
       if (!result.ok) {
         setBusy(null);
         return toast.error("Nothing was sent.", { description: result.message });
@@ -152,28 +156,43 @@ export function RequestImport({
                   "Rows with problems are left out. Fix them in the sheet and upload it again."}
               </p>
             </div>
-            <ConfirmDialog
-              title={`Send ${plural(good.length, "request")} for approval?`}
-              description="Each one goes to the approver for its department, like a request you send yourself. Approvers get one notice for the whole upload."
-              trigger={
-                <Button
-                  type="button"
-                  variant="brand"
-                  disabled={!good.length || busy !== null}
-                  loading={busy === "sending"}
-                >
-                  Send {plural(good.length, "request")}
-                </Button>
-              }
-            >
-              <AlertDialog.Action
-                type="button"
-                className={buttonStyles({ variant: "brand" })}
-                onClick={() => void send()}
+            <div className="flex flex-wrap items-end gap-3">
+              <SelectField
+                label="Budget month"
+                name="budgetMonth"
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
               >
-                Send
-              </AlertDialog.Action>
-            </ConfirmDialog>
+                {budget.months.map((m) => (
+                  <option key={m.month} value={m.month}>
+                    {formatMonth(m.month)}
+                    {m.sent ? " (budget already sent)" : ""}
+                  </option>
+                ))}
+              </SelectField>
+              <ConfirmDialog
+                title={`Send ${plural(good.length, "request")} for approval?`}
+                description={`They go in the ${formatMonth(month)} budget. Each one goes to the approver for its department, like a request you send yourself. Approvers get one notice for the whole upload.`}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="brand"
+                    disabled={!good.length || busy !== null}
+                    loading={busy === "sending"}
+                  >
+                    Send {plural(good.length, "request")}
+                  </Button>
+                }
+              >
+                <AlertDialog.Action
+                  type="button"
+                  className={buttonStyles({ variant: "brand" })}
+                  onClick={() => void send()}
+                >
+                  Send
+                </AlertDialog.Action>
+              </ConfirmDialog>
+            </div>
           </div>
           <ul aria-label="Rows in the sheet" className="divide-line divide-y">
             {rows.map((r) => (

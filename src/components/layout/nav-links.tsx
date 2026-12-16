@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,6 +33,7 @@ const ICONS = {
   reports: ClipboardList,
   spending: ChartColumn,
   payments: Banknote,
+  budget: Wallet,
   notifications: Bell,
   members: Users,
   departments: Network,

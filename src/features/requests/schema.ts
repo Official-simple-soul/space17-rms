@@ -190,12 +190,18 @@ export const requestDetail = z.object({
   can_decide_refund: z.boolean(),
   can_mark_refund: z.boolean(),
   can_confirm_refund: z.boolean(),
+  budget_month: z.string(),
+  added_after_budget: z.boolean(),
 });
 export type RequestDetail = z.infer<typeof requestDetail>;
 
 export const requestOptions = z.object({
   departments: z.array(named.extend({ approvers: z.array(z.string()) })),
   categories: z.array(named),
+  budget: z.object({
+    default_month: z.iso.date(),
+    months: z.array(z.object({ month: z.iso.date(), sent: z.boolean() })),
+  }),
 });
 export type RequestOptions = z.infer<typeof requestOptions>;
 
@@ -210,6 +216,7 @@ export const draftSchema = z.object({
   neededBy: z.iso.date().nullable(),
   supplier: z.string().max(120),
   provision: provision.nullable(),
+  budgetMonth: z.iso.date().nullable(),
   items: z
     .array(
       z.object({

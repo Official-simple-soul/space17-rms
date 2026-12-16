@@ -48,6 +48,7 @@ export async function saveDraft(input: Draft): Promise<SaveResult> {
     p_needed_by: v.neededBy as string,
     p_supplier: v.supplier,
     p_provision: v.provision as string,
+    p_budget_month: v.budgetMonth as string,
     p_items: v.items,
     p_lock: v.lock as number,
   });
@@ -386,10 +387,15 @@ const importRow = z.object({
 export async function sendImport(
   orgId: string,
   rows: ImportRow[],
+  budgetMonth: string,
 ): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
   const parsed = z
-    .object({ orgId: z.uuid(), rows: z.array(importRow).min(1).max(IMPORT_LIMIT) })
-    .safeParse({ orgId, rows });
+    .object({
+      orgId: z.uuid(),
+      rows: z.array(importRow).min(1).max(IMPORT_LIMIT),
+      budgetMonth: z.iso.date(),
+    })
+    .safeParse({ orgId, rows, budgetMonth });
   if (!parsed.success)
     return { ok: false, message: "Some rows couldn't be read. Upload the sheet again." };
   const { data, error } = await (
@@ -406,6 +412,7 @@ export async function sendImport(
       unit_price_minor: String(r.unitPriceMinor),
       needed_by: r.neededBy,
       supplier: r.supplier,
+      budget_month: parsed.data.budgetMonth,
     })),
   });
   if (error) return { ok: false, message: failure(error).message! };

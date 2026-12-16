@@ -14,6 +14,7 @@ const options: RequestOptions = {
     { id: "emp", name: "Empty", approvers: [] },
   ],
   categories: [{ id: "sup", name: "Supplies" }],
+  budget: { default_month: "2027-01-01", months: [{ month: "2027-01-01", sent: false }] },
 };
 const good = {
   title: "Chairs",

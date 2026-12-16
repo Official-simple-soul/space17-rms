@@ -30,7 +30,12 @@ export default async function ImportRequestsPage({
         description="Send many requests at once, such as the lines of a budget. Each one is approved and paid like any other request."
       />
       {options.departments.length ? (
-        <RequestImport orgId={organisation.id} base={base} currency={details.currency} />
+        <RequestImport
+          orgId={organisation.id}
+          base={base}
+          currency={details.currency}
+          budget={options.budget}
+        />
       ) : (
         <Notice>You can&apos;t send requests yet. Ask an admin to add you to a department.</Notice>
       )}

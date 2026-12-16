@@ -11,6 +11,7 @@ export const ACCESS = {
   expenses: ["expenses.create", "expenses.view", "expenses.accept"],
   approvals: ["requests.approve"],
   payments: ["payments.record", "payments.void"],
+  budget: ["budgets.manage"],
   reports: ["reports.view", "reports.submit", "reports.review"],
   spending: ["reports.view", "reports.review"],
   members: ["members.manage", "org.manage", "audit.view"],

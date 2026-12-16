@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CopyBox } from "@/components/ui/copy-box";
+import { BudgetSettingsForm } from "@/features/budgets/components/budget-settings-form";
 import { Card, PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { env } from "@/config/env";
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Settings" };
 /** One tab per area, so each can grow without making the page long. */
 const TABS = [
   { id: "organisation", label: "Organisation" },
+  { id: "budgets", label: "Budgets" },
   { id: "reports", label: "Reports" },
   { id: "receipts", label: "Receipts" },
 ] as const;
@@ -51,6 +53,16 @@ export default async function SettingsPage({
               />
             </Card>
           </>
+        )}
+        {tab === "budgets" && (
+          <Card className="p-6">
+            <h2 className="mb-5 font-semibold">Monthly budgets</h2>
+            <BudgetSettingsForm
+              orgId={organisation.id}
+              day={details.budget_due_day}
+              variance={details.variance_pct}
+            />
+          </Card>
         )}
         {tab === "reports" && (
           <Card className="p-6">
