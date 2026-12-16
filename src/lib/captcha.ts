@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 
-/** Public forms ask for a Cloudflare Turnstile check when both keys are set. Off in development and tests. */
+/** The public sign-up and join forms ask for a Cloudflare Turnstile check when both keys are set. Off in development and tests. */
 export const captchaOn = () =>
   Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY);
 
@@ -28,15 +28,4 @@ export async function passedCaptcha(form: FormData) {
   } catch {
     return false;
   }
-}
-
-/**
- * For sign-in and password reset, Supabase Auth checks the token itself (turn on Turnstile in its Auth
- * settings with the same secret), so it can't be skipped by calling Supabase directly.
- * Undefined when checks are off; null when they're on and the form has no token.
- */
-export function captchaToken(form: FormData): string | undefined | null {
-  if (!captchaOn()) return undefined;
-  const token = form.get("cf-turnstile-response");
-  return typeof token === "string" && token && token.length <= 2048 ? token : null;
 }

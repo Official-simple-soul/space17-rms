@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" }),
 }));
-const { captchaOn, captchaToken, passedCaptcha } = await import("@/lib/captcha");
+const { captchaOn, passedCaptcha } = await import("@/lib/captcha");
 
 const form = (token?: string) => {
   const f = new FormData();
@@ -26,7 +26,6 @@ describe("the public-form check", () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "");
     expect(captchaOn()).toBe(false);
     expect(await passedCaptcha(form())).toBe(true);
-    expect(captchaToken(form())).toBeUndefined();
   });
 
   it("asks Cloudflare, with the visitor's address, and believes only a clear yes", async () => {
@@ -49,7 +48,5 @@ describe("the public-form check", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     expect(await passedCaptcha(form("tok"))).toBe(false);
     expect(await passedCaptcha(form())).toBe(false);
-    expect(captchaToken(form())).toBeNull();
-    expect(captchaToken(form("tok"))).toBe("tok");
   });
 });

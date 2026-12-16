@@ -13,7 +13,7 @@ const isDev = process.env.NODE_ENV === "development";
 /** Production is served over HTTPS; local and test builds are not. */
 const secure = process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ?? false;
 const storage = supabaseUrl && !isLocalSupabase(supabaseUrl) ? new URL(supabaseUrl).origin : "";
-/** Cloudflare Turnstile, the sign-in check, loads from here when it is turned on. */
+/** Cloudflare Turnstile, the sign-up and join check, loads from here when it is turned on. */
 const turnstile = "https://challenges.cloudflare.com";
 
 // Next.js needs inline scripts without nonces; everything else is limited to this site, the file store

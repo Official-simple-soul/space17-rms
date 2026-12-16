@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env } from "@/config/env";
 import { invalid, type ActionState } from "@/lib/action-state";
-import { CAPTCHA_FAILED, captchaToken } from "@/lib/captcha";
 import { redirectWith } from "@/lib/flash";
 import { getSession, requireSession } from "@/lib/auth/session";
 import { safePath } from "@/lib/safe-redirect";
@@ -16,15 +15,11 @@ import { codeSchema, forgotSchema, resetSchema, signInSchema } from "./schema";
 export async function signIn(_: ActionState, form: FormData): Promise<ActionState> {
   const input = signInSchema.safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
-  const captcha = captchaToken(form);
-  if (captcha === null) return CAPTCHA_FAILED;
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: input.data.email,
     password: input.data.password,
-    options: { captchaToken: captcha },
   });
-  if (error?.code === "captcha_failed") return CAPTCHA_FAILED;
   if (error)
     return {
       message:
@@ -48,14 +43,10 @@ export async function signOut() {
 export async function requestReset(_: ActionState, form: FormData): Promise<ActionState> {
   const input = forgotSchema.safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
-  const captcha = captchaToken(form);
-  if (captcha === null) return CAPTCHA_FAILED;
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(input.data.email, {
     redirectTo: `${env.appUrl}/auth/callback?next=/reset-password`,
-    captchaToken: captcha,
   });
-  if (error?.code === "captcha_failed") return CAPTCHA_FAILED;
   if (error) console.error("Password reset request failed", error.code);
   // Same answer either way, so accounts cannot be discovered.
   return {

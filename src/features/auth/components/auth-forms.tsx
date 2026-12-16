@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ActionForm } from "@/components/ui/action-form";
-import { Captcha } from "@/components/ui/captcha";
 import { TextField } from "@/components/ui/field";
 import { requestReset, resetPassword, signIn } from "../actions";
 
@@ -34,7 +33,6 @@ export function SignInForm({ next }: { next?: string }) {
               Forgot password?
             </Link>
           </div>
-          <Captcha attempt={state} />
         </>
       )}
     </ActionForm>
@@ -53,7 +51,6 @@ export function ForgotForm() {
             autoComplete="username"
             errors={state.fieldErrors?.email}
           />
-          <Captcha attempt={state} />
         </>
       )}
     </ActionForm>

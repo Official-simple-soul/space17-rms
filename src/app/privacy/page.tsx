@@ -117,7 +117,7 @@ const SECTIONS: Section[] = [
             <strong>Resend:</strong> sends the system&apos;s emails, from Europe.
           </li>
           <li>
-            <strong>Cloudflare Turnstile:</strong> checks that sign-in and other public forms are
+            <strong>Cloudflare Turnstile:</strong> checks that the public sign-up and join forms are
             used by people, not bots.
           </li>
         </ul>
