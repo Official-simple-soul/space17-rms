@@ -365,7 +365,7 @@ export async function previewImport(form: FormData): Promise<ImportPreview> {
     const sheet = await readBudgetSheet(bytes);
     if (!sheet.ok) return sheet;
     const options = await getRequestOptions(org.data);
-    const unit = options.departments.find((d) => d.id === form.get("departmentId"));
+    const unit = options.departments.find((d) => d.in_budget && d.id === form.get("departmentId"));
     if (!unit) return { ok: false, message: "Choose which unit this budget is for." };
     return { ok: true, rows: checkBudgetRows(sheet.rows, unit) };
   }

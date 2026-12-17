@@ -6,7 +6,7 @@ export async function listDepartments(orgId: string) {
     await createClient()
   )
     .from("departments")
-    .select("id, name, code, parent_id")
+    .select("id, name, code, parent_id, in_budget")
     .eq("org_id", orgId)
     .is("archived_at", null)
     .order("name");

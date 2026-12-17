@@ -56,7 +56,8 @@ select archive_category(pg_temp.v('org-a'), pg_temp.v('old'));
 select pg_temp.login(4);
 select throws_ok($$ select * from requests $$, '42501', null, 'requests cannot be read directly');
 select is(request_options(pg_temp.v('org-a')) -> 'departments',
-  jsonb_build_array(jsonb_build_object('id', pg_temp.v('FLD'), 'name', 'Field', 'approvers', '["User 2", "User 3"]'::jsonb)),
+  jsonb_build_array(jsonb_build_object('id', pg_temp.v('FLD'), 'name', 'Field', 'in_budget', true,
+    'approvers', '["User 2", "User 3"]'::jsonb)),
   'my departments, with the people responsible for approving');
 select is(request_options(pg_temp.v('org-a')) -> 'categories' -> 0 ->> 'name', 'Supplies', 'category labels, without archived ones');
 select is(jsonb_array_length(request_options(pg_temp.v('org-a')) -> 'categories'), 1, 'only active categories');

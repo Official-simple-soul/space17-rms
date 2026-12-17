@@ -17,7 +17,8 @@ export async function GET(
     getOrganisation(organisation.id),
   ]);
   const wanted = new URL(request.url).searchParams.get("unit");
-  const unit = options.departments.find((d) => d.id === wanted) ?? options.departments[0];
+  const units = options.departments.filter((d) => d.in_budget);
+  const unit = units.find((d) => d.id === wanted) ?? units[0];
   if (!unit) return new NextResponse("Not found", { status: 404 });
   const file = await buildBudgetTemplate(unit.name, details.currency);
   const name = `${unit.name} budget template`.replace(/[^\w.-]+/g, "-");

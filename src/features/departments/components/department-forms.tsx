@@ -4,7 +4,13 @@ import { ActionForm } from "@/components/ui/action-form";
 import { SelectField, TextField } from "@/components/ui/field";
 import { archiveDepartment, saveDepartment } from "../actions";
 
-type Department = { id: string; name: string; code: string; parent_id: string | null };
+type Department = {
+  id: string;
+  name: string;
+  code: string;
+  parent_id: string | null;
+  in_budget: boolean;
+};
 
 export function DepartmentForm({
   orgId,
@@ -54,6 +60,23 @@ export function DepartmentForm({
                 </option>
               ))}
           </SelectField>
+          <input type="hidden" name="inBudget" value="no" />
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="inBudget"
+              value="yes"
+              defaultChecked={department?.in_budget ?? true}
+              className="accent-ink mt-0.5 size-4"
+            />
+            <span>
+              <span className="font-medium">Include in the monthly budget</span>
+              <span className="text-muted block text-xs">
+                Turn off for units whose requests are personal, such as the children&apos;s. They
+                still appear in the monthly expense report.
+              </span>
+            </span>
+          </label>
         </>
       )}
     </ActionForm>

@@ -151,7 +151,7 @@ select pg_temp.login(4);
 select throws_ok($$ select get_month_report(pg_temp.v('org'), pg_temp.month(-1)) $$, '42501', 'not_allowed', 'staff cannot read it');
 select pg_temp.login(3);
 select is(pg_temp.unit(pg_temp.month(-1)) - 'report' - 'variances',
-  jsonb_build_object('department', 'Field', 'budget_minor', 400000, 'brought_forward_minor', 300000,
+  jsonb_build_object('department', 'Field', 'in_budget', true, 'budget_minor', 400000, 'brought_forward_minor', 300000,
     'released_minor', 400000, 'confirmed_minor', 0, 'given_back_minor', 0, 'spent_minor', 500000, 'corrections_minor', 0,
     'personal_minor', 20000, 'carried_forward_minor', 200000, 'expenses', 2, 'missing_receipts', 2),
   'Field brought 3,000 forward, was given 4,000, spent 5,000 of its own money and carries 2,000 forward');
@@ -166,6 +166,46 @@ select is((get_month_report(pg_temp.v('org'), pg_temp.month(-1)) -> 'changes' ->
 select is(jsonb_array_length(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) -> 'expenses'), 2, 'every expense is listed');
 select is(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) #>> '{expenses,0,no_receipt_reason}', 'Lost it',
   'with why a receipt is missing');
+
+-- Every active unit is in the report, even one with nothing that month; an archived one is not.
+reset role;
+insert into departments (org_id, name, code) values (pg_temp.v('org'), 'Quiet', 'QUI');
+set local role authenticated;
+select is((select array_agg(u ->> 'department' order by u ->> 'department')
+    from jsonb_array_elements(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) -> 'units') u),
+  array['Field', 'Quiet'], 'a unit with no activity is listed, an archived one is not');
+select is((select u - 'department' - 'variances' from jsonb_array_elements(get_month_report(pg_temp.v('org'),
+    pg_temp.month(-1)) -> 'units') u where u ->> 'department' = 'Quiet'),
+  jsonb_build_object('in_budget', true, 'budget_minor', 0, 'brought_forward_minor', 0, 'released_minor', 0, 'confirmed_minor', 0,
+    'given_back_minor', 0, 'spent_minor', 0, 'corrections_minor', 0, 'personal_minor', 0, 'carried_forward_minor', 0,
+    'report', null, 'expenses', 0, 'missing_receipts', 0),
+  'with nothing in it');
+
+-- A unit outside the budget (personal requests) still shows its spending, with no budget and no flag.
+select is((get_budget(pg_temp.v('org'), pg_temp.month(-1)) -> 'items') @> '[{"department": "Field"}]', true,
+  'Field is in the budget');
+select pg_temp.login(1);
+select lives_ok($$ select save_department(pg_temp.v('org'), (select id from departments where org_id = pg_temp.v('org')
+  and name = 'Field'), 'Field', 'FLD', null, false) $$, 'an admin takes Field out of the budget');
+select pg_temp.login(3);
+select is((get_budget(pg_temp.v('org'), pg_temp.month(-1)) -> 'items') @> '[{"department": "Field"}]', false,
+  'so its requests leave the budget');
+select is(pg_temp.unit(pg_temp.month(-1)) - 'report' - 'variances' - 'brought_forward_minor' - 'carried_forward_minor'
+    - 'released_minor' - 'confirmed_minor' - 'given_back_minor' - 'corrections_minor' - 'personal_minor',
+  jsonb_build_object('department', 'Field', 'in_budget', false, 'budget_minor', 0, 'spent_minor', 500000,
+    'expenses', 2, 'missing_receipts', 2),
+  'but its spending is still in the report');
+select is((pg_temp.unit(pg_temp.month(-1)) #>> '{variances,0,flagged}')::boolean, false, 'and is never flagged');
+select is((get_month_report(pg_temp.v('org'), pg_temp.month(-1)) #>> '{changes,0,added_after_budget}')::boolean, false,
+  'nor called added after the budget');
+select pg_temp.login(1);
+select save_department(pg_temp.v('org'), (select id from departments where org_id = pg_temp.v('org') and name = 'Field'),
+  'Field', 'FLD', null, null);
+select is((select in_budget from departments where org_id = pg_temp.v('org') and name = 'Field'), false,
+  'leaving the choice out keeps it');
+reset role;
+update departments set in_budget = true where org_id = pg_temp.v('org') and name = 'Field';
+set local role authenticated;
 
 -- A refund comes off what was given.
 select pg_temp.login(4);

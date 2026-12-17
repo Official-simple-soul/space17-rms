@@ -11,8 +11,8 @@ const { buildBudgetTemplate, buildTemplate, readBudgetSheet, readSheet } =
 
 const options: RequestOptions = {
   departments: [
-    { id: "fld", name: "Field", approvers: ["Ada"] },
-    { id: "emp", name: "Empty", approvers: [] },
+    { id: "fld", name: "Field", approvers: ["Ada"], in_budget: true },
+    { id: "emp", name: "Empty", approvers: [], in_budget: true },
   ],
   budget: { default_month: "2027-01-01", months: [{ month: "2027-01-01", sent: false }] },
 };

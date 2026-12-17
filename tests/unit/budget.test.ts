@@ -187,12 +187,44 @@ describe("the budget Excel file", () => {
     expect(book.getWorksheet("Field")!.getRow(6).getCell(7).value).toBeNull();
   });
 
+  it("lists every unit, even one with nothing this month, for HR and the director to sign", async () => {
+    const { file } = await budgetWorkbook(budget, {
+      organisation: "ACAEDF",
+      preparedBy: "Bola",
+      preparedOn: "2026-12-18",
+      units: ["Admin", "Field", "Security"],
+    });
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(file as unknown as ArrayBuffer);
+    expect(book.worksheets.map((w) => w.name)).toEqual(["Summary", "Field", "Admin", "Security"]);
+    const summary = book.getWorksheet("Summary")!;
+    expect(summary.getRow(8).getCell(2).value).toMatchObject({ text: "Security" });
+    expect(summary.getRow(8).getCell(6).value).toBe(0);
+    expect(summary.getRow(9).getCell(6).value).toMatchObject({
+      formula: "SUM(F6:F8)",
+      result: 1300,
+    });
+    const text = summary.getSheetValues().flat().join(" ");
+    expect(text).toContain("Prepared by (HR)");
+    expect(text).toContain("Approved by (Executive Director)");
+    expect(book.getWorksheet("Security")!.getRow(6).getCell(2).value).toBe(
+      "Nothing in this month's budget.",
+    );
+  });
+
   it("makes tab names Excel accepts", () => {
     const taken = new Set(["summary"]);
     expect(tabName("Food/Nutrition [Main]", taken)).toBe("Food Nutrition Main");
     expect(tabName("Summary", taken)).toBe("Summary (2)");
-    const long = "Child Support and Rehabilitation Unit";
-    expect(tabName(long, taken)).toBe(long.slice(0, 31));
-    expect(tabName(long, taken)).toBe(`${long.slice(0, 27)} (2)`);
+    expect(tabName("Child Development, Rescue and Reunification", taken)).toBe(
+      "Child Development, Rescue",
+    );
+    expect(tabName("Food, Nutrition & Care Assist Unit", taken)).toBe(
+      "Food, Nutrition & Care Assist",
+    );
+    expect(tabName("Food, Nutrition & Care Assist Unit", taken)).toBe(
+      "Food, Nutrition & Care Assi (2)",
+    );
+    expect(tabName("Art/Media Unit", taken)).toBe("Art Media Unit");
   });
 });

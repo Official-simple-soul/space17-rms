@@ -11,6 +11,7 @@ export const monthReport = z.object({
   units: z.array(
     z.object({
       department: z.string(),
+      in_budget: z.boolean().default(true),
       budget_minor: z.number(),
       brought_forward_minor: z.number(),
       released_minor: z.number(),
@@ -83,7 +84,7 @@ export const spentOf = (u: Unit) => u.spent_minor + u.corrections_minor;
 
 export const REPORT_STATUS = {
   draft: "Not sent yet",
-  under_review: "With Finance",
+  under_review: "Under review",
   returned: "Returned to the unit",
   approved: "Approved",
   waived: "Excused",
@@ -153,7 +154,7 @@ export function notesOf(report: MonthReport) {
       notes.push(`${u.department}: monthly report is ${reportStatusOf(u).toLowerCase()}.`);
     if (u.missing_receipts)
       notes.push(
-        `${u.department}: ${u.missing_receipts} ${u.missing_receipts === 1 ? "expense has" : "expenses have"} no receipt; the reason is on the Expenses sheet.`,
+        `${u.department}: ${u.missing_receipts} ${u.missing_receipts === 1 ? "expense has" : "expenses have"} no receipt; the reason is on the unit's tab.`,
       );
     if (u.personal_minor)
       notes.push(

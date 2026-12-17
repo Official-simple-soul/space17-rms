@@ -12,6 +12,7 @@ export type DepartmentRow = {
   name: string;
   code: string;
   parent_id: string | null;
+  in_budget: boolean;
   parent: string;
   head: string;
   deputies: string;
@@ -79,7 +80,12 @@ export function DepartmentsView({ rows, view, orgId, peopleBase, canManage }: Pr
           key: "name",
           header: "Name",
           sort: (r) => r.name,
-          cell: (r) => <span className="font-medium">{r.name}</span>,
+          cell: (r) => (
+            <>
+              <span className="font-medium">{r.name}</span>
+              {!r.in_budget && <span className="text-muted block text-xs">Not in budget</span>}
+            </>
+          ),
         },
         {
           key: "code",
@@ -111,7 +117,9 @@ export function DepartmentsView({ rows, view, orgId, peopleBase, canManage }: Pr
             <div>
               <p className="font-semibold">{r.name}</p>
               <p className="text-muted text-xs">
-                {[r.code, r.parent && `Part of ${r.parent}`].filter(Boolean).join(" · ")}
+                {[r.code, r.parent && `Part of ${r.parent}`, !r.in_budget && "Not in budget"]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             {canManage && edit(r)}

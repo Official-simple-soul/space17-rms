@@ -16,6 +16,7 @@ const schema = z.object({
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,10}$/, "Use 2–10 letters or numbers."),
+  inBudget: z.enum(["yes", "no"]).optional(),
 });
 
 export async function saveDepartment(_: ActionState, form: FormData): Promise<ActionState> {
@@ -30,6 +31,7 @@ export async function saveDepartment(_: ActionState, form: FormData): Promise<Ac
     p_name: v.name,
     p_code: v.code,
     p_parent: v.parentId as string,
+    p_in_budget: v.inBudget === "yes",
   });
   if (error) return failure(error);
   revalidatePath("/o/[orgSlug]", "layout");

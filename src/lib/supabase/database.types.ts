@@ -305,14 +305,14 @@ isOneToOne: false
                   ]
                 },"departments": {
                   Row: {
-                    "archived_at": string | null,"code": string,"created_at": string,"id": string,"name": string,"org_id": string,"parent_id": string | null,"updated_at": string
+                    "archived_at": string | null,"code": string,"created_at": string,"id": string,"in_budget": boolean,"name": string,"org_id": string,"parent_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"code": string,"created_at"?: string,"id"?: string,"name": string,"org_id": string,"parent_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"code": string,"created_at"?: string,"id"?: string,"in_budget"?: boolean,"name": string,"org_id": string,"parent_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"parent_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"in_budget"?: boolean,"name"?: string,"org_id"?: string,"parent_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1727,7 +1727,7 @@ isOneToOne: false
 { Args: { "p_id": string,"p_name": string,"p_org": string }; Returns: string
                            },
 "save_department":
-{ Args: { "p_code": string,"p_id": string,"p_name": string,"p_org": string,"p_parent": string }; Returns: string
+{ Args: { "p_code": string,"p_id": string,"p_in_budget"?: boolean,"p_name": string,"p_org": string,"p_parent": string }; Returns: string
                            },
 "save_expense":
 { Args: { "p_category": string,"p_date": string,"p_department": string,"p_description": string,"p_funding": string,"p_id": string,"p_items": Json,"p_location": string,"p_lock": number,"p_no_receipt": boolean,"p_org": string,"p_phone": string,"p_reason": string,"p_receipt_kind"?: string,"p_request": string,"p_seller": string,"p_voucher"?: number }; Returns: Json

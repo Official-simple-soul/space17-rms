@@ -16,10 +16,11 @@ export default async function BudgetUploadPage({
   const { organisation, can } = await getOrganisationContext(orgSlug);
   if (!can("requests.create")) notFound();
   const base = `/o/${orgSlug}/requests`;
-  const [options, details] = await Promise.all([
+  const [{ departments, ...options }, details] = await Promise.all([
     getRequestOptions(organisation.id),
     getOrganisation(organisation.id),
   ]);
+  const units = departments.filter((d) => d.in_budget);
   return (
     <>
       <Link href={base} className="text-muted mb-4 inline-block text-sm font-medium">
@@ -29,14 +30,14 @@ export default async function BudgetUploadPage({
         title="Send monthly budget"
         description="Your unit's items for the month, in one sheet. Each item is approved like a request, and goes into the budget sent to the funder."
       />
-      {options.departments.length ? (
+      {units.length ? (
         <RequestImport
           orgId={organisation.id}
           base={base}
           currency={details.currency}
           budget={options.budget}
           kind="budget"
-          units={options.departments}
+          units={units}
         />
       ) : (
         <Notice>You can&apos;t send a budget yet. Ask an admin to add you to a unit.</Notice>

@@ -195,7 +195,9 @@ export const requestDetail = z.object({
 export type RequestDetail = z.infer<typeof requestDetail>;
 
 export const requestOptions = z.object({
-  departments: z.array(named.extend({ approvers: z.array(z.string()) })),
+  departments: z.array(
+    named.extend({ approvers: z.array(z.string()), in_budget: z.boolean().default(true) }),
+  ),
   budget: z.object({
     default_month: z.iso.date(),
     months: z.array(z.object({ month: z.iso.date(), sent: z.boolean() })),

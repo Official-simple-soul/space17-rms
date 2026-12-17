@@ -33,6 +33,7 @@ const report: MonthReport = {
   units: [
     {
       department: "Field",
+      in_budget: true,
       budget_minor: 400_000,
       brought_forward_minor: 300_000,
       released_minor: 400_000,
@@ -107,17 +108,33 @@ describe("the monthly report", () => {
       "Approved for less",
     );
     expect(notesOf(report)).toEqual([
-      "Field: monthly report is with finance.",
-      "Field: 1 expense has no receipt; the reason is on the Expenses sheet.",
+      "Field: monthly report is under review.",
+      "Field: 1 expense has no receipt; the reason is on the unit's tab.",
       "Field: staff paid 200.00 NGN from their own money, repaid separately; it is not in Spent.",
       "Field: some money given is not yet confirmed as received by staff.",
       "Field: spending differs from the budget and has no reason yet.",
     ]);
   });
 
-  it("holds the money, the comparison, the changes and linked receipts", async () => {
+  it("holds every unit's money, then each unit's expenses on its own tab", async () => {
     const links = receiptPaths(report.expenses);
-    const file = await monthWorkbook(report, links, {
+    const quiet = {
+      ...report.units[0],
+      department: "Security",
+      in_budget: false,
+      budget_minor: 0,
+      brought_forward_minor: 0,
+      released_minor: 0,
+      confirmed_minor: 0,
+      spent_minor: 0,
+      personal_minor: 0,
+      carried_forward_minor: 0,
+      report: null,
+      expenses: 0,
+      missing_receipts: 0,
+      variances: [],
+    };
+    const file = await monthWorkbook({ ...report, units: [...report.units, quiet] }, links, {
       organisation: "ACAEDF",
       preparedBy: "Bola",
       preparedOn: "2027-02-06",
@@ -126,36 +143,56 @@ describe("the monthly report", () => {
     await book.xlsx.load(file as unknown as ArrayBuffer);
     expect(book.worksheets.map((w) => w.name)).toEqual([
       "Summary",
-      "Budget vs Actual",
+      "Field",
+      "Security",
       "Changes to budget",
-      "Expenses",
       "Notes",
     ]);
     const summary = book.getWorksheet("Summary")!;
-    expect(summary.getCell("A2").value).toBe("Monthly report for January 2027");
-    const rows = summary.getSheetValues().map((r) => (Array.isArray(r) ? r.slice(1) : []));
-    expect(rows).toContainEqual(["Field", "With Finance", 4000, 3000, 4000, 5000, 0, 2000]);
-
-    const bva = book.getWorksheet("Budget vs Actual")!;
-    expect(bva.getRow(2).values).toEqual([
+    expect(summary.getCell("A2").value).toBe("Monthly expense report · January 2027");
+    expect(summary.getRow(6).values).toEqual([
       ,
-      "Field",
+      1,
+      { text: "Field", hyperlink: "#'Field'!A1" },
+      "Under review",
+      3000,
+      4000,
       4000,
       5000,
-      1000,
-      "25%",
-      "Yes",
+      0,
+      2000,
+      0.25,
       "No reason given yet",
     ]);
+    expect(summary.getRow(7).getCell(2).value).toMatchObject({ text: "Security" });
+    expect(summary.getRow(7).getCell(9).value).toBe(0);
+    expect(summary.getRow(7).getCell(10).value).toBe("Not in budget");
+    expect(summary.getRow(8).getCell(9).value).toMatchObject({
+      formula: "SUM(I6:I7)",
+      result: 2000,
+    });
+    const sheetText = summary.getSheetValues().flat().join(" ");
+    expect(sheetText).toContain("Prepared by (HR)");
+    expect(sheetText).toContain("Approved by (Executive Director)");
+    expect(sheetText).not.toContain("Finance");
 
-    const expenses = book.getWorksheet("Expenses")!;
-    expect(expenses.getRow(2).getCell(7).value).toEqual({
+    const field = book.getWorksheet("Field")!;
+    expect(field.getCell("A2").value).toBe("Field · Expenses for January 2027");
+    expect(field.getRow(6).getCell(7).value).toEqual({
       text: "Receipt (open)",
       hyperlink: "Receipts/Field/2027-01-05_Total-Ikeja.jpg",
     });
-    expect(expenses.getRow(3).getCell(8).value).toBe(2);
-    expect(expenses.getRow(4).getCell(7).value).toBe("No receipt");
-    expect(expenses.getRow(4).getCell(9).value).toBe("Lost it");
+    expect(field.getRow(7).getCell(8).value).toBe(2);
+    expect(field.getRow(8).getCell(7).value).toBe("No receipt");
+    expect(field.getRow(8).getCell(9).value).toBe("Lost it");
+    expect(field.getRow(9).getCell(5).value).toMatchObject({
+      formula: "SUM(E6:E8)",
+      result: 15000,
+    });
+
+    const security = book.getWorksheet("Security")!;
+    expect(security.getRow(6).getCell(2).value).toBe("No expenses this month.");
+    expect(security.getRow(7).getCell(5).value).toBe(0);
   });
 
   it("zips the workbook with every receipt, and notes one that can't be read", async () => {
