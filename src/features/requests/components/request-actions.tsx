@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/ui/action-form";
-import { SelectField, TextArea, TextField } from "@/components/ui/field";
+import { TextArea, TextField } from "@/components/ui/field";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { formatMoney, parseMoney } from "@/lib/format";
 import {
@@ -20,7 +20,7 @@ import {
   setPriority,
   withdrawRequest,
 } from "../actions";
-import { PRIORITIES, PRIORITY_REASON_MAX, type RequestDetail } from "../schema";
+import { PRIORITY_REASON_MAX, type RequestDetail } from "../schema";
 
 type Item = RequestDetail["items"][number];
 const current = (i: Item) => i.approved_minor ?? i.line_total_minor;
@@ -327,31 +327,21 @@ export function ReopenButton({ request: r }: { request: RequestDetail }) {
 
 /** An approver corrects how urgent it is. */
 export function PriorityButton({ request: r }: { request: RequestDetail }) {
+  const urgent = r.priority === "urgent";
+  const label = urgent ? "Not urgent" : "Mark as urgent";
   return (
     <FormDialog
-      label="Change priority"
-      title="Change the priority"
+      label={label}
+      title={urgent ? "Change to Normal" : "Mark as urgent"}
       description={`${r.requester} is told, and it's kept in the activity. It doesn't change who approves it.`}
       variant="outline"
     >
-      <ActionForm action={setPriority} submit="Change priority" variant="brand" closeOnSuccess>
+      <ActionForm action={setPriority} submit={label} variant="brand" closeOnSuccess>
         {(state) => (
           <>
             <input type="hidden" name="id" value={r.id} />
             <input type="hidden" name="lock" value={r.lock_version} />
-            <SelectField
-              label="How urgent is it?"
-              name="priority"
-              errors={state.fieldErrors?.priority}
-            >
-              {Object.entries(PRIORITIES)
-                .filter(([key]) => key !== r.priority)
-                .map(([key, p]) => (
-                  <option key={key} value={key}>
-                    {p.label}
-                  </option>
-                ))}
-            </SelectField>
+            <input type="hidden" name="priority" value={urgent ? "normal" : "urgent"} />
             <TextArea
               label="Why?"
               name="reason"

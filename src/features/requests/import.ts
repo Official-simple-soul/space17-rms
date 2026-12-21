@@ -20,7 +20,7 @@ export const COLUMNS = {
 export type Column = keyof typeof COLUMNS;
 export const PROVISION_CHOICES = ["Give me the money", "Provide it for me"] as const;
 
-export const PRIORITY_CHOICES = ["Urgent", "Normal", "Can wait"] as const;
+export const PRIORITY_CHOICES = ["Urgent", "Normal"] as const;
 
 export type SheetRow = { row: number; cells: Partial<Record<Column, Cell>> };
 
@@ -57,9 +57,9 @@ export function readProvision(cell: Cell | undefined): Provision | null {
 /** Reads "Priority" generously; empty means normal. */
 export function readPriority(cell: Cell | undefined): Priority | null {
   const value = text(cell).toLowerCase();
-  if (!value || value === "normal") return "normal";
+  // "Can wait" was a choice in the first sheets.
+  if (!value || value === "normal" || value === "can wait") return "normal";
   if (value === "urgent") return "urgent";
-  if (value === "can wait" || value === "low") return "low";
   return null;
 }
 
@@ -109,7 +109,7 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
 
       const supplier = text(cells.supplier).slice(0, 120);
       const priority = readPriority(cells.priority);
-      if (!priority) errors.push("Choose Urgent, Normal or Can wait under Priority.");
+      if (!priority) errors.push("Choose Urgent or Normal under Priority.");
       const priorityReason =
         priority === "urgent" ? text(cells.priorityReason).slice(0, PRIORITY_REASON_MAX) : "";
       if (priority === "urgent" && priorityReason.length < 5) errors.push("Say why it's urgent.");

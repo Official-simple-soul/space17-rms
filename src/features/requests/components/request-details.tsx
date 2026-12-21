@@ -184,7 +184,6 @@ const EVENT = {
   refund_confirmed: "confirmed the refund arrived",
   priority_urgent: "marked it urgent",
   priority_normal: "changed the priority to Normal",
-  priority_low: "marked it as Can wait",
 } as const;
 
 export function Timeline({

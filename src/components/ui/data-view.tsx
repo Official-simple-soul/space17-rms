@@ -221,7 +221,7 @@ export function DataView<T>({
                   aria-label="Sort"
                   value={params.get("sort") ?? ""}
                   onChange={(e) => update({ sort: e.target.value })}
-                  className={cn(control, "h-10 w-auto max-w-44 pl-9")}
+                  className={cn(control, "select-arrow h-10 w-auto max-w-44 truncate pr-9 pl-9")}
                 >
                   <option value="">Default order</option>
                   {sortable.flatMap((c) => [
@@ -445,7 +445,7 @@ function FilterPanel<T>({
                   aria-label={`Filter by ${f.label.toLowerCase()}`}
                   value={values[f.key] ?? ""}
                   onChange={(e) => onChange({ [f.key]: e.target.value })}
-                  className={cn(control, "h-10 w-full")}
+                  className={cn(control, "select-arrow h-10 w-full truncate pr-9")}
                 >
                   <option value="">All</option>
                   {f.options!.map((o) => (

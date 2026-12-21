@@ -44,7 +44,8 @@ set local role authenticated;
 select pg_temp.login(4);
 insert into t select 'plain', pg_temp.save('Plain');
 select is(pg_temp.r('plain') ->> 'priority', 'normal', 'normal unless chosen');
-select throws_ok($$ select pg_temp.save('Bad', 'asap') $$, '22023', 'invalid_priority', 'only the three levels');
+select throws_ok($$ select pg_temp.save('Bad', 'asap') $$, '22023', 'invalid_priority', 'only the two levels');
+select throws_ok($$ select pg_temp.save('Bad', 'low') $$, '22023', 'invalid_priority', 'can wait is gone');
 insert into t select 'gen', pg_temp.save('Generator', 'urgent', ' ');
 select throws_ok($$ select submit_request(pg_temp.v('gen'), pg_temp.lock('gen')) $$, '22023', 'urgent_reason_missing', 'urgent needs a reason');
 select save_request(pg_temp.v('org'), pg_temp.v('gen'), pg_temp.v('FLD'), null, 'Generator', 'For work', null, '',
@@ -52,7 +53,7 @@ select save_request(pg_temp.v('org'), pg_temp.v('gen'), pg_temp.v('FLD'), null, 
 select save_request(pg_temp.v('org'), pg_temp.v('gen'), pg_temp.v('FLD'), null, 'Generator', 'For work', null, '',
   '[{"description": "Thing", "quantity": 1, "unit_price_minor": 100000}]', pg_temp.lock('gen'), 'money');
 select is(pg_temp.r('gen') ->> 'priority_reason', 'No power', 'saving without a priority keeps it');
-insert into t select 'paint', pg_temp.save('Paint', 'low', 'dropped');
+insert into t select 'paint', pg_temp.save('Paint', 'normal', 'dropped');
 select is(pg_temp.r('paint') ->> 'priority_reason', '', 'only urgent keeps a reason');
 select submit_request(pg_temp.v('paint'), pg_temp.lock('paint'));
 select submit_request(pg_temp.v('plain'), pg_temp.lock('plain'));
@@ -71,7 +72,7 @@ set local role authenticated;
 -- Approving
 select pg_temp.login(2);
 select is(pg_temp.inbox(), array['Generator', 'Paint', 'Plain'], 'urgent first, then the oldest');
-select is((select array_agg(title) from list_requests(pg_temp.v('org'), 'inbox', p_priority => 'low')), array['Paint'], 'filtered by priority');
+select is((select array_agg(title) from list_requests(pg_temp.v('org'), 'inbox', p_priority => 'urgent')), array['Generator'], 'filtered by priority');
 select is((pg_temp.r('plain') ->> 'can_set_priority')::boolean, true, 'the approver can change it');
 select throws_ok($$ select set_request_priority(pg_temp.v('plain'), pg_temp.lock('plain'), 'urgent', '') $$, '22023', 'reason_required', 'with a reason');
 select throws_ok($$ select set_request_priority(pg_temp.v('plain'), pg_temp.lock('plain'), 'normal', 'Same again') $$, '22023', 'priority_unchanged', 'to a different level');

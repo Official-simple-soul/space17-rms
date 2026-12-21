@@ -86,14 +86,13 @@ describe("checking request rows", () => {
       priorityReason: "Generator is down",
       errors: [],
     });
+    // The first sheets offered "Can wait".
     expect(check({ priority: "Can wait", priorityReason: "Ignored" })).toMatchObject({
-      priority: "low",
+      priority: "normal",
       priorityReason: "",
       errors: [],
     });
-    expect(check({ priority: "Now!" }).errors).toEqual([
-      "Choose Urgent, Normal or Can wait under Priority.",
-    ]);
+    expect(check({ priority: "Now!" }).errors).toEqual(["Choose Urgent or Normal under Priority."]);
     // "Not urgent" must never be read as urgent.
     expect(readPriority("not urgent")).toBeNull();
   });
@@ -116,12 +115,12 @@ describe("the requests template", () => {
     expect(sheet.getRow(1).getCell(9).value).toBe("Priority (optional)");
     expect(sheet.getRow(1).getCell(10).value).toBe("Why it's urgent");
     sheet.getRow(2).values = ["Chairs", "Hall", "Field", "Give me the money", 10, 5000];
-    sheet.getRow(2).getCell(9).value = "Can wait";
+    sheet.getRow(2).getCell(9).value = "Normal";
     const filled = new Uint8Array(await book.xlsx.writeBuffer());
     const read = await readSheet(filled);
     expect(read).toMatchObject({
       ok: true,
-      rows: [{ row: 2, cells: { title: "Chairs", price: 5000, priority: "Can wait" } }],
+      rows: [{ row: 2, cells: { title: "Chairs", price: 5000, priority: "Normal" } }],
     });
   });
 
@@ -246,8 +245,8 @@ describe("refund and change notices", () => {
     expect(notificationMessage("approval_needed", { ...p, urgent: true })).toBe(
       "Urgent: Bola needs your approval: REQ-7 Venue",
     );
-    expect(notificationMessage("request_priority", { ...p, priority: "low" })).toBe(
-      "Ada changed the priority of REQ-7 Venue to Can wait",
+    expect(notificationMessage("request_priority", { ...p, priority: "normal" })).toBe(
+      "Ada changed the priority of REQ-7 Venue to Normal",
     );
   });
   it("send approvers of an upload to the waiting list", () => {

@@ -101,10 +101,7 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     ],
     [COLUMNS.neededBy, "The date you need it, like 31/12/2026. Leave it empty if there's no rush."],
     [COLUMNS.supplier, "Where to buy it, if you know."],
-    [
-      COLUMNS.priority,
-      "Urgent if something stops or someone is at risk, Can wait if it can move to another month. Empty means Normal.",
-    ],
+    [COLUMNS.priority, "Urgent if something stops or someone is at risk. Empty means Normal."],
     [COLUMNS.priorityReason, "Needed only when you choose Urgent."],
   ]);
 

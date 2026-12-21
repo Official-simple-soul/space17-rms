@@ -49,7 +49,6 @@ describe("request drafts", () => {
     expect(
       checkDraft({ ...valid, priority: "urgent", priorityReason: "Generator is down" }),
     ).toBeNull();
-    expect(checkDraft({ ...valid, priority: "low" })).toBeNull();
   });
   it("needs no amount for a provided item", () =>
     expect(checkDraft({ ...valid, provision: "provide", items: [] })).toBeNull());

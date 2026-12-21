@@ -96,7 +96,11 @@ export function SelectField({
   const id = useId();
   return (
     <Wrapper id={id} {...base}>
-      <select className={cn(control, "h-11", className)} {...controlProps(id, base)} {...props}>
+      <select
+        className={cn(control, "select-arrow h-11 truncate pr-9", className)}
+        {...controlProps(id, base)}
+        {...props}
+      >
         {children}
       </select>
     </Wrapper>

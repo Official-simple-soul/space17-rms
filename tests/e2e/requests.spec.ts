@@ -237,17 +237,16 @@ test("staff ask, the department approver returns, reduces and approves", async (
   // The approver can correct how urgent it is, and the requester sees why.
   await approver.goto(detail);
   await expect(approver.getByText("Exams start on Monday").first()).toBeVisible();
-  await approver.getByRole("button", { name: "Change priority" }).click();
+  await approver.getByRole("button", { name: "Not urgent" }).click();
   const change = approver.getByRole("dialog");
-  await change.getByLabel("How urgent is it?").selectOption("Can wait");
   await change.getByLabel("Why?").fill("Exams were moved to March");
-  await change.getByRole("button", { name: "Change priority" }).click();
+  await change.getByRole("button", { name: "Not urgent" }).click();
   await expect(change).toHaveCount(0);
   await expect(approver.getByText("Exams start on Monday")).toHaveCount(0);
-  await expect(approver.getByText("marked it as Can wait").first()).toBeVisible();
+  await expect(approver.getByText("changed the priority to Normal").first()).toBeVisible();
   await staff.reload();
   await expect(staff.getByText("Exams were moved to March").first()).toBeVisible();
-  await expect(staff.getByRole("button", { name: "Change priority" })).toHaveCount(0);
+  await expect(staff.getByRole("button", { name: "Mark as urgent" })).toHaveCount(0);
 
   // Approver reduces an amount. An outdated tab is told, not obeyed.
   await approver.goto(detail);
@@ -309,8 +308,8 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await expect(page.getByText("Spare chairs")).toHaveCount(0);
   await page.goto(`${base}/requests?tab=all&priority=urgent`);
   await expect(page.getByRole("row", { name: /Printer paper and ink/ })).toHaveCount(0);
-  await page.goto(`${base}/requests?tab=all&priority=low`);
-  await expect(page.getByRole("row", { name: /Printer paper and ink.*Can wait/ })).toBeVisible();
+  await page.goto(`${base}/requests?tab=all&priority=normal`);
+  await expect(page.getByRole("row", { name: /Printer paper and ink/ })).toBeVisible();
   await page.screenshot({ animations: "disabled", path: "test-results/requests-all.png" });
   await staff.getByRole("link", { name: "Spare chairs" }).click();
   await staff.getByRole("button", { name: "Delete draft" }).click();

@@ -428,7 +428,7 @@ const ICONS: Record<Provision, LucideIcon> = {
   money: Banknote,
 };
 
-/** How urgent it is, as three small choices. */
+/** How urgent it is, as two small choices. */
 function PriorityChoice({
   value,
   onChange,
@@ -439,7 +439,7 @@ function PriorityChoice({
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-medium">How urgent is it?</legend>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2">
         {(Object.keys(PRIORITIES) as Priority[]).map((key) => (
           <label
             key={key}

@@ -39,10 +39,9 @@ export const provision = z.enum(["money", "provide"]);
 export const PRIORITIES = {
   urgent: { label: "Urgent", hint: "Something stops, or someone is at risk, if this waits." },
   normal: { label: "Normal", hint: "Needed this month." },
-  low: { label: "Can wait", hint: "Can move to another month if money is short." },
 } as const;
 export type Priority = keyof typeof PRIORITIES;
-export const priority = z.enum(["urgent", "normal", "low"]);
+export const priority = z.enum(["urgent", "normal"]);
 export const PRIORITY_REASON_MAX = 300;
 
 /** Statuses in plain words for the way the request is met. */
@@ -129,7 +128,6 @@ export const requestDetail = z.object({
         "refund_confirmed",
         "priority_urgent",
         "priority_normal",
-        "priority_low",
       ]),
       actor: z.string(),
       step: z.string().nullable(),
