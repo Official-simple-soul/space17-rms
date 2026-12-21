@@ -18,9 +18,9 @@ export const COLUMNS = {
   reason: "Why no receipt",
 } as const;
 export type Column = keyof typeof COLUMNS;
-export const FUNDING_CHOICES = ["Department funds", "Personal money"] as const;
+export const FUNDING_CHOICES = ["Unit funds", "Staff's own money"] as const;
 export const RECEIPT_CHOICES = ["Yes", "No"] as const;
-export const KIND_CHOICES = ["Seller's receipt", "Our voucher"] as const;
+export const KIND_CHOICES = ["Receipt", "Voucher"] as const;
 
 /** A cell as read from the sheet. */
 export type Cell = string | number | boolean | Date | null;
@@ -126,12 +126,12 @@ export function checkRows(
         errors.push("Write the amount as a number, such as 1500.");
 
       const paid = text(cells.funding);
-      const funding = /^personal|^my own|^own/i.test(paid)
+      const funding = /^personal|^my own|^own|^staff/i.test(paid)
         ? "personal"
-        : /^department/i.test(paid)
+        : /^department|^unit/i.test(paid)
           ? "department"
           : null;
-      if (!funding) errors.push("Choose Department funds or Personal money under Paid with.");
+      if (!funding) errors.push("Choose Unit funds or Staff's own money under Paid with.");
 
       const answer = text(cells.receipt);
       const hasReceipt = /^(yes|y|true)$/i.test(answer)
@@ -143,7 +143,7 @@ export function checkRows(
       const kindText = text(cells.kind);
       const receiptKind = /voucher/i.test(kindText)
         ? "voucher"
-        : /seller|shop|vendor/i.test(kindText)
+        : /seller|shop|vendor|receipt/i.test(kindText)
           ? "seller"
           : null;
       const voucher = text(cells.voucher).replace(/^0+(?=\d)/, "");
@@ -154,8 +154,7 @@ export function checkRows(
             `A receipt is needed from ${formatMoney(receiptFrom)}. Answer Yes and add it after uploading.`,
           );
         if (reason.length < 5) errors.push("Say why there is no receipt.");
-      } else if (!receiptKind)
-        errors.push("Choose Seller's receipt or Our voucher under Receipt type.");
+      } else if (!receiptKind) errors.push("Choose Receipt or Voucher under Receipt type.");
       else if (receiptKind === "voucher" && !/^[0-9]{1,9}$/.test(voucher))
         errors.push("Add the voucher number.");
 

@@ -14,7 +14,7 @@ export const STATUSES = {
 export type ExpenseStatus = keyof typeof STATUSES;
 export const expenseStatus = z.enum(Object.keys(STATUSES) as [ExpenseStatus, ...ExpenseStatus[]]);
 
-export const FUNDING = { department: "Department funds", personal: "Personal money" } as const;
+export const FUNDING = { department: "Unit funds", personal: "Staff's own money" } as const;
 export const funding = z.enum(["department", "personal"]);
 
 export const EVIDENCE = {
@@ -23,7 +23,7 @@ export const EVIDENCE = {
 } as const;
 export const evidence = z.enum(["vendor_receipt", "missing"]);
 
-export const RECEIPT_KINDS = { seller: "Seller's receipt", voucher: "Our voucher" } as const;
+export const RECEIPT_KINDS = { seller: "Receipt", voucher: "Voucher" } as const;
 export type ReceiptKind = keyof typeof RECEIPT_KINDS;
 
 export const FLAGS = {

@@ -97,11 +97,11 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     [`${COLUMNS.amount} (${currency})`, "The total you paid, numbers only, like 1500."],
     [
       COLUMNS.funding,
-      "Department funds, or Personal money if you used your own and should be paid back.",
+      "Unit funds, or Staff's own money if you used your own and should be paid back.",
     ],
     [COLUMNS.receipt, "Yes if you have a receipt. You'll add a photo of it after uploading."],
-    [COLUMNS.kind, "Seller's receipt, or Our voucher if your head of department gave you one."],
-    [COLUMNS.voucher, "For Our voucher only: the number printed on it."],
+    [COLUMNS.kind, "Receipt from the seller, or Voucher if your head of unit gave you one."],
+    [COLUMNS.voucher, "For a Voucher only: the number printed on it."],
     [
       COLUMNS.reason,
       "Needed when you answer No, like The seller doesn't give receipts. From the set amount a receipt is always needed.",

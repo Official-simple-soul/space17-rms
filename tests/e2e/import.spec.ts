@@ -64,9 +64,9 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Mama Nkechi",
     null,
     15000,
-    "Department funds",
+    "Unit funds",
     "Yes",
-    "Our voucher",
+    "Voucher",
     "0207",
   ];
   sheet.getRow(3).values = [
@@ -75,7 +75,7 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Market stall",
     null,
     2500,
-    "Personal money",
+    "Staff's own money",
     "No",
     null,
     null,
@@ -87,9 +87,9 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Iya Basira",
     null,
     null,
-    "Department funds",
+    "Unit funds",
     "Yes",
-    "Seller's receipt",
+    "Receipt",
   ];
   sheet.getRow(5).values = [
     day,
@@ -97,9 +97,9 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Iya Basira",
     null,
     3000,
-    "Department funds",
+    "Unit funds",
     "Yes",
-    "Seller's receipt",
+    "Receipt",
   ];
   await page.locator("#import-file").setInputFiles({
     name: "kitchen.xlsx",

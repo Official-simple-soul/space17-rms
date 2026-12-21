@@ -13,9 +13,9 @@ const good = {
   description: "Rice for lunch",
   seller: "Mama Nkechi",
   amount: 1500,
-  funding: "Department funds",
+  funding: "Unit funds",
   receipt: "Yes",
-  kind: "Seller's receipt",
+  kind: "Receipt",
 };
 const check = (cells: Record<string, unknown>, c = choices) =>
   checkRows([{ row: 2, cells: { ...good, ...cells } as never }], c, "2026-11-25", 2_000_000)[0];
@@ -87,14 +87,22 @@ describe("checking rows", () => {
     expect(check({ amount: 20000, receipt: "No", reason: "Market stall" }).errors).toEqual([
       "A receipt is needed from ₦20,000.00. Answer Yes and add it after uploading.",
     ]);
-    expect(check({ kind: "" }).errors).toEqual([
-      "Choose Seller's receipt or Our voucher under Receipt type.",
-    ]);
-    expect(check({ kind: "Our voucher" }).errors).toEqual(["Add the voucher number."]);
-    expect(check({ kind: "Our voucher", voucher: "0123" })).toMatchObject({
+    expect(check({ kind: "" }).errors).toEqual(["Choose Receipt or Voucher under Receipt type."]);
+    expect(check({ kind: "Voucher" }).errors).toEqual(["Add the voucher number."]);
+    expect(check({ kind: "Voucher", voucher: "0123" })).toMatchObject({
       errors: [],
       receiptKind: "voucher",
       voucher: "123",
+    });
+  });
+  it("still reads sheets filled in with the old words", () => {
+    expect(check({ funding: "Department funds", kind: "Our voucher", voucher: "7" })).toMatchObject(
+      { errors: [], funding: "department", receiptKind: "voucher" },
+    );
+    expect(check({ funding: "Staff's own money", kind: "Seller's receipt" })).toMatchObject({
+      errors: [],
+      funding: "personal",
+      receiptKind: "seller",
     });
   });
   it("skips empty rows", () => {
@@ -123,7 +131,7 @@ describe("the template", () => {
       "Mama Nkechi",
       null,
       1500,
-      "Department funds",
+      "Unit funds",
       "Yes",
     ];
     sheet.getRow(4).values = [
@@ -132,7 +140,7 @@ describe("the template", () => {
       "Iya Basira",
       null,
       { formula: "1000+500", result: 1500 },
-      "Personal money",
+      "Staff's own money",
       "No",
       "Market",
     ];

@@ -57,7 +57,7 @@ export function ReportLines({ report: r, base }: { report: ReportDetail; base: s
                   {l.description}
                   <span className="text-muted block text-xs font-normal">
                     {l.seller} · {l.by}
-                    {l.funding === "personal" && " · Personal money"}
+                    {l.funding === "personal" && ` · ${FUNDING.personal}`}
                   </span>
                 </Link>
                 <ExpenseFlags flags={l.flags.filter((f) => f !== "missing_receipt")} />

@@ -303,7 +303,7 @@ export function RepayableView({
       empty={{
         icon: Banknote,
         title: "Nobody is waiting to be repaid",
-        description: "Accepted expenses paid with personal money appear here.",
+        description: "Accepted expenses paid with staff's own money appear here.",
       }}
     />
   );

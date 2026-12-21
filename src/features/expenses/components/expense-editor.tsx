@@ -202,13 +202,13 @@ export function ExpenseEditor({
             </div>
             <p className="text-muted mt-2 text-xs">
               A receipt is needed from {formatMoney(receiptFrom, currency)}. It can be the
-              seller&apos;s receipt or one of our vouchers from your head of department.
+              seller&apos;s receipt or a voucher from your head of unit.
             </p>
           </fieldset>
           {!noReceipt && (
             <div className="space-y-4">
               <fieldset>
-                <legend className="mb-2 text-sm font-medium">Which receipt is it?</legend>
+                <legend className="mb-2 text-sm font-medium">Is it a receipt or a voucher?</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {(Object.keys(RECEIPT_KINDS) as ReceiptKind[]).map((k) => (
                     <label

@@ -22,7 +22,7 @@ import {
 } from "../actions";
 import { IMPORT_LIMIT, type ImportRow } from "../import";
 import type { ImportedExpense } from "../repository";
-import { STATUSES } from "../schema";
+import { FUNDING, STATUSES } from "../schema";
 
 const STEPS = ["Download the template", "Upload it", "Add receipts and send"];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -209,7 +209,7 @@ function PreviewRow({ row: r, currency }: { row: ImportRow; currency: string }) 
             r.date && formatDate(r.date),
             r.seller,
             r.department?.name,
-            r.funding === "personal" ? "Personal money" : "Department funds",
+            FUNDING[r.funding],
             r.noReceipt ? "No receipt" : "Has a receipt",
           ]
             .filter(Boolean)

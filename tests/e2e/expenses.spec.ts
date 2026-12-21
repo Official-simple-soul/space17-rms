@@ -103,7 +103,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   });
   expect(await fits(page)).toBe(true);
   await fillExpense(page, "Printer paper", "Office Mart", "12,500");
-  await page.getByLabel("Our voucher").check();
+  await page.getByLabel("Voucher", { exact: true }).check();
   await page.getByLabel("Voucher number").fill("0101");
   await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
   await page.locator('input[type="file"]:not([capture])').setInputFiles(receipt);
@@ -289,7 +289,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
     .getByRole("link", { name: /Printer paper/ })
     .first()
     .click();
-  await expect(payer.getByText("Our voucher No. 101").first()).toBeVisible();
+  await expect(payer.getByText("Voucher No. 101").first()).toBeVisible();
 
   await page.goto(report);
   await expect(page.getByText("We couldn't find that page").first()).toBeVisible();
