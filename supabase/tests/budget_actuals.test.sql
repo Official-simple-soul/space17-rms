@@ -166,6 +166,8 @@ select is((get_month_report(pg_temp.v('org'), pg_temp.month(-1)) -> 'changes' ->
 select is(jsonb_array_length(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) -> 'expenses'), 2, 'every expense is listed');
 select is(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) #>> '{expenses,0,no_receipt_reason}', 'Lost it',
   'with why a receipt is missing');
+select is(get_month_report(pg_temp.v('org'), pg_temp.month(-1)) #>> '{expenses,0,quantity}', '1.000',
+  'and the quantity of its one item');
 
 -- Every active unit is in the report, even one with nothing that month; an archived one is not.
 reset role;

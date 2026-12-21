@@ -68,6 +68,7 @@ export const monthReport = z.object({
       voucher_number: z.number().nullable(),
       evidence: z.enum(["vendor_receipt", "missing"]),
       no_receipt_reason: z.string().nullable(),
+      quantity: z.number().nullable().default(null),
       by: z.string(),
       request: z.string().nullable(),
       files: z.array(
@@ -96,17 +97,6 @@ export const reportStatusOf = (u: Unit) =>
 export const settled = (u: Unit) =>
   u.report?.status === "approved" || u.report?.status === "waived";
 
-/** In words, what happened to a budget item. */
-export function changeOf(c: MonthReport["changes"][number]) {
-  if (c.status === "rejected") return "Not approved";
-  if (c.status === "cancelled") return "Withdrawn";
-  if (c.refund_minor !== null) return "Money given back";
-  if (c.added_after_budget) return "Added after the budget was sent";
-  if (c.approved_minor !== null && c.approved_minor < c.asked_minor) return "Approved for less";
-  if (c.approved_minor !== null && c.approved_minor > c.asked_minor) return "Approved for more";
-  return "Changed after it was sent";
-}
-
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -124,17 +114,22 @@ const clean = (value: string, max: number) =>
     .slice(0, max) || "file";
 
 /**
- * Where each expense's files go in the zip, by unit and date, named after the seller.
- * Every path is unique; the first file of each expense is the one the sheet links to.
+ * Where each expense's files go in the zip: a folder per unit, each file named with the S/N of the
+ * expense's row on the unit's tab, its date and the seller. The S/N follows the order of
+ * `expenses`, which is the order of the rows. Every path is unique; the first file of each expense
+ * is the one the sheet links to.
  */
 export function receiptPaths(expenses: MonthReport["expenses"]) {
   const used = new Set<string>();
+  const rows = new Map<string, number>();
   const paths = new Map<string, { path: string; source: string }[]>();
   for (const e of expenses) {
+    const sn = (rows.get(e.department) ?? 0) + 1;
+    rows.set(e.department, sn);
     const list = e.files.map((f) => {
       const ext =
         EXTENSIONS[f.mime] ?? f.name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1]?.toLowerCase() ?? "bin";
-      const stem = `Receipts/${clean(e.department, 40)}/${e.date}_${clean(e.seller || e.description, 40)}`;
+      const stem = `Receipts/${clean(e.department, 40)}/${sn}_${e.date}_${clean(e.seller || e.description, 40)}`;
       let path = `${stem}.${ext}`;
       for (let n = 2; used.has(path.toLowerCase()); n++) path = `${stem}_${n}.${ext}`;
       used.add(path.toLowerCase());
@@ -143,30 +138,4 @@ export function receiptPaths(expenses: MonthReport["expenses"]) {
     paths.set(e.id, list);
   }
   return paths;
-}
-
-/** Points worth the funder's attention, in plain sentences. */
-export function notesOf(report: MonthReport) {
-  const notes: string[] = [];
-  if (!report.budget_sent) notes.push("The budget for this month was not marked as sent.");
-  for (const u of report.units) {
-    if (!settled(u))
-      notes.push(`${u.department}: monthly report is ${reportStatusOf(u).toLowerCase()}.`);
-    if (u.missing_receipts)
-      notes.push(
-        `${u.department}: ${u.missing_receipts} ${u.missing_receipts === 1 ? "expense has" : "expenses have"} no receipt; the reason is on the unit's tab.`,
-      );
-    if (u.personal_minor)
-      notes.push(
-        `${u.department}: staff paid ${(u.personal_minor / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })} ${report.currency} from their own money, repaid separately; it is not in Spent.`,
-      );
-    if (u.corrections_minor)
-      notes.push(`${u.department}: Spent includes approved corrections to the report.`);
-    if (u.released_minor > u.confirmed_minor)
-      notes.push(`${u.department}: some money given is not yet confirmed as received by staff.`);
-    for (const v of u.variances)
-      if (v.flagged && !v.note)
-        notes.push(`${u.department}: spending differs from the budget and has no reason yet.`);
-  }
-  return notes;
 }

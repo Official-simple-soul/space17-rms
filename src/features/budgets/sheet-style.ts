@@ -62,7 +62,8 @@ export function letterhead(
 export function heading(sheet: ExcelJS.Worksheet, labels: string[]) {
   const row = sheet.addRow(labels);
   row.height = 32;
-  row.eachCell((c) => (c.style = HEAD));
+  // Each cell gets its own copy: exceljs changes a style in place, and HEAD is shared.
+  row.eachCell((c) => (c.style = structuredClone(HEAD)));
   return row;
 }
 
@@ -121,20 +122,21 @@ export function notes(sheet: ExcelJS.Worksheet, width: number, lines: string[]) 
 }
 
 /**
- * Lines for HR to sign as preparer and the Executive Director as approver. The left block uses
- * column B, the right one columns `right` to `width`.
+ * Lines for HR to sign as preparer and `approver` as approver. The left block uses column B, the
+ * right one columns `right` to `width`.
  */
 export function signOff(
   sheet: ExcelJS.Worksheet,
   width: number,
   right: number,
   preparedBy: string,
+  approver: string,
 ) {
   sheet.addRow([]);
   sheet.addRow([]);
   const title = sheet.addRow([]);
   title.getCell(2).value = "Prepared by (HR)";
-  title.getCell(right).value = "Approved by (Executive Director)";
+  title.getCell(right).value = `Approved by (${approver})`;
   title.font = { bold: true, size: 10 };
   sheet.mergeCells(title.number, right, title.number, width);
   for (const label of ["Name", "Signature", "Date"]) {

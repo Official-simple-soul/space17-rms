@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it, vi } from "vitest";
-import { changeOf, notesOf, receiptPaths, type MonthReport } from "@/features/budgets/month-report";
+import { receiptPaths, type MonthReport } from "@/features/budgets/month-report";
 
 vi.mock("server-only", () => ({}));
 const { monthWorkbook, monthZip } = await import("@/features/budgets/report-export");
@@ -19,6 +19,7 @@ const expense = (over: Partial<MonthReport["expenses"][number]>) => ({
   voucher_number: null,
   evidence: "vendor_receipt" as const,
   no_receipt_reason: null,
+  quantity: 20,
   by: "Tunde",
   request: "REQ-1",
   files: [{ path: "org/a.jpg", name: "IMG_1.JPG", mime: "image/jpeg", size: 10 }],
@@ -88,32 +89,18 @@ const report: MonthReport = {
 };
 
 describe("the monthly report", () => {
-  it("names receipts by unit, date and seller, safely and without clashes", () => {
+  it("names receipts by unit, row, date and seller, safely and without clashes", () => {
     const paths = receiptPaths(report.expenses);
     expect([...paths.values()].flat().map((p) => p.path)).toEqual([
-      "Receipts/Field/2027-01-05_Total-Ikeja.jpg",
-      "Receipts/Field/2027-01-05_Total-Ikeja.pdf",
-      "Receipts/Field/2027-01-05_Total-Ikeja.heic",
+      "Receipts/Field/1_2027-01-05_Total-Ikeja.jpg",
+      "Receipts/Field/2_2027-01-05_Total-Ikeja.pdf",
+      "Receipts/Field/2_2027-01-05_Total-Ikeja.heic",
     ]);
     expect(
       receiptPaths([expense({}), expense({})])
         .values()
         .toArray()[1][0].path,
-    ).toBe("Receipts/Field/2027-01-05_Total-Ikeja_2.jpg");
-  });
-
-  it("says what changed and what to note", () => {
-    expect(changeOf(report.changes[0])).toBe("Not approved");
-    expect(changeOf({ ...report.changes[0], status: "paid", approved_minor: 500_000 })).toBe(
-      "Approved for less",
-    );
-    expect(notesOf(report)).toEqual([
-      "Field: monthly report is under review.",
-      "Field: 1 expense has no receipt; the reason is on the unit's tab.",
-      "Field: staff paid 200.00 NGN from their own money, repaid separately; it is not in Spent.",
-      "Field: some money given is not yet confirmed as received by staff.",
-      "Field: spending differs from the budget and has no reason yet.",
-    ]);
+    ).toBe("Receipts/Field/2_2027-01-05_Total-Ikeja.jpg");
   });
 
   it("holds every unit's money, then each unit's expenses on its own tab", async () => {
@@ -141,58 +128,70 @@ describe("the monthly report", () => {
     });
     const book = new ExcelJS.Workbook();
     await book.xlsx.load(file as unknown as ArrayBuffer);
-    expect(book.worksheets.map((w) => w.name)).toEqual([
-      "Summary",
-      "Field",
-      "Security",
-      "Changes to budget",
-      "Notes",
-    ]);
+    expect(book.worksheets.map((w) => w.name)).toEqual(["Summary", "Field", "Security"]);
     const summary = book.getWorksheet("Summary")!;
-    expect(summary.getCell("A2").value).toBe("Monthly expense report · January 2027");
+    expect(summary.getCell("A2").value).toBe("Monthly financial report · January 2027");
+    expect(summary.getRow(5).values).toEqual([
+      ,
+      "S/N",
+      "Unit",
+      "Funds received (NGN)",
+      "Paid from unit funds (NGN)",
+      "Paid with staff's own money (NGN)",
+      "Total spent (NGN)",
+      "Number of payments",
+      "Without a receipt",
+      "Remarks",
+    ]);
     expect(summary.getRow(6).values).toEqual([
       ,
       1,
       { text: "Field", hyperlink: "#'Field'!A1" },
-      "Under review",
-      3000,
-      4000,
       4000,
       5000,
-      0,
-      2000,
-      0.25,
-      "No reason given yet",
+      200,
+      { formula: "D6+E6", result: 5200 },
+      2,
+      1,
+      "Unit report under review; Some funds not yet confirmed as received",
     ]);
     expect(summary.getRow(7).getCell(2).value).toMatchObject({ text: "Security" });
-    expect(summary.getRow(7).getCell(9).value).toBe(0);
-    expect(summary.getRow(7).getCell(10).value).toBe("Not in budget");
-    expect(summary.getRow(8).getCell(9).value).toMatchObject({
-      formula: "SUM(I6:I7)",
-      result: 2000,
+    expect(summary.getRow(7).getCell(9).value).toBe("Unit report not started");
+    expect(summary.getRow(8).getCell(6).value).toMatchObject({
+      formula: "SUM(F6:F7)",
+      result: 5200,
     });
     const sheetText = summary.getSheetValues().flat().join(" ");
     expect(sheetText).toContain("Prepared by (HR)");
-    expect(sheetText).toContain("Approved by (Executive Director)");
-    expect(sheetText).not.toContain("Finance");
+    expect(sheetText).toContain("Approved by (Director of Child Development)");
+    for (const word of ["budget", "Budget", "carried", "forward", "Executive", "Finance"])
+      expect(sheetText).not.toContain(word);
 
     const field = book.getWorksheet("Field")!;
-    expect(field.getCell("A2").value).toBe("Field · Expenses for January 2027");
-    expect(field.getRow(6).getCell(7).value).toEqual({
-      text: "Receipt (open)",
-      hyperlink: "Receipts/Field/2027-01-05_Total-Ikeja.jpg",
-    });
-    expect(field.getRow(7).getCell(8).value).toBe(2);
-    expect(field.getRow(8).getCell(7).value).toBe("No receipt");
-    expect(field.getRow(8).getCell(9).value).toBe("Lost it");
-    expect(field.getRow(9).getCell(5).value).toMatchObject({
-      formula: "SUM(E6:E8)",
+    expect(field.getCell("A2").value).toBe("Field · Monthly financial report · January 2027");
+    expect(field.getRow(5).getCell(8).value).toBe("Evidence");
+    expect(field.getRow(6).getCell(8).value).toBe("Voucher / Receipt");
+    expect(field.getRow(7).values).toEqual([
+      ,
+      1,
+      new Date("2027-01-05T00:00:00Z"),
+      "Diesel",
+      "Total / Ikeja",
+      20,
+      5000,
+      "Unit funds",
+      { text: "Receipt", hyperlink: "Receipts/Field/1_2027-01-05_Total-Ikeja.jpg" },
+    ]);
+    expect(field.getRow(9).getCell(8).value).toBe("No receipt");
+    expect(field.getRow(9).getCell(9).value).toBe("Lost it");
+    expect(field.getRow(10).getCell(6).value).toMatchObject({
+      formula: "SUM(F7:F9)",
       result: 15000,
     });
 
     const security = book.getWorksheet("Security")!;
-    expect(security.getRow(6).getCell(2).value).toBe("No expenses this month.");
-    expect(security.getRow(7).getCell(5).value).toBe(0);
+    expect(security.getRow(7).getCell(2).value).toBe("No payments this month.");
+    expect(security.getRow(8).getCell(6).value).toBe(0);
   });
 
   it("zips the workbook with every receipt, and notes one that can't be read", async () => {
@@ -204,11 +203,11 @@ describe("the monthly report", () => {
     const entries = unzipSync(zipped);
     expect(Object.keys(entries)).toEqual([
       "Report.xlsx",
-      "Receipts/Field/2027-01-05_Total-Ikeja.jpg",
-      "Receipts/Field/2027-01-05_Total-Ikeja.pdf",
-      "Receipts/Field/2027-01-05_Total-Ikeja.heic.missing.txt",
+      "Receipts/Field/1_2027-01-05_Total-Ikeja.jpg",
+      "Receipts/Field/2_2027-01-05_Total-Ikeja.pdf",
+      "Receipts/Field/2_2027-01-05_Total-Ikeja.heic.missing.txt",
     ]);
-    expect(strFromU8(entries["Receipts/Field/2027-01-05_Total-Ikeja.pdf"])).toBe("org/b.pdf");
+    expect(strFromU8(entries["Receipts/Field/2_2027-01-05_Total-Ikeja.pdf"])).toBe("org/b.pdf");
     expect([...entries["Report.xlsx"]]).toEqual([1, 2, 3]);
   });
 });

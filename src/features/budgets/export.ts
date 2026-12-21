@@ -114,7 +114,7 @@ export async function budgetWorkbook(
       "Each unit's items are listed on its own tab. Click a unit's name to open it.",
     ].filter((n): n is string => Boolean(n)),
   );
-  signOff(summary, 6, 4, info.preparedBy);
+  signOff(summary, 6, 4, info.preparedBy, "Executive Director");
   printSetup(summary, "portrait", head.number);
 
   // One tab per unit -------------------------------------------------------------------------

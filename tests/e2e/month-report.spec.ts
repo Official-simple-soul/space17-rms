@@ -188,11 +188,11 @@ test("a unit explains spending against its budget and finance downloads the mont
   const name = Object.keys(entries).find((n) => n.endsWith(".xlsx"))!;
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(entries[name].buffer as ArrayBuffer);
+  expect(book.worksheets.map((w) => w.name)).not.toContain("Changes to budget");
   expect(book.getWorksheet("Summary")!.getCell("A2").value).toBe(
-    `Monthly expense report · ${month.label}`,
+    `Monthly financial report · ${month.label}`,
   );
   const field = book.getWorksheet("Summary")!.getRow(6);
   expect(field.getCell(2).value).toMatchObject({ text: "Field" });
-  expect(field.getCell(11).value).toBe("Diesel price rose in the second week");
-  expect(book.getWorksheet("Field")!.getRow(6).getCell(9).value).toBe("Pump printer was broken");
+  expect(book.getWorksheet("Field")!.getRow(7).getCell(9).value).toBe("Pump printer was broken");
 });
