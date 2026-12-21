@@ -5,6 +5,8 @@ import Link from "next/link";
 import { DataView, type ServerPaging } from "@/components/ui/data-view";
 import { Badge } from "@/components/ui/surface";
 import type { ListView } from "@/config/constants";
+import { PriorityBadge } from "@/features/requests/components/priority-badge";
+import type { Priority } from "@/features/requests/schema";
 import { formatDate, formatMoney } from "@/lib/format";
 import { METHODS, type PaymentMethod } from "../schema";
 
@@ -22,6 +24,7 @@ export type PayableRow = {
   approved: number;
   balance: number;
   neededBy: string;
+  priority: Priority;
   approvedAt: string;
   isOwn: boolean;
 };
@@ -35,14 +38,17 @@ export function PayableView({
   currency,
 }: Shared & { rows: PayableRow[]; departments: { id: string; name: string }[] }) {
   const link = (r: PayableRow) => (
-    <Link href={`${base}/requests/${r.id}`} className="font-medium hover:underline">
-      {r.title}
-      <span className="text-muted block text-xs font-normal">
-        {r.number}
-        {r.isOwn && " · Your own, someone else must pay it"}
-      </span>
-      <span className="text-muted block text-xs font-normal md:hidden">{r.requester}</span>
-    </Link>
+    <div className="space-y-1">
+      <Link href={`${base}/requests/${r.id}`} className="block font-medium hover:underline">
+        {r.title}
+        <span className="text-muted block text-xs font-normal">
+          {r.number}
+          {r.isOwn && " · Your own, someone else must pay it"}
+        </span>
+        <span className="text-muted block text-xs font-normal md:hidden">{r.requester}</span>
+      </Link>
+      <PriorityBadge priority={r.priority} />
+    </div>
   );
   return (
     <DataView

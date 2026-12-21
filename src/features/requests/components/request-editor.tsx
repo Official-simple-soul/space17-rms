@@ -31,8 +31,11 @@ import { useAutosave } from "@/lib/use-autosave";
 import { saveDraft, startUpload, submitRequest } from "../actions";
 import { checkDraft, type DraftErrors } from "../form";
 import {
+  PRIORITIES,
+  PRIORITY_REASON_MAX,
   PROVISIONS,
   type Draft,
+  type Priority,
   type Provision,
   type RequestDetail,
   type RequestOptions,
@@ -78,6 +81,8 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
   const [neededBy, setNeededBy] = useState(request?.needed_by ?? "");
   const [supplier, setSupplier] = useState(request?.supplier ?? "");
   const [provision, setProvision] = useState<Provision | "">(request?.provision ?? "");
+  const [priority, setPriority] = useState<Priority>(request?.priority ?? "normal");
+  const [priorityReason, setPriorityReason] = useState(request?.priority_reason ?? "");
   const [budgetMonth, setBudgetMonth] = useState(
     request?.budget_month ?? options.budget.default_month,
   );
@@ -104,6 +109,8 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
     supplier,
     provision: provision || null,
     budgetMonth,
+    priority,
+    priorityReason: priority === "urgent" ? priorityReason : "",
     items: fromItemDrafts(items),
   };
   const id = useRef(request?.id ?? null);
@@ -122,7 +129,16 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
     },
   });
 
-  const found = checkDraft({ title, purpose, provision, departmentId, items, itemised });
+  const found = checkDraft({
+    title,
+    purpose,
+    provision,
+    priority,
+    priorityReason,
+    departmentId,
+    items,
+    itemised,
+  });
   // After the first attempt, each error clears as soon as it is corrected.
   const errors: DraftErrors | null = checked ? found : null;
   const department = departments.find((d) => d.id === departmentId);
@@ -252,6 +268,18 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
                 List items separately
               </button>
             </div>
+          )}
+          <PriorityChoice value={priority} onChange={setPriority} />
+          {priority === "urgent" && (
+            <TextField
+              label="Why is it urgent?"
+              name="priorityReason"
+              maxLength={PRIORITY_REASON_MAX}
+              placeholder="For example, the generator is down"
+              value={priorityReason}
+              onChange={(e) => setPriorityReason(e.target.value)}
+              errors={one(errors?.priorityReason)}
+            />
           )}
           {departments.length > 1 && (
             <SelectField
@@ -399,6 +427,45 @@ const ICONS: Record<Provision, LucideIcon> = {
   provide: Package,
   money: Banknote,
 };
+
+/** How urgent it is, as three small choices. */
+function PriorityChoice({
+  value,
+  onChange,
+}: {
+  value: Priority;
+  onChange: (value: Priority) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium">How urgent is it?</legend>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {(Object.keys(PRIORITIES) as Priority[]).map((key) => (
+          <label
+            key={key}
+            className={cn(
+              "rounded-control has-focus-visible:ring-brand/30 cursor-pointer border p-3 transition-all duration-200 has-focus-visible:ring-4",
+              value === key
+                ? "border-brand/50 ring-brand/10 bg-paper ring-4"
+                : "border-ink/10 hover:border-ink/20 bg-paper/60 hover:bg-paper/80",
+            )}
+          >
+            <input
+              type="radio"
+              name="priority"
+              value={key}
+              checked={value === key}
+              onChange={() => onChange(key)}
+              className="sr-only"
+            />
+            <span className="block text-sm font-medium">{PRIORITIES[key].label}</span>
+            <span className="text-muted block text-xs">{PRIORITIES[key].hint}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 /** How the request should be met, as three large choices. */
 function ProvisionChoice({

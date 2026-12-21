@@ -2,6 +2,7 @@ import "server-only";
 import { isDate, parseSort } from "@/lib/data-view";
 import { isId, loadAll, loadPage, text, type Query } from "@/lib/server-page";
 import { createClient } from "@/lib/supabase/server";
+import { priority } from "@/features/requests/schema";
 import { paymentMethod } from "./schema";
 
 export async function listPayable(orgId: string, query: Query) {
@@ -31,6 +32,7 @@ export async function listPayable(orgId: string, query: Query) {
       approved: r.approved_minor,
       balance: r.approved_minor - r.paid_minor,
       neededBy: r.needed_by ?? "",
+      priority: priority.parse(r.priority),
       approvedAt: r.decided_at,
       isOwn: r.is_own,
     })),

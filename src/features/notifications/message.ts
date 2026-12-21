@@ -1,13 +1,15 @@
+import { PRIORITIES, type Priority } from "@/features/requests/schema";
 import type { NotificationPayload } from "./schema";
 
 export function notificationMessage(type: string, p: NotificationPayload): string {
   const item = [p.number, p.title].filter(Boolean).join(" ");
   const actor = p.actor ?? "Someone";
+  const urgent = p.urgent ? "Urgent: " : "";
   switch (type) {
     case "approval_needed":
-      return `${p.requester ?? "Someone"} needs your approval: ${item}`;
+      return `${urgent}${p.requester ?? "Someone"} needs your approval: ${item}`;
     case "request_reminder":
-      return `Reminder from ${p.requester ?? "Someone"}: ${item} is waiting for your ${
+      return `${urgent}Reminder from ${p.requester ?? "Someone"}: ${item} is waiting for your ${
         p.waiting_for === "payment"
           ? "payment"
           : p.waiting_for === "items"
@@ -29,7 +31,13 @@ export function notificationMessage(type: string, p: NotificationPayload): strin
     case "refund_confirmed":
       return `${actor} confirmed the refund for ${item} arrived`;
     case "requests_imported":
-      return `${p.requester ?? "Someone"} sent ${p.title ?? "several requests"} for your approval`;
+      return `${p.requester ?? "Someone"} sent ${p.title ?? "several requests"} for your approval${
+        p.urgent_count ? `, ${p.urgent_count} urgent` : ""
+      }`;
+    case "request_priority":
+      return `${actor} changed the priority of ${item} to ${
+        PRIORITIES[p.priority as Priority]?.label ?? "another level"
+      }`;
     case "request_approved":
       return `Your request was approved: ${item}`;
     case "request_returned":

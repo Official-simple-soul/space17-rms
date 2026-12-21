@@ -4,7 +4,7 @@ import { Term } from "@/components/ui/term";
 import { Files } from "@/features/files/components/files";
 import { formatDate, formatDateTime, formatMoney, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { RequestDetail } from "../schema";
+import { PRIORITIES, type RequestDetail } from "../schema";
 
 export function RequestDetails({
   request: r,
@@ -27,6 +27,12 @@ export function RequestDetails({
           <Term label="Requested by">{r.requester}</Term>
           <Term label="Department">{r.department?.name ?? "—"}</Term>
           <Term label="Needed by">{r.needed_by ? formatDate(r.needed_by) : "—"}</Term>
+          <Term label="Priority">
+            {PRIORITIES[r.priority].label}
+            {r.priority_reason && (
+              <span className="text-muted block text-xs break-words">{r.priority_reason}</span>
+            )}
+          </Term>
           {r.supplier && <Term label="Where to buy it">{r.supplier}</Term>}
           <Term label="Budget month">
             {formatMonth(r.budget_month)}
@@ -176,6 +182,9 @@ const EVENT = {
   refund_declined: "declined the refund",
   refund_made: "sent the money back",
   refund_confirmed: "confirmed the refund arrived",
+  priority_urgent: "marked it urgent",
+  priority_normal: "changed the priority to Normal",
+  priority_low: "marked it as Can wait",
 } as const;
 
 export function Timeline({

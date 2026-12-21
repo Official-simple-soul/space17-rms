@@ -5,7 +5,8 @@ import Link from "next/link";
 import { DataView, type Column, type ServerPaging } from "@/components/ui/data-view";
 import type { ListView } from "@/config/constants";
 import { formatDate, formatMoney } from "@/lib/format";
-import { STATUSES, type RequestStatus, type Provision } from "../schema";
+import { PRIORITIES, STATUSES, type Priority, type Provision, type RequestStatus } from "../schema";
+import { PriorityBadge } from "./priority-badge";
 import { StatusBadge } from "./status-badge";
 
 export type RequestRow = {
@@ -16,6 +17,7 @@ export type RequestRow = {
   department: string;
   status: RequestStatus;
   provision: Provision;
+  priority: Priority;
   amount: number;
   waitingSince: string;
   date: string;
@@ -48,13 +50,16 @@ export function RequestsView({
   departments,
 }: Props) {
   const link = (r: RequestRow) => (
-    <Link href={`${base}/${r.id}`} className="font-medium hover:underline">
-      {r.title}
-      {r.number && <span className="text-muted block text-xs font-normal">{r.number}</span>}
-      {mode !== "mine" && (
-        <span className="text-muted block text-xs font-normal md:hidden">{r.requester}</span>
-      )}
-    </Link>
+    <div className="space-y-1">
+      <Link href={`${base}/${r.id}`} className="block font-medium hover:underline">
+        {r.title}
+        {r.number && <span className="text-muted block text-xs font-normal">{r.number}</span>}
+        {mode !== "mine" && (
+          <span className="text-muted block text-xs font-normal md:hidden">{r.requester}</span>
+        )}
+      </Link>
+      <PriorityBadge priority={r.priority} />
+    </div>
   );
   const amount = (r: RequestRow) => (
     <span className="whitespace-nowrap tabular-nums">
@@ -126,6 +131,11 @@ export function RequestsView({
                 ],
               },
             ]),
+        {
+          key: "priority",
+          label: "Priority",
+          options: Object.entries(PRIORITIES).map(([value, p]) => ({ value, label: p.label })),
+        },
         ...(mode === "mine"
           ? []
           : [{ key: "department", label: "Department", options: options(departments) }]),

@@ -23,7 +23,10 @@ export default async function ApprovalsPage({
   ]);
   return (
     <>
-      <PageHeader title="Approvals" description="Requests waiting for you, oldest first." />
+      <PageHeader
+        title="Approvals"
+        description="Requests waiting for you: urgent first, then oldest."
+      />
       <RequestsView
         mode="inbox"
         {...requests}

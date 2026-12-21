@@ -14,7 +14,7 @@ import { formatDate, formatMoney, formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { previewImport, sendImport } from "../actions";
 import { IMPORT_LIMIT, type ImportRow } from "../import";
-import { PROVISIONS, type RequestOptions } from "../schema";
+import { PRIORITIES, PROVISIONS, type RequestOptions } from "../schema";
 
 const STEPS = ["Download the template", "Upload it", "Check and send"];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -278,6 +278,7 @@ function PreviewRow({
                 ? `${r.quantity} needed`
                 : null,
             !budget && PROVISIONS[r.provision].label,
+            r.priority !== "normal" && PRIORITIES[r.priority].label,
             !budget && r.department?.name,
             budget && r.purpose !== "Budget item" && r.purpose,
             r.neededBy && `Needed by ${formatDate(r.neededBy)}`,

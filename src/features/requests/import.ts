@@ -1,6 +1,6 @@
 import { readAmount, readDate, type Cell } from "@/features/expenses/import";
 import { parseQuantity } from "@/lib/line-items";
-import type { Provision, RequestOptions } from "./schema";
+import { PRIORITY_REASON_MAX, type Priority, type Provision, type RequestOptions } from "./schema";
 
 /** The most requests one upload may send. */
 export const IMPORT_LIMIT = 200;
@@ -14,9 +14,13 @@ export const COLUMNS = {
   price: "Unit cost",
   neededBy: "Needed by (optional)",
   supplier: "Preferred supplier (optional)",
+  priority: "Priority (optional)",
+  priorityReason: "Why it's urgent",
 } as const;
 export type Column = keyof typeof COLUMNS;
 export const PROVISION_CHOICES = ["Give me the money", "Provide it for me"] as const;
+
+export const PRIORITY_CHOICES = ["Urgent", "Normal", "Can wait"] as const;
 
 export type SheetRow = { row: number; cells: Partial<Record<Column, Cell>> };
 
@@ -32,6 +36,8 @@ export type ImportRow = {
   totalMinor: number;
   neededBy: string;
   supplier: string;
+  priority: Priority;
+  priorityReason: string;
   errors: string[];
 };
 
@@ -45,6 +51,15 @@ export function readProvision(cell: Cell | undefined): Provision | null {
   const value = text(cell);
   if (!value || /money|cash|give me/i.test(value)) return "money";
   if (/provide|buy it|item/i.test(value)) return "provide";
+  return null;
+}
+
+/** Reads "Priority" generously; empty means normal. */
+export function readPriority(cell: Cell | undefined): Priority | null {
+  const value = text(cell).toLowerCase();
+  if (!value || value === "normal") return "normal";
+  if (value === "urgent") return "urgent";
+  if (value === "can wait" || value === "low") return "low";
   return null;
 }
 
@@ -93,6 +108,11 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
       else if (neededBy && neededBy < today) errors.push("The needed-by date has passed.");
 
       const supplier = text(cells.supplier).slice(0, 120);
+      const priority = readPriority(cells.priority);
+      if (!priority) errors.push("Choose Urgent, Normal or Can wait under Priority.");
+      const priorityReason =
+        priority === "urgent" ? text(cells.priorityReason).slice(0, PRIORITY_REASON_MAX) : "";
+      if (priority === "urgent" && priorityReason.length < 5) errors.push("Say why it's urgent.");
       const unitPriceMinor = price ?? 0;
       return {
         row,
@@ -106,6 +126,8 @@ export function checkRows(rows: SheetRow[], options: RequestOptions, today: stri
         totalMinor: Math.round((quantity ?? 0) * unitPriceMinor),
         neededBy: neededBy ?? "",
         supplier,
+        priority: priority ?? "normal",
+        priorityReason,
         errors,
       };
     });
@@ -160,6 +182,9 @@ export function checkBudgetRows(
         totalMinor: Math.round((quantity ?? 0) * unitPriceMinor),
         neededBy: "",
         supplier: "",
+        // Kept off the budget sheet; an approver can still change it.
+        priority: "normal" as const,
+        priorityReason: "",
         errors,
       };
     });

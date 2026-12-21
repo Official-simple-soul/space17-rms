@@ -1143,14 +1143,14 @@ isOneToOne: false
                   ]
                 },"requests": {
                   Row: {
-                    "approved_minor": number | null,"budget_month": string,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"import_batch": string | null,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"provision": string | null,"purpose": string,"refund_from": string | null,"refund_minor": number | null,"refund_paid_on": string | null,"refund_reference": string | null,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
+                    "approved_minor": number | null,"budget_month": string,"category_id": string | null,"closed_at": string | null,"created_at": string,"decided_at": string | null,"department_id": string | null,"handed_over_at": string | null,"handed_over_by": string | null,"handover_note": string | null,"id": string,"import_batch": string | null,"item_received_at": string | null,"lock_version": number,"needed_by": string | null,"number": string | null,"org_id": string,"preferred_supplier": string,"priority": string,"priority_reason": string,"provision": string | null,"purpose": string,"refund_from": string | null,"refund_minor": number | null,"refund_paid_on": string | null,"refund_reference": string | null,"requester_id": string,"status": string,"submitted_at": string | null,"title": string,"total_minor": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id": string,"preferred_supplier"?: string,"priority"?: string,"priority_reason"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id": string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
+                    "approved_minor"?: number | null,"budget_month"?: string,"category_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"decided_at"?: string | null,"department_id"?: string | null,"handed_over_at"?: string | null,"handed_over_by"?: string | null,"handover_note"?: string | null,"id"?: string,"import_batch"?: string | null,"item_received_at"?: string | null,"lock_version"?: number,"needed_by"?: string | null,"number"?: string | null,"org_id"?: string,"preferred_supplier"?: string,"priority"?: string,"priority_reason"?: string,"provision"?: string | null,"purpose"?: string,"refund_from"?: string | null,"refund_minor"?: number | null,"refund_paid_on"?: string | null,"refund_reference"?: string | null,"requester_id"?: string,"status"?: string,"submitted_at"?: string | null,"title"?: string,"total_minor"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1533,7 +1533,7 @@ isOneToOne: false
                            },
 "list_payable":
 { Args: { "p_department"?: string,"p_desc"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_sort"?: string }; Returns: {
-              "approved_minor": number,"decided_at": string,"department": string,"id": string,"is_own": boolean,"needed_by": string,"number": string,"paid_minor": number,"requester": string,"title": string,"total": number
+              "approved_minor": number,"decided_at": string,"department": string,"id": string,"is_own": boolean,"needed_by": string,"number": string,"paid_minor": number,"priority": string,"requester": string,"title": string,"total": number
             }[]
                            },
 "list_payments":
@@ -1557,8 +1557,8 @@ isOneToOne: false
             }[]
                            },
 "list_requests":
-{ Args: { "p_category"?: string,"p_department"?: string,"p_desc"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_sort"?: string,"p_status"?: string,"p_view"?: string }; Returns: {
-              "approved_minor": number,"category": string,"department": string,"id": string,"number": string,"provision": string,"requester": string,"status": string,"submitted_at": string,"title": string,"total": number,"total_minor": number,"updated_at": string,"waiting_since": string
+{ Args: { "p_category"?: string,"p_department"?: string,"p_desc"?: boolean,"p_limit"?: number,"p_offset"?: number,"p_org": string,"p_priority"?: string,"p_search"?: string,"p_sort"?: string,"p_status"?: string,"p_view"?: string }; Returns: {
+              "approved_minor": number,"category": string,"department": string,"id": string,"number": string,"priority": string,"provision": string,"requester": string,"status": string,"submitted_at": string,"title": string,"total": number,"total_minor": number,"updated_at": string,"waiting_since": string
             }[]
                            },
 "log_budget_export":
@@ -1742,7 +1742,7 @@ isOneToOne: false
 { Args: { "p_id": string,"p_lock": number,"p_summary": string }; Returns: Json
                            },
 "save_request":
-{ Args: { "p_budget_month"?: string,"p_category": string,"p_department": string,"p_id": string,"p_items": Json,"p_lock": number,"p_needed_by": string,"p_org": string,"p_provision"?: string,"p_purpose": string,"p_supplier": string,"p_title": string }; Returns: Json
+{ Args: { "p_budget_month"?: string,"p_category": string,"p_department": string,"p_id": string,"p_items": Json,"p_lock": number,"p_needed_by": string,"p_org": string,"p_priority"?: string,"p_priority_reason"?: string,"p_provision"?: string,"p_purpose": string,"p_supplier": string,"p_title": string }; Returns: Json
                            },
 "save_role":
 { Args: { "p_id": string,"p_name": string,"p_org": string,"p_permissions": Json }; Returns: string
@@ -1785,6 +1785,9 @@ isOneToOne: false
                            },
 "set_report_due_day":
 { Args: { "p_day": number,"p_org": string }; Returns: undefined
+                           },
+"set_request_priority":
+{ Args: { "p_id": string,"p_lock": number,"p_priority": string,"p_reason": string }; Returns: undefined
                            },
 "setup_counts":
 { Args: { "p_org": string }; Returns: {

@@ -8,6 +8,8 @@ const valid = {
   title: "Rice",
   purpose: "For the kitchen",
   provision: "money" as const,
+  priority: "normal" as const,
+  priorityReason: "",
   departmentId: "d",
   items: [{ key: "single", description: "Rice", quantity: "1", price: "25,000" }],
   itemised: false,
@@ -39,6 +41,15 @@ describe("request drafts", () => {
       department: "Choose a department.",
       amount: "Enter how much it will cost.",
     });
+  });
+  it("needs a reason only when it's urgent", () => {
+    expect(checkDraft({ ...valid, priority: "urgent" })?.priorityReason).toBe(
+      "Say why it's urgent.",
+    );
+    expect(
+      checkDraft({ ...valid, priority: "urgent", priorityReason: "Generator is down" }),
+    ).toBeNull();
+    expect(checkDraft({ ...valid, priority: "low" })).toBeNull();
   });
   it("needs no amount for a provided item", () =>
     expect(checkDraft({ ...valid, provision: "provide", items: [] })).toBeNull());

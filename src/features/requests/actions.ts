@@ -16,7 +16,7 @@ import { todayIn } from "@/lib/format";
 import { MAX_UPLOAD } from "@/lib/spreadsheet";
 import { checkBudgetRows, checkRows, IMPORT_LIMIT, type ImportRow } from "./import";
 import { getRequestOptions } from "./repository";
-import { draftSchema, provision, type Draft } from "./schema";
+import { draftSchema, priority, PRIORITY_REASON_MAX, provision, type Draft } from "./schema";
 import { readBudgetSheet, readSheet } from "./sheet";
 
 const slug = z.string().regex(/^[a-z0-9-]+$/);
@@ -49,6 +49,8 @@ export async function saveDraft(input: Draft): Promise<SaveResult> {
     p_supplier: v.supplier,
     p_provision: v.provision as string,
     p_budget_month: v.budgetMonth as string,
+    p_priority: v.priority,
+    p_priority_reason: v.priorityReason,
     p_items: v.items,
     p_lock: v.lock as number,
   });
@@ -251,6 +253,35 @@ export async function changeRequest(_: ActionState, form: FormData): Promise<Act
 }
 
 /** An approver agrees to a change after money was given. */
+/** An approver says how urgent it really is. */
+export async function setPriority(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      id: z.uuid(),
+      lock,
+      priority,
+      reason: z
+        .string()
+        .trim()
+        .min(5, "Give a reason of at least 5 characters.")
+        .max(PRIORITY_REASON_MAX),
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("set_request_priority", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_priority: input.data.priority,
+    p_reason: input.data.reason,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  return { ok: true, message: "Priority changed." };
+}
+
 export async function reopenRequest(_: ActionState, form: FormData): Promise<ActionState> {
   const input = z.object({ id: z.uuid(), lock, note: reason }).safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
@@ -389,6 +420,8 @@ const importRow = z.object({
   unitPriceMinor: z.number().int().min(0).max(100_000_000_000),
   neededBy: z.union([z.iso.date(), z.literal("")]),
   supplier: z.string().trim().max(120),
+  priority,
+  priorityReason: z.string().trim().max(PRIORITY_REASON_MAX),
 });
 
 /** Sends every checked row for approval at once. All are sent, or none. */
@@ -419,6 +452,8 @@ export async function sendImport(
       unit_price_minor: String(r.unitPriceMinor),
       needed_by: r.neededBy,
       supplier: r.supplier,
+      priority: r.priority,
+      priority_reason: r.priorityReason,
       budget_month: parsed.data.budgetMonth,
     })),
   });

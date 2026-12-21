@@ -6,6 +6,7 @@ import {
   BUDGET_TOTAL,
   COLUMNS,
   IMPORT_LIMIT,
+  PRIORITY_CHOICES,
   PROVISION_CHOICES,
   type BudgetColumn,
   type Column,
@@ -35,13 +36,22 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     key,
     header: key === "price" ? `${COLUMNS.price} (${currency})` : COLUMNS[key],
     width:
-      { title: 32, purpose: 40, department: 22, provision: 20, supplier: 26 }[key as string] ?? 16,
+      {
+        title: 32,
+        purpose: 40,
+        department: 22,
+        provision: 20,
+        supplier: 26,
+        priority: 18,
+        priorityReason: 36,
+      }[key as string] ?? 16,
   }));
   styleHeader(sheet);
 
   const dropdowns: Partial<Record<Column, string[]>> = {
     department: listOf("B", options.departments.length),
     provision: [`"${PROVISION_CHOICES.join(",")}"`],
+    priority: [`"${PRIORITY_CHOICES.join(",")}"`],
   };
   columns.forEach((key, i) => {
     const column = sheet.getColumn(i + 1);
@@ -91,6 +101,11 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     ],
     [COLUMNS.neededBy, "The date you need it, like 31/12/2026. Leave it empty if there's no rush."],
     [COLUMNS.supplier, "Where to buy it, if you know."],
+    [
+      COLUMNS.priority,
+      "Urgent if something stops or someone is at risk, Can wait if it can move to another month. Empty means Normal.",
+    ],
+    [COLUMNS.priorityReason, "Needed only when you choose Urgent."],
   ]);
 
   return Buffer.from(await book.xlsx.writeBuffer());

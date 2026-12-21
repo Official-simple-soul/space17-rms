@@ -3,7 +3,7 @@ import { cache } from "react";
 import { parseSort } from "@/lib/data-view";
 import { isId, loadPage, text, type Query } from "@/lib/server-page";
 import { createClient } from "@/lib/supabase/server";
-import { provision, requestDetail, requestOptions, requestStatus } from "./schema";
+import { priority, provision, requestDetail, requestOptions, requestStatus } from "./schema";
 
 export type RequestView = "mine" | "all" | "inbox";
 
@@ -21,6 +21,7 @@ export async function listRequests(orgId: string, view: RequestView, query: Quer
       p_search: text(query.q),
       p_status: status.data,
       p_department: isId(department) ? department : undefined,
+      p_priority: priority.safeParse(text(query.priority)).data,
       p_sort: sort?.key,
       p_desc: sort?.desc,
       ...range,
@@ -38,6 +39,7 @@ export async function listRequests(orgId: string, view: RequestView, query: Quer
       department: r.department,
       status: requestStatus.parse(r.status),
       provision: provision.parse(r.provision),
+      priority: priority.parse(r.priority),
       amount: r.approved_minor ?? r.total_minor,
       waitingSince: r.waiting_since ?? "",
       date: r.submitted_at ?? r.updated_at,

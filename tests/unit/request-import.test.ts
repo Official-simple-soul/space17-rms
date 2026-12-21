@@ -1,7 +1,12 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vitest";
 import { checkDraft } from "@/features/requests/form";
-import { checkBudgetRows, checkRows, readProvision } from "@/features/requests/import";
+import {
+  checkBudgetRows,
+  checkRows,
+  readPriority,
+  readProvision,
+} from "@/features/requests/import";
 import type { RequestOptions } from "@/features/requests/schema";
 import { notificationMessage, notificationPath } from "@/features/notifications/message";
 
@@ -73,6 +78,26 @@ describe("checking request rows", () => {
     expect(check({ department: "Empty" }).errors[0]).toMatch(/No one can approve/);
   });
 
+  it("treats a sheet without a priority as normal, and wants a reason for urgent", () => {
+    expect(check({})).toMatchObject({ priority: "normal", priorityReason: "", errors: [] });
+    expect(check({ priority: "Urgent" }).errors).toEqual(["Say why it's urgent."]);
+    expect(check({ priority: "urgent", priorityReason: "Generator is down" })).toMatchObject({
+      priority: "urgent",
+      priorityReason: "Generator is down",
+      errors: [],
+    });
+    expect(check({ priority: "Can wait", priorityReason: "Ignored" })).toMatchObject({
+      priority: "low",
+      priorityReason: "",
+      errors: [],
+    });
+    expect(check({ priority: "Now!" }).errors).toEqual([
+      "Choose Urgent, Normal or Can wait under Priority.",
+    ]);
+    // "Not urgent" must never be read as urgent.
+    expect(readPriority("not urgent")).toBeNull();
+  });
+
   it("reads How generously", () => {
     expect(readProvision("money")).toBe("money");
     expect(readProvision("")).toBe("money");
@@ -88,12 +113,15 @@ describe("the requests template", () => {
     await book.xlsx.load(template as never);
     const sheet = book.getWorksheet("Requests")!;
     expect(sheet.getRow(1).getCell(6).value).toBe("Unit cost (NGN)");
+    expect(sheet.getRow(1).getCell(9).value).toBe("Priority (optional)");
+    expect(sheet.getRow(1).getCell(10).value).toBe("Why it's urgent");
     sheet.getRow(2).values = ["Chairs", "Hall", "Field", "Give me the money", 10, 5000];
+    sheet.getRow(2).getCell(9).value = "Can wait";
     const filled = new Uint8Array(await book.xlsx.writeBuffer());
     const read = await readSheet(filled);
     expect(read).toMatchObject({
       ok: true,
-      rows: [{ row: 2, cells: { title: "Chairs", price: 5000 } }],
+      rows: [{ row: 2, cells: { title: "Chairs", price: 5000, priority: "Can wait" } }],
     });
   });
 
@@ -180,7 +208,14 @@ describe("the monthly budget upload", () => {
 
 describe("provided items", () => {
   const item = { key: "a", description: "Projector", quantity: "1", price: "" };
-  const draft = { title: "Projector", purpose: "Talks", departmentId: "fld", itemised: true };
+  const draft = {
+    title: "Projector",
+    purpose: "Talks",
+    departmentId: "fld",
+    itemised: true,
+    priority: "normal" as const,
+    priorityReason: "",
+  };
   it("may be sent without a price", () => {
     expect(checkDraft({ ...draft, provision: "provide", items: [item] })).toBeNull();
   });
@@ -199,6 +234,21 @@ describe("refund and change notices", () => {
     expect(
       notificationMessage("requests_imported", { requester: "Bola", title: "12 requests" }),
     ).toBe("Bola sent 12 requests for your approval");
+    expect(
+      notificationMessage("requests_imported", {
+        requester: "Bola",
+        title: "12 requests",
+        urgent_count: 2,
+      }),
+    ).toBe("Bola sent 12 requests for your approval, 2 urgent");
+  });
+  it("say when a request is urgent, and when its priority changes", () => {
+    expect(notificationMessage("approval_needed", { ...p, urgent: true })).toBe(
+      "Urgent: Bola needs your approval: REQ-7 Venue",
+    );
+    expect(notificationMessage("request_priority", { ...p, priority: "low" })).toBe(
+      "Ada changed the priority of REQ-7 Venue to Can wait",
+    );
   });
   it("send approvers of an upload to the waiting list", () => {
     expect(

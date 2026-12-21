@@ -75,6 +75,12 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await expect(staff.getByText("Not saved yet")).toHaveCount(0);
   await staff.getByLabel("Why do you need it?").fill("Monthly office supply");
   await staff.getByText("Give me the money").click();
+  // Urgent needs a reason.
+  await expect(staff.getByRole("radio", { name: /^Normal/ })).toBeChecked();
+  await staff.getByText("Urgent", { exact: true }).click();
+  await staff.getByRole("button", { name: "Send request" }).click();
+  await expect(staff.getByText("Say why it's urgent.").first()).toBeVisible();
+  await staff.getByLabel("Why is it urgent?").fill("Exams start on Monday");
   await staff.getByRole("button", { name: "List items separately" }).click();
   await staff.getByLabel("Item 1", { exact: true }).fill("A4 paper");
   await staff.getByLabel("Quantity").fill("4");
@@ -113,6 +119,7 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await staff.reload();
   await expect(staff.getByLabel("What do you need?")).toHaveValue("Printer paper");
   await expect(staff.getByLabel("Where to buy it")).toHaveValue("Office Mart");
+  await expect(staff.getByLabel("Why is it urgent?")).toHaveValue("Exams start on Monday");
   await expect(staff.getByLabel("Unit price, NGN")).toHaveValue("3500.00");
   await expect(staff.getByRole("button", { name: "Remove quote.png" })).toBeVisible();
 
@@ -203,7 +210,7 @@ test("staff ask, the department approver returns, reduces and approves", async (
     .getByRole("navigation", { name: "Mobile" })
     .getByRole("link", { name: /Approvals/ })
     .click();
-  await expect(approver.getByRole("row", { name: /Printer paper and ink/ })).toBeVisible();
+  await expect(approver.getByRole("row", { name: /Printer paper and ink.*Urgent/ })).toBeVisible();
   await approver.screenshot({ animations: "disabled", path: "test-results/m-approvals.png" });
   await approver.getByRole("link", { name: /Printer paper and ink/ }).click();
   await approver.getByRole("button", { name: "Return", exact: true }).click();
@@ -226,6 +233,21 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await staff.getByRole("button", { name: "Send request" }).click();
   await expect(staff).toHaveURL(detail);
   await expect(staff.getByText("Waiting for approval").first()).toBeVisible();
+
+  // The approver can correct how urgent it is, and the requester sees why.
+  await approver.goto(detail);
+  await expect(approver.getByText("Exams start on Monday").first()).toBeVisible();
+  await approver.getByRole("button", { name: "Change priority" }).click();
+  const change = approver.getByRole("dialog");
+  await change.getByLabel("How urgent is it?").selectOption("Can wait");
+  await change.getByLabel("Why?").fill("Exams were moved to March");
+  await change.getByRole("button", { name: "Change priority" }).click();
+  await expect(change).toHaveCount(0);
+  await expect(approver.getByText("Exams start on Monday")).toHaveCount(0);
+  await expect(approver.getByText("marked it as Can wait").first()).toBeVisible();
+  await staff.reload();
+  await expect(staff.getByText("Exams were moved to March").first()).toBeVisible();
+  await expect(staff.getByRole("button", { name: "Change priority" })).toHaveCount(0);
 
   // Approver reduces an amount. An outdated tab is told, not obeyed.
   await approver.goto(detail);
@@ -285,6 +307,10 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await page.goto(`${base}/requests?tab=all`);
   await expect(page.getByRole("row", { name: /Printer paper and ink/ })).toBeVisible();
   await expect(page.getByText("Spare chairs")).toHaveCount(0);
+  await page.goto(`${base}/requests?tab=all&priority=urgent`);
+  await expect(page.getByRole("row", { name: /Printer paper and ink/ })).toHaveCount(0);
+  await page.goto(`${base}/requests?tab=all&priority=low`);
+  await expect(page.getByRole("row", { name: /Printer paper and ink.*Can wait/ })).toBeVisible();
   await page.screenshot({ animations: "disabled", path: "test-results/requests-all.png" });
   await staff.getByRole("link", { name: "Spare chairs" }).click();
   await staff.getByRole("button", { name: "Delete draft" }).click();

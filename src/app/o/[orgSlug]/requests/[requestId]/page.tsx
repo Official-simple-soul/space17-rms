@@ -16,6 +16,7 @@ import {
   HandOverForm,
   ReminderButton,
   ChangeRequestButton,
+  PriorityButton,
   ReopenButton,
   RefundButton,
   RefundDecision,
@@ -27,6 +28,7 @@ import {
   RequestDetails,
   Timeline,
 } from "@/features/requests/components/request-details";
+import { PriorityBadge } from "@/features/requests/components/priority-badge";
 import { StatusBadge } from "@/features/requests/components/status-badge";
 import { getMyWork, getRequest } from "@/features/requests/repository";
 import { Chat } from "@/components/ui/chat";
@@ -97,7 +99,12 @@ export default async function RequestPage({
             ? `${request.number} · Submitted ${formatDate(request.submitted_at!)}`
             : "Not submitted yet"
         }
-        action={<StatusBadge status={request.status} provision={request.provision ?? undefined} />}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <PriorityBadge priority={request.priority} />
+            <StatusBadge status={request.status} provision={request.provision ?? undefined} />
+          </div>
+        }
       />
       {request.is_requester && request.chat.status === "open" && (
         <div className="mb-6">
@@ -311,8 +318,9 @@ export default async function RequestPage({
               <ApprovalSteps steps={request.steps} />
             </Card>
           )}
-          {(editable || withdrawable || request.can_change) && (
+          {(editable || withdrawable || request.can_change || request.can_set_priority) && (
             <div className="flex flex-wrap gap-2">
+              {request.can_set_priority && <PriorityButton request={request} />}
               {request.can_change && <ChangeRequestButton request={request} slug={orgSlug} />}
               {editable && (
                 <Link

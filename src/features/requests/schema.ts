@@ -35,6 +35,16 @@ export const PROVISIONS = {
 export type Provision = keyof typeof PROVISIONS;
 export const provision = z.enum(["money", "provide"]);
 
+/** How urgent a request is. It changes the order people see, never who has to approve. */
+export const PRIORITIES = {
+  urgent: { label: "Urgent", hint: "Something stops, or someone is at risk, if this waits." },
+  normal: { label: "Normal", hint: "Needed this month." },
+  low: { label: "Can wait", hint: "Can move to another month if money is short." },
+} as const;
+export type Priority = keyof typeof PRIORITIES;
+export const priority = z.enum(["urgent", "normal", "low"]);
+export const PRIORITY_REASON_MAX = 300;
+
 /** Statuses in plain words for the way the request is met. */
 export function statusLabel(status: RequestStatus, how: Provision = "money"): string {
   if (how === "provide" && status === "approved") return "Approved, being provided";
@@ -117,6 +127,9 @@ export const requestDetail = z.object({
         "refund_declined",
         "refund_made",
         "refund_confirmed",
+        "priority_urgent",
+        "priority_normal",
+        "priority_low",
       ]),
       actor: z.string(),
       step: z.string().nullable(),
@@ -189,6 +202,10 @@ export const requestDetail = z.object({
   can_decide_refund: z.boolean(),
   can_mark_refund: z.boolean(),
   can_confirm_refund: z.boolean(),
+  priority,
+  priority_reason: z.string(),
+  /** An approver can change how urgent it is until it is paid. */
+  can_set_priority: z.boolean(),
   budget_month: z.string(),
   added_after_budget: z.boolean(),
 });
@@ -216,6 +233,8 @@ export const draftSchema = z.object({
   supplier: z.string().max(120),
   provision: provision.nullable(),
   budgetMonth: z.iso.date().nullable(),
+  priority,
+  priorityReason: z.string().max(PRIORITY_REASON_MAX),
   items: z
     .array(
       z.object({
