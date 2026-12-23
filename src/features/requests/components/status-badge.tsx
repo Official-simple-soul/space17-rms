@@ -11,11 +11,13 @@ export function StatusBadge({
   const tone =
     status === "returned" ||
     status === "rejected" ||
+    status === "needs_review" ||
     status === "refund_requested" ||
     status === "refund_approved"
       ? "alert"
       : [
             "approved",
+            "funds_released",
             "part_paid",
             "paid",
             "received",

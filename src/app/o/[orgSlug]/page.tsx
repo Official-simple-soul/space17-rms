@@ -77,7 +77,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
     ...(work.to_hand_over > 0
       ? [
           {
-            label: "Items to hand over",
+            label: "To disburse or deliver",
             value: work.to_hand_over,
             icon: Package,
             href: `${base}/requests?tab=all&status=to_hand_over`,
@@ -145,7 +145,14 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
         ]
       : []),
     ...(can("payments.record")
-      ? [{ label: "Payments due", value: work.to_pay, icon: Banknote, href: `${base}/payments` }]
+      ? [
+          {
+            label: "Funds to release",
+            value: work.to_pay,
+            icon: Banknote,
+            href: `${base}/payments`,
+          },
+        ]
       : []),
     ...(can("requests.approve")
       ? [
@@ -257,7 +264,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           {
             target: "nav-payments",
             title: "Payments",
-            body: "Record money given out for approved requests. Nobody pays their own.",
+            body: "Release funds for approved requests to their approvers. Nobody releases their own.",
           },
         ]
       : []),

@@ -31,7 +31,7 @@ async function setup(id: string) {
   return { owner, base, org };
 }
 
-test("finance pays in parts, staff confirm, and bank details stay protected", async ({
+test("finance reviews and releases funds, the approver disburses, staff confirm", async ({
   page,
   browser,
   request,
@@ -149,7 +149,7 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   await expect(page.getByRole("link", { name: /needed so you can be paid/ })).toHaveCount(0);
   await findEmail(request, staffUser.email, "Your bank details were changed");
 
-  // Finance: MFA first, then reveal and part pay.
+  // Finance: MFA first. A question first, then the funds are released from the Approved list.
   const payer = await (await browser.newContext()).newPage();
   await signIn(payer, finance.email);
   await expect(payer).toHaveURL(new RegExp(`${base}$`));
@@ -158,20 +158,47 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
   await payer.goto(`${base}/payments`);
   await payer.screenshot({ animations: "disabled", path: "test-results/payments-due.png" });
   await payer.getByRole("link", { name: /Printer paper/ }).click();
-  await expect(payer.getByTestId("account-number")).toHaveText("•••• 6789");
-  await payer.getByRole("button", { name: "Reveal number" }).click();
-  await expect(payer.getByTestId("account-number")).toHaveText("0123456789");
-  await payer.getByRole("button", { name: "Record payment" }).click();
+  // Finance releases to the approver, so never needs the requester's account.
+  await expect(payer.getByTestId("account-number")).toHaveCount(0);
+  await payer.getByRole("button", { name: "Needs review" }).click();
+  await payer.getByLabel("What needs clarifying?").fill("Which supplier is this from?");
+  await payer.getByRole("dialog").getByRole("button", { name: "Mark as needing review" }).click();
+  await expect(payer.getByText("Needs review", { exact: true }).first()).toBeVisible();
+
+  // The approver is told, and answers in the conversation everyone can read.
+  const head = await (await browser.newContext()).newPage();
+  await signIn(head, approver.email);
+  await findEmail(request, approver.email, "needs a review of");
+  await head.goto(`${base}/requests/${requestId}`);
+  await expect(head.getByRole("heading", { name: "Finance needs a review" })).toBeVisible();
+  await expect(
+    head.getByText(/Femi marked this as needing review: Which supplier/).first(),
+  ).toBeVisible();
+  await expect(head.getByRole("button", { name: "Return to requester" })).toBeVisible();
+  await head.getByPlaceholder("Write to Tunde").fill("From Office Mart, as usual.");
+  await head.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(head.getByText("From Office Mart, as usual.").first()).toBeVisible();
+  await head.screenshot({ animations: "disabled", path: "test-results/needs-review.png" });
+
+  // Finance ticks it on the list and releases it.
+  await payer.goto(`${base}/payments`);
+  await payer.getByRole("button", { name: /^Filters/ }).click();
+  await payer.getByLabel("Filter by status").selectOption("needs_review");
+  await payer.keyboard.press("Escape");
+  await expect(payer.getByText("1–1 of 1").first()).toBeVisible();
+  await payer.getByRole("checkbox", { name: /Printer paper/ }).check();
+  await expect(payer.getByRole("region", { name: "Chosen requests" })).toContainText("₦50,000.00");
+  await payer.screenshot({ animations: "disabled", path: "test-results/payments-chosen.png" });
+  await payer.getByRole("button", { name: "Release funds (1)" }).click();
   const panel = payer.getByRole("dialog");
-  await panel.getByLabel("Amount, NGN").fill("60,000");
-  await expect(panel.getByText("Can't be more than ₦50,000.00.").first()).toBeVisible();
-  await panel.getByLabel("Amount, NGN").fill("20,000");
-  await panel.getByLabel("Reference").fill("TRF-1");
-  await payer.screenshot({ animations: "disabled", path: "test-results/payment-form.png" });
-  await panel.getByRole("button", { name: "Record payment" }).click();
-  await expect(payer.getByRole("alertdialog")).toContainText("₦20,000.00");
+  await panel.getByLabel("Reference (optional)").fill("TRF-1");
+  await panel.getByRole("button", { name: "Release ₦50,000.00" }).click();
+  await expect(payer.getByRole("alertdialog")).toContainText("for 1 request");
   await confirm(payer);
-  await expect(payer.getByText("Some money given", { exact: true }).first()).toBeVisible();
+  await expect(payer.getByText("Funds released for 1 request.").first()).toBeVisible();
+  await expect(payer.getByRole("region", { name: "Chosen requests" })).toHaveCount(0);
+  await payer.goto(`${base}/requests/${requestId}`);
+  await expect(payer.getByText("Funds released", { exact: true }).first()).toBeVisible();
   await expect(payer.getByText(/PAY-\d{4}-0001/).first()).toBeVisible();
   await payer.locator('input[type="file"]:not([capture])').setInputFiles({
     name: "transfer.pdf",
@@ -179,52 +206,65 @@ test("finance pays in parts, staff confirm, and bank details stay protected", as
     buffer: Buffer.from("%PDF-1.4\nproof"),
   });
   await expect(payer.getByRole("link", { name: /transfer.pdf/ })).toBeVisible();
-  await payer.getByRole("button", { name: "Record payment" }).click();
-  await panel.getByRole("button", { name: "Record payment" }).click();
-  await expect(payer.getByRole("alertdialog")).toContainText("₦30,000.00");
-  await confirm(payer);
-  await expect(payer.getByText("Money given", { exact: true }).first()).toBeVisible();
-  await expect(payer.getByRole("button", { name: "Reveal number" })).toHaveCount(0);
-  await payer.screenshot({
+
+  // The approver sends it on to the requester, with their bank details.
+  await findEmail(request, approver.email, "released the funds");
+  await head.reload();
+  await expect(head.getByRole("heading", { name: "Send the money" })).toBeVisible();
+  await expect(head.getByTestId("account-number")).toHaveText("•••• 6789");
+  await head.getByRole("button", { name: "Reveal number" }).click();
+  await expect(head.getByTestId("account-number")).toHaveText("0123456789");
+  await head.getByLabel("Note (optional)").fill("Sent by transfer");
+  await head.getByRole("button", { name: "Mark as disbursed" }).click();
+  await confirm(head);
+  await expect(head.getByText("Disbursed", { exact: true }).first()).toBeVisible();
+  await head.screenshot({
     animations: "disabled",
-    path: "test-results/payment-done.png",
+    path: "test-results/disbursed.png",
     fullPage: true,
   });
-  await findEmail(request, staffUser.email, "A payment was recorded");
+  await findEmail(request, staffUser.email, "sent you the money");
 
-  // Staff confirm both; proof is visible to them.
+  // Staff confirm; proof is visible to them.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/requests/${requestId}`);
   await expect(page.getByRole("link", { name: /transfer.pdf/ })).toBeVisible();
+  await expect(page.getByText(/Sent by transfer/).first()).toBeVisible();
   await page.screenshot({
     animations: "disabled",
     path: "test-results/m-payment.png",
     fullPage: true,
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("button", { name: "I received this" }).first().click();
-  await confirm(page);
-  await expect(page.getByRole("button", { name: "I received this" })).toHaveCount(1);
   await page.getByRole("button", { name: "I received this" }).click();
   await confirm(page);
-  await expect(page.getByText("Money received", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Received", { exact: true }).first()).toBeVisible();
 
   // Void, then history.
   await payer.reload();
-  await payer.getByRole("button", { name: /^Void PAY-\d{4}-0002/ }).click();
+  await payer.getByRole("button", { name: /^Void PAY-\d{4}-0001/ }).click();
   await payer.getByLabel("Reason", { exact: true }).fill("Transfer bounced");
   await payer.getByRole("button", { name: "Void payment" }).click();
   await expect(payer.getByText("Voided: Transfer bounced").first()).toBeVisible();
-  await expect(payer.getByText("Some money given", { exact: true }).first()).toBeVisible();
+  await expect(payer.getByText("Approved", { exact: true }).first()).toBeVisible();
   await payer.goto(`${base}/payments?tab=history`);
-  await expect(payer.getByText("1–2 of 2").first()).toBeVisible();
+  await expect(payer.getByText("1–1 of 1").first()).toBeVisible();
   await payer.getByRole("button", { name: /^Filters/ }).click();
   await payer.getByLabel("Filter by status").selectOption("voided");
   await payer.keyboard.press("Escape");
   await expect(payer.getByText("1–1 of 1").first()).toBeVisible();
+
+  // Released again, this time with the whole budget.
+  await payer.goto(`${base}/payments?tab=budget`);
+  await expect(payer.getByRole("region", { name: /budget$/ })).toContainText("₦50,000.00");
+  await payer.screenshot({ animations: "disabled", path: "test-results/payments-budget.png" });
+  await payer.getByRole("button", { name: "Release all" }).click();
+  await payer.getByRole("dialog").getByRole("button", { name: "Release ₦50,000.00" }).click();
+  await confirm(payer);
+  await expect(payer.getByText("Nothing waiting for funds").first()).toBeVisible();
   await payer.screenshot({ animations: "disabled", path: "test-results/payments-history.png" });
   await payer.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["payments", "payments?tab=history", "bank-details"]) {
+  for (const path of ["payments", "payments?tab=budget", "payments?tab=history", "bank-details"]) {
     await payer.goto(`${base}/${path}`);
     await expect(payer.getByRole("heading", { level: 1 })).toBeVisible();
     expect(

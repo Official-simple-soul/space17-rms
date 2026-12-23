@@ -173,7 +173,7 @@ describe("the budget Excel file", () => {
       "Office: Pens",
       "Office: Paper",
     ]);
-    expect(admin.getRow(6).getCell(8).value).toBe("Waiting for approval");
+    expect(admin.getRow(6).getCell(8).value).toBe("Pending approval");
     expect(admin.getRow(8).getCell(6).value).toMatchObject({ formula: "SUM(F6:F7)", result: 300 });
     expect(admin.pageSetup).toMatchObject({ orientation: "landscape", fitToWidth: 1 });
   });

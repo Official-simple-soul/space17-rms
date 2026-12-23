@@ -48,19 +48,24 @@ set local role authenticated;
 select pg_temp.ask('none', null, 100000);
 select throws_ok($$ select submit_request(pg_temp.v('none'), 1) $$, '22023', 'provision_missing', 'the choice is needed to send');
 
--- Provided: no amount needed, never paid here, handed over and confirmed.
+-- Provided: no amount needed. Finance releases it, the head delivers it, the requester confirms.
 select pg_temp.ask('stock', 'provide', 0);
 select lives_ok($$ select submit_request(pg_temp.v('stock'), 1) $$, 'a provided item needs no amount');
 select pg_temp.login(2);
 select decide_request((get_request(pg_temp.v('stock')) ->> 'active_step')::uuid, pg_temp.lock('stock'), 'approve', null);
-select is(pg_temp.st('stock'), 'approved', 'approved, waiting to be handed over');
-select ok((get_request(pg_temp.v('stock')) ->> 'can_hand_over')::boolean, 'the head can hand it over');
+select is(pg_temp.st('stock'), 'approved', 'approved, waiting for funds');
+select ok(not (get_request(pg_temp.v('stock')) ->> 'can_hand_over')::boolean, 'the head waits for the release');
+select pg_temp.login(3);
+select is((select provision from list_payable(pg_temp.v('org'))), 'provide', 'finance sees it with the money requests');
+select is(release_funds(pg_temp.v('org'), array[pg_temp.v('stock')], current_date, 'cash', null, null), 1, 'and releases it');
+select is(pg_temp.st('stock'), 'funds_released', 'released');
+select is((get_request(pg_temp.v('stock')) ->> 'paid_minor')::bigint, 0::bigint, 'an item in stock needs no money');
+select throws_ok($$ select hand_over_item(pg_temp.v('stock'), pg_temp.lock('stock'), null) $$, '42501', 'not_allowed', 'finance does not deliver it');
+select pg_temp.login(2);
+select ok((get_request(pg_temp.v('stock')) ->> 'can_hand_over')::boolean, 'the head can deliver it');
+select ok(not (get_request(pg_temp.v('stock')) ->> 'can_disburse')::boolean, 'it is not money to send');
 select is((select to_hand_over from my_work(pg_temp.v('org'))), 1::bigint, 'and it is counted for them');
 select is((select count(*)::int from list_requests(pg_temp.v('org'), 'all', '', 'to_hand_over')), 1, 'and listed');
-select pg_temp.login(3);
-select is((select count(*)::int from list_payable(pg_temp.v('org'))), 0, 'nothing to pay');
-select throws_ok($$ select record_payment(pg_temp.v('stock'), pg_temp.lock('stock'), 100, current_date, 'cash', false, 'Shop', null, null) $$,
-  '22023', 'not_payable', 'and payment is refused');
 select pg_temp.login(5);
 select throws_ok($$ select hand_over_item(pg_temp.v('stock'), 1, null) $$, 'P0002', 'not_found', 'colleagues cannot hand it over');
 select pg_temp.login(4);
@@ -85,11 +90,11 @@ select pg_temp.ask('buy', 'provide', 45000000);
 select submit_request(pg_temp.v('buy'), 1);
 select pg_temp.login(2);
 select decide_request((get_request(pg_temp.v('buy')) ->> 'active_step')::uuid, pg_temp.lock('buy'), 'approve', null);
-select is(pg_temp.st('buy'), 'approved', 'approved and ready to provide');
+select is(pg_temp.st('buy'), 'approved', 'approved, waiting for funds');
 select pg_temp.login(3);
-select is((select count(*)::int from list_payable(pg_temp.v('org'))), 0, 'finance has nothing to pay');
-select throws_ok($$ select record_payment(pg_temp.v('buy'), pg_temp.lock('buy'), 100, current_date, 'bank_transfer', false, 'Shop', null, null) $$,
-  '22023', 'not_payable', 'provided items are not paid here');
+select is(release_funds(pg_temp.v('org'), array[pg_temp.v('buy')], current_date, 'bank_transfer', null, null), 1, 'finance releases the money to buy it');
+select is((get_request(pg_temp.v('buy')) ->> 'paid_minor')::bigint, 45000000::bigint, 'the full amount');
+select throws_ok($$ select disburse_request(pg_temp.v('buy'), pg_temp.lock('buy'), null) $$, '42501', 'not_allowed', 'an item is not disbursed as money');
 select pg_temp.login(4);
 select ok(not (get_request(pg_temp.v('buy')) ->> 'needs_bank')::boolean, 'the child is not asked for bank details');
 select is((select count(*)::int from linkable_requests(pg_temp.v('org')) where id = pg_temp.v('buy')), 0, 'the child does not record the purchase');

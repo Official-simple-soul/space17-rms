@@ -52,6 +52,7 @@ test("staff ask, the department approver returns, reduces and approves", async (
   const approverEmail = await add("Amaka", "approver");
   const staffEmail = await add("Tunde", "staff");
   const otherEmail = await add("Zainab", "staff");
+  const financeEmail = await add("Femi", "finance");
 
   await signIn(page, owner);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
@@ -232,7 +233,7 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await staff.getByLabel("Unit price, NGN").last().fill("10,000");
   await staff.getByRole("button", { name: "Send request" }).click();
   await expect(staff).toHaveURL(detail);
-  await expect(staff.getByText("Waiting for approval").first()).toBeVisible();
+  await expect(staff.getByText("Pending approval").first()).toBeVisible();
 
   // The approver can correct how urgent it is, and the requester sees why.
   await approver.goto(detail);
@@ -385,7 +386,7 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText(/Ada Owner approved/).first()).toBeVisible();
 
-  // Provided: no amount needed, handed over by the approver, confirmed by the requester.
+  // Provided: no amount needed. Finance releases it, the approver delivers it, the requester confirms.
   await staff.goto(`${base}/requests/new`);
   await staff.getByLabel("What do you need?").fill("Laptop for homework");
   await staff.getByLabel("Why do you need it?").fill("School projects");
@@ -397,12 +398,22 @@ test("staff ask, the department approver returns, reduces and approves", async (
   await approver.goto(laptop);
   await approver.getByRole("button", { name: "Approve", exact: true }).click();
   await approver.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
-  await expect(approver.getByText("Approved, being provided").first()).toBeVisible();
+  await expect(approver.getByText("Approved", { exact: true }).first()).toBeVisible();
+  await expect(approver.getByRole("heading", { name: "Deliver it" })).toHaveCount(0);
+  const finance = await (await browser.newContext()).newPage();
+  await signIn(finance, financeEmail);
+  await finance.goto(laptop);
+  await expect(finance.getByText("No money is needed.").first()).toBeVisible();
+  await finance.getByRole("button", { name: "Release funds" }).click();
+  await finance.getByRole("dialog").getByRole("button", { name: "Release funds" }).click();
+  await confirm(finance);
+  await expect(finance.getByText("Funds released", { exact: true }).first()).toBeVisible();
+  await approver.reload();
   await expect(
     approver.getByRole("link", { name: "Add the purchase as an expense" }),
   ).toHaveAttribute("href", /expenses\/new\?request=/);
   await approver.getByLabel("Note (optional)").fill("Office laptop L-07");
-  await approver.getByRole("button", { name: "Mark as handed over" }).click();
+  await approver.getByRole("button", { name: "Mark as delivered" }).click();
   await confirm(approver);
   await expect(approver.getByText("Waiting for Tunde to confirm.").first()).toBeVisible();
   await staff.reload();
@@ -413,5 +424,5 @@ test("staff ask, the department approver returns, reduces and approves", async (
     fullPage: true,
   });
   await staff.getByRole("button", { name: "I've got it" }).click();
-  await expect(staff.getByText("Done", { exact: true }).first()).toBeVisible();
+  await expect(staff.getByText("Received", { exact: true }).first()).toBeVisible();
 });

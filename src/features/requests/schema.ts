@@ -5,17 +5,19 @@ import { paymentMethod } from "@/features/payments/schema";
 
 export const STATUSES = {
   draft: "Draft",
-  pending: "Waiting for approval",
+  pending: "Pending approval",
   returned: "Returned",
   rejected: "Rejected",
   approved: "Approved",
-  part_paid: "Some money given",
-  paid: "Money given",
-  received: "Money received",
+  needs_review: "Needs review",
+  funds_released: "Funds released",
+  part_paid: "Partly released",
+  paid: "Disbursed",
+  received: "Received",
   accounted: "Accounted for",
-  closed: "Done",
+  closed: "Closed",
   cancelled: "Withdrawn",
-  handed_over: "Handed over",
+  handed_over: "Delivered",
   refund_requested: "Refund asked for",
   refund_approved: "Refund approved",
   refund_made: "Refund sent",
@@ -44,9 +46,9 @@ export type Priority = keyof typeof PRIORITIES;
 export const priority = z.enum(["urgent", "normal"]);
 export const PRIORITY_REASON_MAX = 300;
 
-/** Statuses in plain words for the way the request is met. */
+/** Statuses in words. A delivered item is closed once the requester confirms it. */
 export function statusLabel(status: RequestStatus, how: Provision = "money"): string {
-  if (how === "provide" && status === "approved") return "Approved, being provided";
+  if (how === "provide" && status === "closed") return "Received";
   return STATUSES[status];
 }
 
@@ -128,6 +130,9 @@ export const requestDetail = z.object({
         "refund_confirmed",
         "priority_urgent",
         "priority_normal",
+        "funds_released",
+        "disbursed",
+        "needs_review",
       ]),
       actor: z.string(),
       step: z.string().nullable(),
@@ -160,7 +165,14 @@ export const requestDetail = z.object({
       proofs: z.array(attachment),
     }),
   ),
-  can_pay: z.boolean(),
+  /** Finance can release the funds, and ask a question first. */
+  can_release: z.boolean(),
+  can_flag: z.boolean(),
+  /** An approver can send the released money on to the requester. */
+  can_disburse: z.boolean(),
+  disbursement: z
+    .object({ by: z.string(), at: z.string(), note: z.string().nullable() })
+    .nullable(),
   can_void: z.boolean(),
   bank: z
     .object({
@@ -177,7 +189,7 @@ export const requestDetail = z.object({
   // Only for the person who asked, while someone else has to act.
   reminder: z
     .object({
-      waiting_for: z.enum(["approval", "payment", "items"]),
+      waiting_for: z.enum(["approval", "payment", "review", "disbursement", "items"]),
       step: z.string().nullable(),
       next_at: z.string(),
       can_send: z.boolean(),
@@ -194,7 +206,7 @@ export const requestDetail = z.object({
     .nullable(),
   /** The requester can take it back to change it while it waits for approval. */
   can_change: z.boolean(),
-  /** An approver can let the requester change it after money was given. */
+  /** An approver can let the requester change it after money was given, or while it needs review. */
   can_reopen: z.boolean(),
   can_refund: z.boolean(),
   can_decide_refund: z.boolean(),

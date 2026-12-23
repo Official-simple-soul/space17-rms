@@ -59,7 +59,7 @@ export function stageOf(status: RequestStatus): Stage {
 
 export const STAGES: Record<Stage, string> = {
   approved: "Approved",
-  waiting: "Waiting for approval",
+  waiting: "Pending approval",
   dropped: "Not in budget",
 };
 

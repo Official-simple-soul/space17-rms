@@ -7,12 +7,13 @@ import { ExpenseStatusBadge } from "@/features/expenses/components/expense-badge
 import { listRequestExpenses } from "@/features/expenses/repository";
 import { MarkRead } from "@/features/notifications/components/mark-read";
 import { getOrganisation } from "@/features/organisations/repository";
-import { PaymentsCard } from "@/features/payments/components/payments-card";
+import { BankDetails, PaymentsCard } from "@/features/payments/components/payments-card";
 import {
   DecisionPanel,
   DeleteDraft,
   WithdrawButton,
   ConfirmItemForm,
+  DisburseForm,
   HandOverForm,
   ReminderButton,
   ChangeRequestButton,
@@ -50,7 +51,13 @@ const REFUND_TITLE = {
   refunded: "Money given back",
 } as const;
 
-const WAITING = { approval: "approval", payment: "payment", items: "the item to be handed over" };
+const WAITING = {
+  approval: "approval",
+  payment: "funds to be released",
+  review: "the approver to answer a question",
+  disbursement: "the approver to send the money",
+  items: "the item to be delivered",
+};
 
 export const metadata: Metadata = { title: "Request" };
 
@@ -67,12 +74,12 @@ export default async function RequestPage({
   if (!request) notFound();
   const base = `/o/${orgSlug}/requests`;
   const expenses = await listRequestExpenses(request.id);
-  // Only money given to the requester is accounted for with expenses.
+  // Only money that reached the requester is accounted for with expenses.
   const spendable =
     request.is_requester &&
     request.provision === "money" &&
     can("expenses.create") &&
-    ["approved", "part_paid", "paid", "received"].includes(request.status);
+    ["part_paid", "paid", "received"].includes(request.status);
   const editable =
     request.is_requester && (request.status === "draft" || request.status === "returned");
   // Once money was given it has to be given back instead.
@@ -83,6 +90,12 @@ export default async function RequestPage({
   const reminder = request.reminder;
   const canRemind = reminder?.can_send ?? false;
   const lastReason = request.events.find((e) => e.type in REASON);
+  const review =
+    request.status === "needs_review"
+      ? request.events.find((e) => e.type === "needs_review")
+      : undefined;
+  // While it needs review, an approver returns it from the review card instead.
+  const reopenForChange = request.can_reopen && request.status !== "needs_review";
   const refundStage =
     request.status in REFUND_TITLE ? (request.status as keyof typeof REFUND_TITLE) : null;
   const today = todayIn(details.timezone);
@@ -113,6 +126,16 @@ export default async function RequestPage({
             question.{" "}
             <a href="#conversation" className="font-medium underline">
               Answer it
+            </a>
+          </Notice>
+        </div>
+      )}
+      {review && (
+        <div className="mb-6">
+          <Notice tone="alert">
+            {review.actor} marked this as needing review: {review.body}{" "}
+            <a href="#conversation" className="font-medium underline">
+              {request.can_reopen ? "Answer in the conversation" : "See the conversation"}
             </a>
           </Notice>
         </div>
@@ -183,7 +206,20 @@ export default async function RequestPage({
               {canRemind && <ReminderButton id={request.id} />}
             </Card>
           )}
-          {(refundStage || request.can_reopen || request.can_refund) && (
+          {request.can_reopen && request.status === "needs_review" && (
+            <Card className="space-y-4 p-6">
+              <div>
+                <h2 className="font-semibold">Finance needs a review</h2>
+                <p className="text-muted mt-1 text-sm">
+                  Answer the question in the conversation. Finance releases the funds once
+                  they&apos;re satisfied. If {request.requester} needs to change the request, return
+                  it to them.
+                </p>
+              </div>
+              <ReopenButton request={request} />
+            </Card>
+          )}
+          {(refundStage || reopenForChange || request.can_refund) && (
             <div data-testid="refund-card">
               <Card className="space-y-4 p-6">
                 <div>
@@ -206,7 +242,7 @@ export default async function RequestPage({
                         ? " Check it arrived, then confirm."
                         : " Waiting for it to be confirmed.")}
                     {!refundStage &&
-                      (request.can_reopen
+                      (reopenForChange
                         ? `If you and ${request.requester} agree on a new amount, let them change the request. It goes for approval again.`
                         : request.status === "paid" || request.status === "part_paid"
                           ? "Don't confirm the payment. Talk to the approver in the conversation. If they agree to a change, they'll send it back for you to edit. If not, give the money back."
@@ -216,9 +252,9 @@ export default async function RequestPage({
                 {request.can_decide_refund && <RefundDecision request={request} />}
                 {request.can_mark_refund && <RefundMadeForm request={request} today={today} />}
                 {request.can_confirm_refund && <ConfirmRefundForm request={request} />}
-                {(request.can_reopen || request.can_refund) && (
+                {(reopenForChange || request.can_refund) && (
                   <div className="flex flex-wrap gap-2">
-                    {request.can_reopen && <ReopenButton request={request} />}
+                    {reopenForChange && <ReopenButton request={request} />}
                     {request.can_refund && <RefundButton request={request} />}
                   </div>
                 )}
@@ -233,7 +269,7 @@ export default async function RequestPage({
               <div>
                 <h2 className="font-semibold">Have you got it?</h2>
                 <p className="text-muted mt-1 text-sm">
-                  {request.handover?.by} handed this over
+                  {request.handover?.by} delivered this
                   {request.handover?.at && ` on ${formatDate(request.handover.at)}`}.
                   {request.handover?.note && ` ${request.handover.note}`}
                 </p>
@@ -241,13 +277,46 @@ export default async function RequestPage({
               <ConfirmItemForm request={request} />
             </Card>
           )}
+          {request.can_disburse && (
+            <Card className="space-y-4 p-6">
+              <div>
+                <h2 className="font-semibold">Send the money</h2>
+                <p className="text-muted mt-1 text-sm">
+                  Finance released {formatMoney(request.paid_minor, request.currency)} to you for
+                  this. Send it to {request.requester}, then mark it as disbursed.
+                </p>
+              </div>
+              <BankDetails request={request} />
+              <DisburseForm request={request} />
+            </Card>
+          )}
+          {request.disbursement && !request.can_disburse && request.provision === "money" && (
+            <Card className="space-y-1 p-6 text-sm">
+              <h2 className="mb-2 font-semibold">Disbursed</h2>
+              <p>
+                By {request.disbursement.by} on {formatDate(request.disbursement.at)}
+                {request.disbursement.note && `: ${request.disbursement.note}`}
+              </p>
+              {["paid", "part_paid"].includes(request.status) && (
+                <p className="text-muted">
+                  {request.is_requester
+                    ? "Confirm below once you've received it."
+                    : `Waiting for ${request.requester} to confirm.`}
+                </p>
+              )}
+              {["received", "accounted", "closed"].includes(request.status) && (
+                <p className="text-muted">{request.requester} confirmed receiving it.</p>
+              )}
+            </Card>
+          )}
           {request.can_hand_over && (
             <Card className="space-y-4 p-6">
               <div>
-                <h2 className="font-semibold">Hand it over</h2>
+                <h2 className="font-semibold">Deliver it</h2>
                 <p className="text-muted mt-1 text-sm">
-                  Give {request.requester} one you already have, or buy one. If you buy it, add the
-                  purchase as an expense with the receipt so it&apos;s in the monthly report.
+                  Funds are released. Buy the item, or give {request.requester} one you already
+                  have, then mark it as delivered. If you buy it, add the purchase as an expense
+                  with the receipt so it&apos;s in the monthly report.
                 </p>
               </div>
               {can("expenses.create") && (
@@ -263,7 +332,7 @@ export default async function RequestPage({
           )}
           {request.handover && !request.can_confirm_item && (
             <Card className="space-y-1 p-6 text-sm">
-              <h2 className="mb-2 font-semibold">Handed over</h2>
+              <h2 className="mb-2 font-semibold">Delivered</h2>
               <p>
                 By {request.handover.by} on {formatDate(request.handover.at)}
                 {request.handover.note && `: ${request.handover.note}`}

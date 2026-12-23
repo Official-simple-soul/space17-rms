@@ -146,7 +146,7 @@ test("a month's budget is gathered, downloaded and marked as sent", async ({ pag
   expect([6, 7].map((r) => field.getRow(r).getCell(7).value)).toEqual(["Field trips", null]);
   expect([6, 7].map((r) => field.getRow(r).getCell(8).value)).toEqual([
     "Approved",
-    "Waiting for approval",
+    "Pending approval",
   ]);
 
   await financePage.getByRole("button", { name: "Mark as sent" }).click();

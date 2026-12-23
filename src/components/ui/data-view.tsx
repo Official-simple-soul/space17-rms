@@ -55,6 +55,16 @@ type Props<T> = {
   filters?: Filter<T>[];
   initialView: ListView;
   empty: { icon: LucideIcon; title: string; description: string };
+  /** Rows can be ticked, for an action on several at once. */
+  selection?: Selection<T>;
+};
+
+export type Selection<T> = {
+  selected: ReadonlySet<string>;
+  onChange: (rows: T[], selected: boolean) => void;
+  /** Rows that can't be chosen show no box. */
+  canSelect: (row: T) => boolean;
+  label: (row: T) => string;
 };
 
 function rememberView(value: ListView) {
@@ -77,6 +87,7 @@ export function DataView<T>({
   filters = [],
   initialView,
   empty,
+  selection,
 }: Props<T>) {
   // Controls reflect a choice at once, while the server loads the matching page.
   const [search, setSearch] = useOptimistic(useSearchParams().toString());
@@ -126,6 +137,19 @@ export function DataView<T>({
   const items = server ? rows : local.items;
   const first = (current - 1) * size;
   const narrowed = Boolean(query) || active.length > 0;
+  const choosable = selection ? items.filter(selection.canSelect) : [];
+  const allChosen =
+    choosable.length > 0 && choosable.every((r) => selection!.selected.has(rowKey(r)));
+  const tick = (row: T) =>
+    selection?.canSelect(row) ? (
+      <input
+        type="checkbox"
+        className="accent-brand size-4"
+        aria-label={`Choose ${selection.label(row)}`}
+        checked={selection.selected.has(rowKey(row))}
+        onChange={(e) => selection.onChange([row], e.target.checked)}
+      />
+    ) : null;
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(latest.current);
@@ -291,8 +315,9 @@ export function DataView<T>({
           {items.map((row) => (
             <li
               key={rowKey(row)}
-              className="rounded-card lift border-paper/80 bg-paper/55 border p-5 shadow-[inset_0_1px_0_var(--color-highlight)]"
+              className="rounded-card lift border-paper/80 bg-paper/55 relative border p-5 shadow-[inset_0_1px_0_var(--color-highlight)]"
             >
+              {selection && <div className="absolute top-4 right-4">{tick(row)}</div>}
               {card(row)}
             </li>
           ))}
@@ -302,6 +327,18 @@ export function DataView<T>({
           <table className="w-full text-left text-sm">
             <thead className="border-line text-muted bg-paper/40 border-b text-xs">
               <tr>
+                {selection && (
+                  <th scope="col" className="w-10 py-3 pl-3 sm:pl-5">
+                    <input
+                      type="checkbox"
+                      className="accent-brand size-4 align-middle"
+                      aria-label="Choose all on this page"
+                      disabled={choosable.length === 0}
+                      checked={allChosen}
+                      onChange={(e) => selection.onChange(choosable, e.target.checked)}
+                    />
+                  </th>
+                )}
                 {columns.map((c) => {
                   const direction =
                     sort?.key === c.key ? (sort.desc ? "descending" : "ascending") : undefined;
@@ -342,6 +379,7 @@ export function DataView<T>({
             <tbody className="divide-line divide-y">
               {items.map((row) => (
                 <tr key={rowKey(row)} className="hover:bg-paper/60 transition-colors">
+                  {selection && <td className="w-10 py-3.5 pl-3 align-top sm:pl-5">{tick(row)}</td>}
                   {columns.map((c) => (
                     <td
                       key={c.key}

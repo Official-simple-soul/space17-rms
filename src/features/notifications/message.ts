@@ -11,11 +11,21 @@ export function notificationMessage(type: string, p: NotificationPayload): strin
     case "request_reminder":
       return `${urgent}Reminder from ${p.requester ?? "Someone"}: ${item} is waiting for your ${
         p.waiting_for === "payment"
-          ? "payment"
-          : p.waiting_for === "items"
-            ? "hand-over"
-            : "approval"
+          ? "funds release"
+          : p.waiting_for === "review"
+            ? "review"
+            : p.waiting_for === "disbursement"
+              ? "disbursement"
+              : p.waiting_for === "items"
+                ? "delivery"
+                : "approval"
       }`;
+    case "funds_released":
+      return `${urgent}${actor} released the funds for ${item}. Send the money or deliver the item, then mark it done.`;
+    case "request_disbursed":
+      return `${actor} sent you the money for ${item}. Confirm when you receive it.`;
+    case "request_needs_review":
+      return `${urgent}${actor} needs a review of ${item} before releasing the funds. See the question.`;
     case "request_changing":
       return `${actor} took back ${item} to change it. It will come back for approval.`;
     case "request_reopened":
@@ -47,7 +57,7 @@ export function notificationMessage(type: string, p: NotificationPayload): strin
     case "request_comment":
       return `${actor} sent a message about ${item}`;
     case "item_handed_over":
-      return `${actor} handed you ${item}. Tap to confirm you've got it.`;
+      return `${actor} delivered ${item} to you. Tap to confirm you've got it.`;
     case "item_received":
       return `${actor} confirmed receiving ${item}`;
     case "repayment_recorded":
@@ -111,7 +121,7 @@ type Subject = { request_id: string | null; expense_id: string | null; report_id
 
 export function notificationPath(base: string, type: string, subject: Subject): string {
   if (subject.request_id)
-    return `${base}/requests/${subject.request_id}${type === "request_question" || type === "request_comment" ? "#conversation" : ""}`;
+    return `${base}/requests/${subject.request_id}${["request_question", "request_comment", "request_needs_review"].includes(type) ? "#conversation" : ""}`;
   if (subject.expense_id) return `${base}/expenses/${subject.expense_id}`;
   if (subject.report_id) return `${base}/reports/${subject.report_id}`;
   if (type.startsWith("report_")) return `${base}/reports`;

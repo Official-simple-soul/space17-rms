@@ -12,6 +12,7 @@ import {
   decideRefund,
   decideRequest,
   deleteDraft,
+  disburseRequest,
   handOverItem,
   markRefundMade,
   reopenRequest,
@@ -203,17 +204,49 @@ export function DeleteDraft({ id, slug }: { id: string; slug: string }) {
   );
 }
 
-/** For Finance, the head or an approver: records that the item reached the requester. */
-export function HandOverForm({ request: r }: { request: RequestDetail }) {
+/** For an approver, once funds are released: records that the money reached the requester. */
+export function DisburseForm({ request: r }: { request: RequestDetail }) {
+  const amount = formatMoney(r.paid_minor, r.currency);
   return (
     <ActionForm
-      action={handOverItem}
-      submit="Mark as handed over"
+      action={disburseRequest}
+      submit="Mark as disbursed"
       variant="brand"
       fullWidth
       className="space-y-4"
       confirm={{
-        title: `Hand this to ${r.requester}?`,
+        title: `Mark ${amount} as sent to ${r.requester}?`,
+        description: "They'll be asked to confirm they received it.",
+      }}
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="id" value={r.id} />
+          <input type="hidden" name="lock" value={r.lock_version} />
+          <TextArea
+            label="Note (optional)"
+            name="note"
+            maxLength={500}
+            hint="Such as how it was sent, or a transfer reference."
+            errors={state.fieldErrors?.note}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** For an approver, once funds are released: records that the item reached the requester. */
+export function HandOverForm({ request: r }: { request: RequestDetail }) {
+  return (
+    <ActionForm
+      action={handOverItem}
+      submit="Mark as delivered"
+      variant="brand"
+      fullWidth
+      className="space-y-4"
+      confirm={{
+        title: `Deliver this to ${r.requester}?`,
         description: "They'll be asked to confirm they've got it.",
       }}
     >
@@ -234,7 +267,7 @@ export function HandOverForm({ request: r }: { request: RequestDetail }) {
   );
 }
 
-/** For the requester, once it has been handed over. */
+/** For the requester, once it has been delivered. */
 export function ConfirmItemForm({ request: r }: { request: RequestDetail }) {
   return (
     <ActionForm action={confirmItem} submit="I've got it" variant="brand" fullWidth>
@@ -292,13 +325,18 @@ export function ChangeRequestButton({
   );
 }
 
-/** For an approver, after money was given and the cost changed. */
+/** For an approver: after money was given and the cost changed, or while finance needs it reviewed. */
 export function ReopenButton({ request: r }: { request: RequestDetail }) {
+  const review = r.status === "needs_review";
   return (
     <FormDialog
-      label="Let them change it"
-      title="Agree to a change"
-      description={`${r.requester} can edit the request and send it for approval again. What was already paid counts towards the new amount.`}
+      label={review ? "Return to requester" : "Let them change it"}
+      title={review ? "Return to the requester" : "Agree to a change"}
+      description={
+        review
+          ? `${r.requester} can edit the request and send it for approval again.`
+          : `${r.requester} can edit the request and send it for approval again. What was already paid counts towards the new amount.`
+      }
       variant="outline"
     >
       <ActionForm
@@ -312,7 +350,7 @@ export function ReopenButton({ request: r }: { request: RequestDetail }) {
             <input type="hidden" name="id" value={r.id} />
             <input type="hidden" name="lock" value={r.lock_version} />
             <TextArea
-              label="What did you agree?"
+              label={review ? "What should they change?" : "What did you agree?"}
               name="note"
               maxLength={1000}
               hint="Posted in the conversation."

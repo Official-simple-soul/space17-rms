@@ -5,12 +5,15 @@ import { PageHeader } from "@/components/ui/surface";
 import { LinkTabs } from "@/components/ui/tabs";
 import { listDepartments } from "@/features/departments/repository";
 import { getOrganisation } from "@/features/organisations/repository";
+import { PaymentsView, RepayableView } from "@/features/payments/components/payments-view";
+import { BudgetReleaseView, PayableView } from "@/features/payments/components/release-views";
 import {
-  PayableView,
-  PaymentsView,
-  RepayableView,
-} from "@/features/payments/components/payments-view";
-import { listPayable, listPayments, listRepayable } from "@/features/payments/repository";
+  listPayable,
+  listPayments,
+  listReleaseBudgets,
+  listRepayable,
+} from "@/features/payments/repository";
+import { todayIn } from "@/lib/format";
 import { requireSection } from "@/lib/auth/access";
 import { getListView } from "@/lib/list-view";
 
@@ -23,18 +26,22 @@ export default async function PaymentsPage({
   const { orgSlug } = await params;
   const query = await searchParams;
   const { organisation, can } = await requireSection(orgSlug, "payments");
-  const tab = query.tab === "history" || query.tab === "repay" ? query.tab : "due";
-  const [details, departments, view] = await Promise.all([
+  const tab = ["history", "repay", "budget"].includes(String(query.tab))
+    ? String(query.tab)
+    : "due";
+  const [details, departments, view, budgets] = await Promise.all([
     getOrganisation(organisation.id),
     listDepartments(organisation.id),
     getListView(),
+    tab === "due" || tab === "budget" ? listReleaseBudgets(organisation.id) : [],
   ]);
   const shared = { view, base: `/o/${orgSlug}`, currency: details.currency };
+  const release = { orgId: organisation.id, today: todayIn(details.timezone) };
   return (
     <>
       <PageHeader
         title="Payments"
-        description="Record money given for approved requests, and repay people who spent their own."
+        description="Release funds for approved requests to their approvers, and repay people who spent their own."
         action={
           tab === "history" &&
           can("exports.create") && (
@@ -49,12 +56,20 @@ export default async function PaymentsPage({
         base={`/o/${orgSlug}/payments`}
         current={tab}
         tabs={[
-          { id: "due", label: "Requests" },
+          { id: "due", label: "Approved" },
+          { id: "budget", label: "By budget" },
           { id: "repay", label: "Pay back" },
           { id: "history", label: "History" },
         ]}
       />
-      {tab === "history" ? (
+      {tab === "budget" ? (
+        <BudgetReleaseView
+          budgets={budgets}
+          base={shared.base}
+          currency={details.currency}
+          {...release}
+        />
+      ) : tab === "history" ? (
         <PaymentsView key="history" {...shared} {...await listPayments(organisation.id, query)} />
       ) : tab === "repay" ? (
         <RepayableView
@@ -67,8 +82,10 @@ export default async function PaymentsPage({
         <PayableView
           key="due"
           {...shared}
+          {...release}
           {...await listPayable(organisation.id, query)}
           departments={departments}
+          months={[...new Set(budgets.map((b) => b.month))]}
         />
       )}
     </>

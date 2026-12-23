@@ -170,9 +170,12 @@ const EVENT = {
   reassigned: "reassigned the approval",
   commented: "commented",
   paid: "recorded a payment",
+  funds_released: "released the funds",
+  disbursed: "disbursed the money",
+  needs_review: "marked it as needing review",
   payment_voided: "voided a payment",
   payment_confirmed: "confirmed receiving a payment",
-  handed_over: "handed it over",
+  handed_over: "delivered it",
   item_received: "confirmed receiving it",
   reminded: "sent a reminder",
   edited: "took it back to make changes",
@@ -199,7 +202,7 @@ export function Timeline({
         <li key={e.id} className="py-4 text-sm first:pt-0 last:pb-0">
           <p>
             <span className="font-medium">{e.actor}</span> {EVENT[e.type]}
-            {e.type.startsWith("pa") &&
+            {(e.type.startsWith("pa") || e.type === "funds_released" || e.type === "disbursed") &&
               e.amount_minor !== null &&
               ` of ${formatMoney(e.amount_minor, currency)}`}
             {e.type.startsWith("refund") &&

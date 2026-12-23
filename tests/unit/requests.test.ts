@@ -80,6 +80,9 @@ it("words reminders for what the request is waiting for", () => {
     "Reminder from Tunde: REQ-1 Paper is waiting for your approval",
   );
   expect(notificationMessage("request_reminder", { ...p, waiting_for: "payment" })).toBe(
-    "Reminder from Tunde: REQ-1 Paper is waiting for your payment",
+    "Reminder from Tunde: REQ-1 Paper is waiting for your funds release",
+  );
+  expect(notificationMessage("request_reminder", { ...p, waiting_for: "disbursement" })).toBe(
+    "Reminder from Tunde: REQ-1 Paper is waiting for your disbursement",
   );
 });

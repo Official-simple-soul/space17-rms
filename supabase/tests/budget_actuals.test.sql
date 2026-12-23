@@ -38,7 +38,8 @@ insert into membership_roles (org_id, membership_id, role_id, department_id) val
 insert into department_members (org_id, department_id, membership_id)
   select pg_temp.v('org'), pg_temp.v('FLD'), pg_temp.v(m) from unnest(array['m2', 'm4']) m;
 
--- A request from staff, approved by the head; paid by finance when an amount is given.
+-- A request from staff, approved by the head; when it is to be paid, finance releases the full amount
+-- and the head sends it on.
 create function pg_temp.ask(p_key text, p_price bigint, p_category uuid, p_pay bigint default null) returns void
 language plpgsql as $$
 begin
@@ -51,7 +52,9 @@ begin
   perform decide_request((get_request(pg_temp.v(p_key)) ->> 'active_step')::uuid, pg_temp.lock(p_key), 'approve', null);
   if p_pay is not null then
     perform pg_temp.login(3);
-    perform record_payment(pg_temp.v(p_key), pg_temp.lock(p_key), p_pay, pg_temp.today() - 1, 'bank_transfer', true, null, 'REF', null);
+    perform release_funds(pg_temp.v('org'), array[pg_temp.v(p_key)], pg_temp.today() - 1, 'bank_transfer', 'REF', null);
+    perform pg_temp.login(2);
+    perform disburse_request(pg_temp.v(p_key), pg_temp.lock(p_key), null);
   end if;
 end $$;
 create function pg_temp.spend(p_key text, p_date date, p_amount bigint, p_funding text default 'department') returns void

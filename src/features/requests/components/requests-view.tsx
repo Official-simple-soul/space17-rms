@@ -123,7 +123,7 @@ export function RequestsView({
                 label: "Status",
                 options: [
                   ...(mode === "all"
-                    ? [{ value: "to_hand_over", label: "Ready to hand over" }]
+                    ? [{ value: "to_hand_over", label: "To disburse or deliver" }]
                     : []),
                   ...Object.entries(STATUSES)
                     .filter(([value]) => mode === "mine" || value !== "draft")

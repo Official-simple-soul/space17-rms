@@ -54,12 +54,15 @@ begin
   perform pg_temp.login(2);
   perform decide_request((get_request(pg_temp.v(p_key)) ->> 'active_step')::uuid, pg_temp.lock(p_key), 'approve', null);
 end $$;
-create function pg_temp.pay(p_key text, p_amount bigint) returns void language plpgsql as $$
+-- Finance releases what is left of the approved amount, and the approver sends it on.
+create function pg_temp.pay(p_key text) returns void language plpgsql as $$
 begin
   perform pg_temp.login(3);
-  perform record_payment(pg_temp.v(p_key), pg_temp.lock(p_key), p_amount, current_date - 1, 'bank_transfer', true, null, 'REF', null);
+  perform release_funds(pg_temp.v('org-a'), array[pg_temp.v(p_key)], current_date - 1, 'bank_transfer', 'REF', null);
+  perform pg_temp.login(2);
+  perform disburse_request(pg_temp.v(p_key), pg_temp.lock(p_key), null);
 end $$;
-grant execute on function pg_temp.make(text, text, bigint), pg_temp.approve(text), pg_temp.pay(text, bigint) to authenticated;
+grant execute on function pg_temp.make(text, text, bigint), pg_temp.approve(text), pg_temp.pay(text) to authenticated;
 
 set local role authenticated;
 
@@ -94,7 +97,7 @@ select ok(not pg_temp.can('a', 'can_reopen'), 'nothing to reopen before payment'
 
 -- Paid, then the cost went up and the approver agrees to a change.
 select pg_temp.approve('a');
-select pg_temp.pay('a', 150000);
+select pg_temp.pay('a');
 select pg_temp.login(2);
 select is(pg_temp.st('a'), 'paid', 'paid, not yet confirmed');
 select ok(pg_temp.can('a', 'can_reopen'), 'the approver can agree to a change');
@@ -121,13 +124,13 @@ select pg_temp.approve('a');
 select is(pg_temp.st('a'), 'part_paid', 'once approved again, what was paid counts');
 select pg_temp.login(4);
 select is((get_request(pg_temp.v('a')) ->> 'paid_minor')::bigint, 150000::bigint, 'only the difference is left to pay');
-select is(pg_temp.events('a'), array['submitted', 'edited', 'submitted', 'approved', 'paid', 'reopened', 'payment_confirmed',
+select is(pg_temp.events('a'), array['submitted', 'edited', 'submitted', 'approved', 'funds_released', 'disbursed', 'reopened', 'payment_confirmed',
   'submitted', 'approved'], 'every step is in the activity');
 
 -- No agreement: the money is given back.
 select pg_temp.make('b');
 select pg_temp.approve('b');
-select pg_temp.pay('b', 100000);
+select pg_temp.pay('b');
 select pg_temp.login(4);
 select ok(pg_temp.can('b', 'can_refund'), 'the requester can offer a refund');
 select throws_ok($$ select request_refund(pg_temp.v('b'), pg_temp.lock('b'), 'no') $$, '22023', 'reason_required', 'with a reason');
@@ -161,7 +164,7 @@ select ok(pg_temp.can('b', 'can_confirm_refund'), 'Finance can see and confirm i
 select pg_temp.login(2);
 select lives_ok($$ select confirm_refund(pg_temp.v('b'), pg_temp.lock('b')) $$, 'the approver confirms it arrived');
 select is(pg_temp.st('b'), 'refunded', 'the request is closed');
-select is(pg_temp.events('b'), array['submitted', 'approved', 'paid', 'refund_requested', 'refund_declined', 'refund_requested',
+select is(pg_temp.events('b'), array['submitted', 'approved', 'funds_released', 'disbursed', 'refund_requested', 'refund_declined', 'refund_requested',
   'refund_approved', 'refund_made', 'refund_confirmed'], 'every step is in the activity');
 reset role;
 select is((select array_agg(type order by type) from notifications where request_id = pg_temp.v('b')

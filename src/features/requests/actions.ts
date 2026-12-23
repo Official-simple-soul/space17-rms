@@ -202,7 +202,26 @@ export async function handOverItem(_: ActionState, form: FormData): Promise<Acti
   if (error) return failure(error);
   deliverSoon();
   refresh();
-  return { ok: true, message: "Marked as handed over." };
+  return { ok: true, message: "Marked as delivered." };
+}
+
+/** The approver has sent the released money to the requester. */
+export async function disburseRequest(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({ id: z.uuid(), lock, note: z.string().trim().max(500) })
+    .safeParse(Object.fromEntries(form));
+  if (!input.success) return invalid(input.error);
+  const { error } = await (
+    await createClient()
+  ).rpc("disburse_request", {
+    p_id: input.data.id,
+    p_lock: input.data.lock,
+    p_note: input.data.note,
+  });
+  if (error) return failure(error);
+  deliverSoon();
+  refresh();
+  return { ok: true, message: "Marked as disbursed. The requester is asked to confirm." };
 }
 
 export async function confirmItem(_: ActionState, form: FormData): Promise<ActionState> {

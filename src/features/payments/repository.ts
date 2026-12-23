@@ -2,18 +2,20 @@ import "server-only";
 import { isDate, parseSort } from "@/lib/data-view";
 import { isId, loadAll, loadPage, text, type Query } from "@/lib/server-page";
 import { createClient } from "@/lib/supabase/server";
-import { priority } from "@/features/requests/schema";
+import { priority, provision, requestStatus } from "@/features/requests/schema";
 import { paymentMethod } from "./schema";
 
 export async function listPayable(orgId: string, query: Query) {
   const supabase = await createClient();
   const sort = parseSort(text(query.sort));
-  const department = text(query.department);
+  const [department, status, month] = [query.department, query.status, query.month].map(text);
   const { rows, server } = await loadPage(query, async (range) => {
     const { data, error } = await supabase.rpc("list_payable", {
       p_org: orgId,
       p_search: text(query.q),
       p_department: isId(department) ? department : undefined,
+      p_status: ["approved", "needs_review"].includes(status) ? status : undefined,
+      p_month: isDate(month) ? month : undefined,
       p_sort: sort?.key,
       p_desc: sort?.desc,
       ...range,
@@ -35,9 +37,30 @@ export async function listPayable(orgId: string, query: Query) {
       priority: priority.parse(r.priority),
       approvedAt: r.decided_at,
       isOwn: r.is_own,
+      status: requestStatus.parse(r.status),
+      provision: provision.parse(r.provision),
+      budgetMonth: r.budget_month,
     })),
   };
 }
+
+/** Requests waiting for funds, by budget month and unit. */
+export async function listReleaseBudgets(orgId: string) {
+  const { data, error } = await (
+    await createClient()
+  ).rpc("list_release_budgets", { p_org: orgId });
+  if (error) throw new Error("Could not load budgets");
+  return data.map((b) => ({
+    month: b.month,
+    departmentId: b.department_id,
+    department: b.department,
+    requests: b.requests,
+    ready: b.ready,
+    needsReview: b.needs_review,
+    amount: b.amount_minor,
+  }));
+}
+export type ReleaseBudget = Awaited<ReturnType<typeof listReleaseBudgets>>[number];
 
 export async function listPayments(orgId: string, query: Query, { all = false } = {}) {
   const supabase = await createClient();

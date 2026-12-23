@@ -12,10 +12,11 @@ import { FileUploader } from "@/features/files/components/file-uploader";
 import { Files } from "@/features/files/components/files";
 import type { RequestDetail } from "@/features/requests/schema";
 import type { ActionState } from "@/lib/action-state";
-import { formatDate, formatMoney, parseMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import {
   confirmPayment,
-  recordPayment,
+  flagRequest,
+  releaseFunds,
   revealBankAccount,
   startProof,
   voidPayment,
@@ -24,83 +25,106 @@ import { METHODS } from "../schema";
 
 export type Payment = RequestDetail["payments"][number];
 
-function RecordForm({ request: r, today }: { request: RequestDetail; today: string }) {
-  const balance = (r.approved_minor ?? 0) - r.paid_minor;
-  const [amount, setAmount] = useState((balance / 100).toFixed(2));
-  const [payee, setPayee] = useState("requester");
-  const minor = parseMoney(amount) ?? 0;
+/** When and how the funds went out. Shared by releasing one request and many. */
+export function ReleaseFields({
+  today,
+  errors,
+}: {
+  today: string;
+  errors?: Record<string, string[] | undefined>;
+}) {
+  return (
+    <>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          label="Date released"
+          name="paidOn"
+          type="date"
+          defaultValue={today}
+          max={today}
+          errors={errors?.paidOn}
+        />
+        <SelectField label="Method" name="method" defaultValue="bank_transfer">
+          {Object.entries(METHODS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <TextField label="Reference (optional)" name="reference" maxLength={80} />
+      <TextArea label="Note (optional)" name="note" maxLength={500} />
+    </>
+  );
+}
+
+function ReleaseForm({ request: r, today }: { request: RequestDetail; today: string }) {
+  const amount = (r.approved_minor ?? 0) - r.paid_minor;
   return (
     <ActionForm
-      action={recordPayment}
-      submit="Record payment"
+      action={releaseFunds}
+      submit="Release funds"
       variant="brand"
       closeOnSuccess
       confirm={{
-        title: `Record ${formatMoney(minor, r.currency)}?`,
-        description: "This records a payment already made. It doesn't move money.",
+        title:
+          amount > 0
+            ? `Release ${formatMoney(amount, r.currency)}?`
+            : "Release it to the approver?",
+        description:
+          "This records that the full approved amount was released to the approver. It doesn't move money.",
       }}
     >
       {(state) => (
         <>
-          <input type="hidden" name="requestId" value={r.id} />
-          <input type="hidden" name="lock" value={r.lock_version} />
-          <TextField
-            label={`Amount, ${r.currency}`}
-            name="amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            hint={`Balance: ${formatMoney(balance, r.currency)}`}
-            errors={
-              minor > balance
-                ? [`Can't be more than ${formatMoney(balance, r.currency)}.`]
-                : state.fieldErrors?.amount
-            }
-          />
-          <SelectField
-            label="Paid to"
-            name="payee"
-            value={payee}
-            onChange={(e) => setPayee(e.target.value)}
-          >
-            <option value="requester">{r.requester}</option>
-            <option value="other">Someone else</option>
-          </SelectField>
-          {payee === "other" && (
-            <TextField
-              label="Name of person or business paid"
-              name="payeeName"
-              maxLength={120}
-              errors={state.fieldErrors?.payeeName}
-            />
-          )}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextField
-              label="Date paid"
-              name="paidOn"
-              type="date"
-              defaultValue={today}
-              max={today}
-              errors={state.fieldErrors?.paidOn}
-            />
-            <SelectField label="Method" name="method" defaultValue="bank_transfer">
-              {Object.entries(METHODS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <TextField label="Reference (optional)" name="reference" maxLength={80} />
-          <TextArea label="Note (optional)" name="note" maxLength={500} />
-          <p className="text-muted text-xs">You can add proof after recording.</p>
+          <input type="hidden" name="orgId" value={r.org_id} />
+          <input type="hidden" name="ids" value={r.id} />
+          <p className="text-sm">
+            The full approved amount, <strong>{formatMoney(amount, r.currency)}</strong>, is
+            released to the approver, who sends it on or buys the item.
+          </p>
+          <ReleaseFields today={today} errors={state.fieldErrors} />
+          <p className="text-muted text-xs">You can add proof after releasing.</p>
         </>
       )}
     </ActionForm>
   );
 }
 
-function BankDetails({ request: r }: { request: RequestDetail }) {
+/** Finance asks a question before releasing. Everyone who can see the request can read it. */
+function FlagForm({ request: r }: { request: RequestDetail }) {
+  return (
+    <FormDialog
+      label="Needs review"
+      title="Mark as needing review"
+      description="Your question goes in the conversation, and the approver is told. Release the funds once it's answered, or the approver returns it to the requester."
+      variant="outline"
+    >
+      <ActionForm
+        action={flagRequest}
+        submit="Mark as needing review"
+        variant="brand"
+        closeOnSuccess
+      >
+        {(state) => (
+          <>
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="lock" value={r.lock_version} />
+            <TextArea
+              label="What needs clarifying?"
+              name="question"
+              maxLength={1000}
+              hint="For example: Which supplier is this from?"
+              errors={state.fieldErrors?.question}
+            />
+          </>
+        )}
+      </ActionForm>
+    </FormDialog>
+  );
+}
+
+export function BankDetails({ request: r }: { request: RequestDetail }) {
   const [number, setNumber] = useState("");
   const [problem, setProblem] = useState("");
   const [pending, setPending] = useState(false);
@@ -274,38 +298,57 @@ export function PaymentsCard({
   const approved = r.approved_minor ?? 0;
   const paying =
     approved > 0 &&
-    ["approved", "part_paid", "paid", "received", "accounted", "closed"].includes(r.status);
-  // Payments stay visible while the request is changed or the money is given back.
-  if (!paying && !r.payments.length) return null;
+    [
+      "approved",
+      "needs_review",
+      "funds_released",
+      "part_paid",
+      "paid",
+      "received",
+      "accounted",
+      "closed",
+      "handed_over",
+    ].includes(r.status);
+  // Payments stay visible while the request is changed or the money is given back. An item given
+  // from stock costs nothing, but finance still releases it so the approver can deliver it.
+  if (!paying && !r.payments.length && !r.can_release) return null;
   const totals = paying
     ? ([
         ["Approved", approved],
-        ["Paid", r.paid_minor],
-        ["Balance", approved - r.paid_minor],
+        ["Released", r.paid_minor],
+        ["Still to release", approved - r.paid_minor],
       ] as const)
-    : ([["Paid", r.paid_minor]] as const);
+    : ([["Released", r.paid_minor]] as const);
   return (
     <Card className="space-y-5 p-6">
-      <h2 className="font-semibold">Payment</h2>
-      <dl className="space-y-1.5 text-sm">
-        {totals.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 last:font-semibold">
-            <dt>{label}</dt>
-            <dd className="tabular-nums">{formatMoney(value, r.currency)}</dd>
-          </div>
-        ))}
-      </dl>
-      {r.can_pay && (
-        <>
-          <BankDetails request={r} />
-          <FormDialog
-            label="Record payment"
-            title={`Record payment for ${r.number}`}
-            variant="brand"
-          >
-            <RecordForm request={r} today={today} />
+      <h2 className="font-semibold">Funds</h2>
+      {paying || r.payments.length ? (
+        <dl className="space-y-1.5 text-sm">
+          {totals.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 last:font-semibold">
+              <dt>{label}</dt>
+              <dd className="tabular-nums">{formatMoney(value, r.currency)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-muted text-sm">
+          No money is needed. Release it so the approver can deliver it.
+        </p>
+      )}
+      {r.status === "needs_review" && (
+        <Notice tone="alert">
+          Needs review. The question is in the conversation; release the funds once it&apos;s
+          answered.
+        </Notice>
+      )}
+      {r.can_release && (
+        <div className="flex flex-wrap gap-2">
+          <FormDialog label="Release funds" title={`Release funds for ${r.number}`} variant="brand">
+            <ReleaseForm request={r} today={today} />
           </FormDialog>
-        </>
+          {r.can_flag && <FlagForm request={r} />}
+        </div>
       )}
       {r.payments.length > 0 && (
         <ul className="divide-line border-line divide-y border-t pt-4">

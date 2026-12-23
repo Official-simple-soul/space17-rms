@@ -92,24 +92,28 @@ test("requests sent from Excel, changed with a reason, then refunded", async ({
   await page.getByLabel("How much do you need?").fill("60,000");
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(detail);
-  await expect(page.getByText("Waiting for approval").first()).toBeVisible();
+  await expect(page.getByText("Pending approval").first()).toBeVisible();
   await expect(page.locator("#conversation").getByText("The venue now costs 60,000")).toBeVisible();
   await expect(page.getByText("took it back to make changes").first()).toBeVisible();
 
-  // Approved and paid.
+  // Approved, funds released by finance, and disbursed by the approver.
   const approver = await (await browser.newContext()).newPage();
   await signIn(approver, approverEmail);
   await approver.goto(detail);
   await approver.getByRole("button", { name: "Approve", exact: true }).click();
   await approver.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
-  await expect(approver.getByRole("heading", { name: "Payment" })).toBeVisible();
+  await expect(approver.getByRole("heading", { name: "Funds" })).toBeVisible();
   const payer = await (await browser.newContext()).newPage();
   await signIn(payer, financeEmail);
   await payer.goto(detail);
-  await payer.getByRole("button", { name: "Record payment" }).click();
-  await payer.getByRole("dialog").getByRole("button", { name: "Record payment" }).click();
+  await payer.getByRole("button", { name: "Release funds" }).click();
+  await payer.getByRole("dialog").getByRole("button", { name: "Release funds" }).click();
   await confirm(payer);
-  await expect(payer.getByText("Money given", { exact: true }).first()).toBeVisible();
+  await expect(payer.getByText("Funds released", { exact: true }).first()).toBeVisible();
+  await approver.reload();
+  await approver.getByRole("button", { name: "Mark as disbursed" }).click();
+  await confirm(approver);
+  await expect(approver.getByText("Disbursed", { exact: true }).first()).toBeVisible();
 
   // The fee changed and the approver doesn't agree: the money goes back.
   await page.reload();
