@@ -206,7 +206,7 @@ describe("the budget Excel file", () => {
     });
     const text = summary.getSheetValues().flat().join(" ");
     expect(text).toContain("Prepared by (HR)");
-    expect(text).toContain("Approved by (Executive Director)");
+    expect(text).toContain("Approved by (Director of Child Development)");
     expect(book.getWorksheet("Security")!.getRow(6).getCell(2).value).toBe(
       "Nothing in this month's budget.",
     );
