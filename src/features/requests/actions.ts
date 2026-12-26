@@ -443,21 +443,36 @@ const importRow = z.object({
   priorityReason: z.string().trim().max(PRIORITY_REASON_MAX),
 });
 
-/** Sends every checked row for approval at once. All are sent, or none. */
+const importJob = z.object({
+  title: z.string().trim().min(2).max(120),
+  purpose: z.string().trim().min(2).max(2000),
+});
+
+/**
+ * Sends every checked row for approval at once. All are sent, or none. With a job, the rows are
+ * the items of one request with that name.
+ */
 export async function sendImport(
   orgId: string,
   rows: ImportRow[],
   budgetMonth: string,
+  job?: { title: string; purpose: string },
 ): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
   const parsed = z
     .object({
       orgId: z.uuid(),
       rows: z.array(importRow).min(1).max(IMPORT_LIMIT),
       budgetMonth: z.iso.date(),
+      job: importJob.optional(),
     })
-    .safeParse({ orgId, rows, budgetMonth });
+    .safeParse({ orgId, rows, budgetMonth, job });
   if (!parsed.success)
-    return { ok: false, message: "Some rows couldn't be read. Upload the sheet again." };
+    return {
+      ok: false,
+      message: job
+        ? "Say what the job is and why it's needed."
+        : "Some rows couldn't be read. Upload the sheet again.",
+    };
   const { data, error } = await (
     await createClient()
   ).rpc("import_requests", {
@@ -475,6 +490,7 @@ export async function sendImport(
       priority_reason: r.priorityReason,
       budget_month: parsed.data.budgetMonth,
     })),
+    p_job: parsed.data.job,
   });
   if (error) return { ok: false, message: failure(error).message! };
   deliverSoon();

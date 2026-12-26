@@ -56,6 +56,10 @@ const MESSAGES: Record<string, string> = {
     "No one else can approve requests for this department yet. Ask an admin to choose a head for it.",
   department_missing: "Choose a department.",
   invalid_import: "Some rows couldn't be read. Upload the sheet again.",
+  invalid_job: "Say what the job is and why it's needed.",
+  job_too_big: "One job can have up to 50 things. Split the sheet into two jobs.",
+  job_mixed:
+    "Everything in one job must be for the same department and asked for the same way (money, or provided for you). Fix the sheet, or send them one by one.",
   invalid_items: "Check the items. Each needs a description, quantity and price.",
   invalid_amounts: "Check the amounts. They can be reduced, but not raised or all set to zero.",
   own_request: "You can't decide your own request.",

@@ -74,10 +74,47 @@ test("requests sent from Excel, changed with a reason, then refunded", async ({
   ).toBeVisible();
   await expect(page.getByText("Add the unit cost.")).toBeVisible();
   await page.screenshot({ animations: "disabled", path: "test-results/request-import.png" });
+  // Nothing is sent until they say whether it's all one job.
+  await expect(page.getByRole("button", { name: "Send 2 requests" })).toBeDisabled();
+  await page.getByRole("button", { name: "No, send them one by one" }).click();
   await page.getByRole("button", { name: "Send 2 requests" }).click();
   await confirm(page);
   await expect(page).toHaveURL(new RegExp(`${base}/requests$`));
   await expect(page.getByRole("link", { name: /Projector/ }).first()).toBeVisible();
+
+  // Several things for one job go as one request, with each row as an item.
+  await page.getByRole("link", { name: "Add bulk requests" }).click();
+  sheet.getRow(2).values = ["Tap 1/2 inch", "Leaks", "Give me the money", 3, 1000];
+  sheet.getRow(3).values = ["Flush handle", "Leaks", "Give me the money", 6, 3500];
+  sheet.getRow(4).values = ["Logistics", "Moving the items", "Give me the money", 1, 6000];
+  await page.locator("#import-file").setInputFiles({
+    name: "taps.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(await book.xlsx.writeBuffer()),
+  });
+  await page.getByRole("button", { name: "Yes, send as one request" }).click();
+  await expect(
+    page.getByRole("button", { name: "Send as one request", exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel("What is the job?").fill("Fix the hostel taps");
+  await page.getByLabel("Why is it needed?").fill("Water is leaking in the rooms");
+  await expect(
+    page.getByRole("status").filter({ hasText: "One request with 3 items, ₦30,000.00 in all" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "3 items ready, ₦30,000.00 in all" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Send as one request", exact: true }).click();
+  await confirm(page);
+  await expect(page).toHaveURL(new RegExp(`${base}/requests$`));
+  await page
+    .getByRole("link", { name: /Fix the hostel taps/ })
+    .first()
+    .click();
+  await expect(page.getByText("Flush handle").first()).toBeVisible();
+  await expect(page.getByText("Logistics").first()).toBeVisible();
+  await expect(page.getByText("₦30,000.00").first()).toBeVisible();
+  await page.goto(`${base}/requests`);
 
   // A pending request is changed, with the reason in the conversation.
   await page.getByRole("link", { name: /Venue/ }).first().click();

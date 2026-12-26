@@ -209,5 +209,35 @@ select is((select payload ->> 'title' from notifications where membership_id = p
 select ok(exists (select 1 from email_outbox o join notifications n on n.id = o.notification_id
   where n.type = 'requests_imported'), 'by email too');
 
+-- Sending a sheet as one job: the rows become the items of a single request.
+create temp table job_rows as select jsonb_build_array(
+  jsonb_build_object('title', 'Tap 1/2 inch', 'purpose', 'x', 'department', pg_temp.v('FLD'), 'provision', 'money',
+    'quantity', '3', 'unit_price_minor', '100000', 'needed_by', (current_date + 20)::text, 'supplier', 'Eket market'),
+  jsonb_build_object('title', 'Flush handle', 'purpose', 'y', 'department', pg_temp.v('FLD'), 'provision', 'money',
+    'quantity', '6', 'unit_price_minor', '350000', 'needed_by', (current_date + 10)::text, 'supplier', 'Eket market',
+    'priority', 'urgent', 'priority_reason', 'Water is leaking'),
+  jsonb_build_object('title', 'Logistics', 'purpose', 'z', 'department', pg_temp.v('FLD'), 'provision', 'money',
+    'quantity', '1', 'unit_price_minor', '600000', 'needed_by', '', 'supplier', 'Eket market')) as rows;
+grant select on job_rows to authenticated;
+set local role authenticated;
+select pg_temp.login(5);
+select throws_ok($$ select import_requests(pg_temp.v('org-a'), (select rows from job_rows), '{"title":"x","purpose":"Leaks"}') $$,
+  '22023', 'invalid_job', 'a job needs a name');
+select throws_ok($$ select import_requests(pg_temp.v('org-a'),
+  (select jsonb_set(rows, '{2,provision}', '"provide"') from job_rows), '{"title":"Fix the taps","purpose":"Leaks"}') $$,
+  '22023', 'job_mixed', 'one job is asked for one way');
+select is(import_requests(pg_temp.v('org-a'), (select rows from job_rows),
+  '{"title":" Fix the taps ","purpose":"Water is leaking in the rooms"}') ->> 'count', '1', 'a job is one request');
+reset role;
+select is((select array[title, purpose, status, priority, priority_reason, preferred_supplier, needed_by::text, total_minor::text]
+  from requests where requester_id = pg_temp.v('m5') and title = 'Fix the taps'),
+  array['Fix the taps', 'Water is leaking in the rooms', 'pending', 'urgent', 'Water is leaking', 'Eket market',
+    (current_date + 10)::text, '3000000'], 'named by the person, urgent if any item is, needed by the earliest date');
+select is((select array_agg(i.description || ' ' || i.quantity::int order by i.position) from request_items i
+  join requests r on r.id = i.request_id where r.title = 'Fix the taps'),
+  array['Tap 1/2 inch 3', 'Flush handle 6', 'Logistics 1'], 'each row is an item, in sheet order');
+select is((select count(*)::int from notifications where membership_id = pg_temp.v('m2') and type = 'approval_needed'
+  and request_id = (select id from requests where title = 'Fix the taps')), 1, 'the approver hears about it like any request');
+
 select * from finish();
 rollback;

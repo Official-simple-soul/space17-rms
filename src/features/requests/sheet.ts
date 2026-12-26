@@ -87,6 +87,10 @@ export async function buildTemplate(options: RequestOptions, currency: string) {
     ["", `Use the ${SHEET_NAME} sheet. Write one request on each row, starting on row 2.`],
     ["", `Don't change the headings. Up to ${IMPORT_LIMIT} requests in one upload.`],
     ["", "After you upload, every row is checked. Nothing is sent until you press Send."],
+    [
+      "",
+      'Buying several things for one job? Put them all in this sheet. After you upload, choose "Yes, send as one request".',
+    ],
     ["", ""],
     [COLUMNS.title, "Like Printer toner, or Venue for the end-of-year party."],
     [COLUMNS.purpose, "A short reason the approver will read."],

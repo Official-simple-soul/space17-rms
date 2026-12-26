@@ -1508,7 +1508,7 @@ isOneToOne: false
 { Args: { "p_org": string,"p_rows": Json }; Returns: string
                            },
 "import_requests":
-{ Args: { "p_org": string,"p_rows": Json }; Returns: Json
+{ Args: { "p_job"?: Json,"p_org": string,"p_rows": Json }; Returns: Json
                            },
 "invite_member":
 { Args: { "p_department"?: string,"p_email": string,"p_org": string,"p_role": string }; Returns: string
