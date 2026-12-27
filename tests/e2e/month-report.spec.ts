@@ -99,7 +99,10 @@ test("a unit explains spending against its budget and finance downloads the mont
       })
     ).error,
   ).toBeNull();
-  await admin.from("requests").update({ budget_month: month.iso }).eq("id", request);
+  await admin
+    .from("requests")
+    .update({ budget_month: month.iso, in_budget: true })
+    .eq("id", request);
   await admin.from("budget_sends").insert({
     org_id: org,
     month: month.iso,
@@ -171,7 +174,6 @@ test("a unit explains spending against its budget and finance downloads the mont
   await financePage.goto(`${base}/budget?month=${month.iso}`);
   const money = financePage.getByTestId("month-money");
   await expect(money.getByRole("row", { name: /Field/ })).toContainText("₦55,000.00");
-  await expect(money.getByRole("row", { name: /Field/ })).toContainText("-₦55,000.00");
   await expect(financePage.getByText("1 unit's report isn't approved yet.")).toBeVisible();
   await financePage.screenshot({
     animations: "disabled",

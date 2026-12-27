@@ -86,7 +86,7 @@ export function BudgetView({
           <EmptyState
             icon={FileSpreadsheet}
             title={`Nothing in the ${month} budget yet`}
-            description="Requests sent for this month appear here, one unit at a time, as soon as they're sent for approval."
+            description="Items a unit sends for this month through Send monthly budget appear here. Other requests never do."
           />
         </Card>
       ) : (

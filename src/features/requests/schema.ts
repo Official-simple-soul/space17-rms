@@ -217,6 +217,8 @@ export const requestDetail = z.object({
   /** An approver can change how urgent it is until it is paid. */
   can_set_priority: z.boolean(),
   budget_month: z.string(),
+  /** Sent through "Send monthly budget"; anything else is an ordinary request. */
+  in_budget: z.boolean(),
   added_after_budget: z.boolean(),
 });
 export type RequestDetail = z.infer<typeof requestDetail>;

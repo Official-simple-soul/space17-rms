@@ -40,6 +40,8 @@ export async function listRequests(orgId: string, view: RequestView, query: Quer
       status: requestStatus.parse(r.status),
       provision: provision.parse(r.provision),
       priority: priority.parse(r.priority),
+      budgetMonth: r.budget_month ?? null,
+      canApprove: r.can_approve ?? false,
       amount: r.approved_minor ?? r.total_minor,
       waitingSince: r.waiting_since ?? "",
       date: r.submitted_at ?? r.updated_at,

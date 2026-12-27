@@ -39,13 +39,18 @@ insert into membership_roles (org_id, membership_id, role_id, department_id)
 insert into department_members (org_id, department_id, membership_id)
   values (pg_temp.v('org-a'), pg_temp.v('FLD'), pg_temp.v('m4'));
 
-create function pg_temp.make(p_key text, p_month date default null, p_price bigint default 100000) returns void
+-- Only a budget upload marks a request as a budget item; tests mark them directly.
+create function pg_temp.mark_budget(p_key text) returns void language sql security definer as $$
+  update public.requests set in_budget = true where id = (select v::uuid from pg_temp.t where k = p_key) $$;
+create function pg_temp.make(p_key text, p_month date default null, p_price bigint default 100000,
+  p_budget boolean default true) returns void
 language plpgsql as $$
 begin
   perform pg_temp.login(4);
   insert into t select p_key, save_request(pg_temp.v('org-a'), null, pg_temp.v('FLD'), null, 'Fuel ' || p_key, 'Field trips', null, '',
     jsonb_build_array(jsonb_build_object('description', 'Fuel ' || p_key, 'quantity', 2, 'unit_price_minor', p_price)), null,
     'money', p_month) ->> 'id';
+  if p_budget then perform pg_temp.mark_budget(p_key); end if;
   perform submit_request(pg_temp.v(p_key), 1);
 end $$;
 create function pg_temp.decide(p_key text, p_action text) returns void language plpgsql as $$
@@ -57,7 +62,7 @@ end $$;
 create function pg_temp.budget(p_month date) returns jsonb language sql as $$ select get_budget(pg_temp.v('org-a'), p_month) $$;
 create function pg_temp.item(p_month date, p_key text) returns jsonb language sql as $$
   select e from jsonb_array_elements(pg_temp.budget(p_month) -> 'items') e where e ->> 'id' = pg_temp.v(p_key)::text $$;
-grant execute on function pg_temp.make(text, date, bigint), pg_temp.decide(text, text), pg_temp.budget(date),
+grant execute on function pg_temp.make(text, date, bigint, boolean), pg_temp.mark_budget(text), pg_temp.decide(text, text), pg_temp.budget(date),
   pg_temp.item(date, text) to authenticated;
 
 set local role authenticated;
@@ -81,6 +86,9 @@ select is((request_options(pg_temp.v('org-a')) -> 'budget' ->> 'default_month'):
   'a new request goes in this month by default');
 select pg_temp.make('a');
 select pg_temp.make('b', null, 50000);
+select pg_temp.make('urgent', null, 70000, false);
+select is((get_request(pg_temp.v('urgent')) ->> 'in_budget')::boolean, false, 'a request from the form is an ordinary request');
+select is((get_request(pg_temp.v('a')) ->> 'in_budget')::boolean, true, 'and a budget item says so');
 select is((get_request(pg_temp.v('a')) ->> 'budget_month')::date, pg_temp.month(0), 'and is saved there');
 select pg_temp.make('next', pg_temp.month(1));
 select is((get_request(pg_temp.v('next')) ->> 'budget_month')::date, pg_temp.month(1), 'next month can be chosen');
@@ -92,7 +100,8 @@ select is((get_request(pg_temp.v('a')) ->> 'added_after_budget')::boolean, false
 -- Reading the month.
 select pg_temp.decide('a', 'approve');
 select pg_temp.login(3);
-select is(jsonb_array_length(pg_temp.budget(pg_temp.month(0)) -> 'items'), 2, 'the month lists what was asked for it');
+select is(jsonb_array_length(pg_temp.budget(pg_temp.month(0)) -> 'items'), 2, 'the month lists its budget items, not ordinary requests');
+select is(pg_temp.item(pg_temp.month(0), 'urgent'), null, 'an ordinary request in the same month is left out');
 select is(pg_temp.item(pg_temp.month(0), 'a') ->> 'status', 'approved', 'with each item''s status');
 select is((pg_temp.item(pg_temp.month(0), 'a') -> 'lines' -> 0 ->> 'quantity')::numeric, 2::numeric, 'and its lines');
 select is(pg_temp.item(pg_temp.month(0), 'a') ->> 'department', 'Field', 'and unit');
@@ -118,6 +127,9 @@ select is((request_options(pg_temp.v('org-a')) -> 'budget' ->> 'default_month'):
 select pg_temp.make('late', pg_temp.month(0));
 select ok((get_request(pg_temp.v('late')) ->> 'added_after_budget')::boolean, 'one added to the sent month is marked');
 select is((get_request(pg_temp.v('a')) ->> 'added_after_budget')::boolean, false, 'those that were sent are not');
+select pg_temp.make('urgent-late', pg_temp.month(0), 100000, false);
+select is((get_request(pg_temp.v('urgent-late')) ->> 'added_after_budget')::boolean, false,
+  'an ordinary request after sending is not a late budget item');
 select pg_temp.login(3);
 select ok((pg_temp.item(pg_temp.month(0), 'late') ->> 'added_after_budget')::boolean, 'the budget marks it too');
 
@@ -134,9 +146,13 @@ select is(jsonb_array_length(pg_temp.budget(pg_temp.month(0)) -> 'sends'), 2, 'b
 select pg_temp.login(4);
 select is(import_requests(pg_temp.v('org-a'), jsonb_build_array(jsonb_build_object('title', 'Chairs', 'purpose', 'Hall',
   'department', pg_temp.v('FLD'), 'category', '', 'provision', 'money', 'quantity', '3', 'unit_price_minor', '1000',
-  'needed_by', '', 'supplier', '', 'budget_month', pg_temp.month(2)))) ->> 'count', '1', 'an upload is sent');
+  'needed_by', '', 'supplier', '', 'budget_month', pg_temp.month(2))), null, true) ->> 'count', '1', 'a budget upload is sent');
+select is(import_requests(pg_temp.v('org-a'), jsonb_build_array(jsonb_build_object('title', 'Tables', 'purpose', 'Hall',
+  'department', pg_temp.v('FLD'), 'category', '', 'provision', 'money', 'quantity', '1', 'unit_price_minor', '1000',
+  'needed_by', '', 'supplier', '', 'budget_month', pg_temp.month(2)))) ->> 'count', '1', 'and an ordinary bulk upload');
 select pg_temp.login(3);
-select is(pg_temp.budget(pg_temp.month(2)) -> 'items' -> 0 ->> 'title', 'Chairs', 'into the month chosen for it');
+select is(pg_temp.budget(pg_temp.month(2)) -> 'items' -> 0 ->> 'title', 'Chairs', 'the budget upload goes into the month chosen for it');
+select is(jsonb_array_length(pg_temp.budget(pg_temp.month(2)) -> 'items'), 1, 'the ordinary upload does not');
 
 -- Settings.
 select throws_ok($$ select set_budget_settings(pg_temp.v('org-a'), 15::smallint, 5::smallint) $$, '42501', 'not_allowed',

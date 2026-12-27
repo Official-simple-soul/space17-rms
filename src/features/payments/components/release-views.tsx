@@ -34,7 +34,7 @@ export type PayableRow = {
   isOwn: boolean;
   status: RequestStatus;
   provision: Provision;
-  budgetMonth: string;
+  budgetMonth: string | null;
 };
 
 type Shared = {
@@ -220,7 +220,8 @@ export function PayableView({
               <>
                 <span className="whitespace-nowrap">{r.requester}</span>
                 <span className="text-muted block text-xs whitespace-nowrap">
-                  {r.department} · {formatMonth(r.budgetMonth)}
+                  {r.department}
+                  {r.budgetMonth && ` · ${formatMonth(r.budgetMonth)} budget`}
                 </span>
               </>
             ),

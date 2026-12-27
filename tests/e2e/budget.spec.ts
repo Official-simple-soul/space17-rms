@@ -104,6 +104,15 @@ test("a month's budget is gathered, downloaded and marked as sent", async ({ pag
     ["Printer ink", 2, 15000],
   ]);
   await expect(page.getByRole("link", { name: "Budget", exact: true })).toHaveCount(0);
+  // Budget items show which budget they are in; ordinary requests show a dash.
+  await page.goto(`${base}/requests`);
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("cell", { name: month.label, exact: true })
+      .filter({ visible: true }),
+  ).toHaveCount(2);
+  await page.screenshot({ animations: "disabled", path: "test-results/budget-labels.png" });
 
   // The approver agrees to the fuel.
   const approver = newClient();

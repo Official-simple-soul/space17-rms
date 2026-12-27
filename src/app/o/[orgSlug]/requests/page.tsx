@@ -63,6 +63,7 @@ export default async function RequestsPage({
       />
       {tabs.length > 1 && <LinkTabs label="Request lists" base={base} current={mode} tabs={tabs} />}
       <RequestsView
+        orgId={organisation.id}
         key={mode}
         mode={mode}
         {...requests}

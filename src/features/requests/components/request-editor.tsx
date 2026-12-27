@@ -333,20 +333,22 @@ export function RequestEditor({ orgId, base, currency, request, options }: Props
                 value={neededBy}
                 onChange={(e) => setNeededBy(e.target.value)}
               />
-              <SelectField
-                label="Budget month"
-                name="budgetMonth"
-                hint="Chosen for you. Change it only if you need to."
-                value={budgetMonth}
-                onChange={(e) => setBudgetMonth(e.target.value)}
-              >
-                {months.map((m) => (
-                  <option key={m.month} value={m.month}>
-                    {formatMonth(m.month)}
-                    {m.sent ? " (budget already sent)" : ""}
-                  </option>
-                ))}
-              </SelectField>
+              {request?.in_budget && (
+                <SelectField
+                  label="Budget month"
+                  name="budgetMonth"
+                  hint="Chosen for you. Change it only if you need to."
+                  value={budgetMonth}
+                  onChange={(e) => setBudgetMonth(e.target.value)}
+                >
+                  {months.map((m) => (
+                    <option key={m.month} value={m.month}>
+                      {formatMonth(m.month)}
+                      {m.sent ? " (budget already sent)" : ""}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
             </div>
             <TextField
               label="Where to buy it"

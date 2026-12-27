@@ -100,7 +100,7 @@ export function RequestImport({
       const result = await sendImport(
         orgId,
         good,
-        month,
+        isBudget ? month : null,
         joined ? { title: jobTitle.trim(), purpose: jobPurpose.trim() } : undefined,
       );
       if (!result.ok) {
@@ -216,19 +216,21 @@ export function RequestImport({
               </p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <SelectField
-                label="Budget month"
-                name="budgetMonth"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-              >
-                {budget.months.map((m) => (
-                  <option key={m.month} value={m.month}>
-                    {formatMonth(m.month)}
-                    {m.sent ? " (budget already sent)" : ""}
-                  </option>
-                ))}
-              </SelectField>
+              {isBudget && (
+                <SelectField
+                  label="Budget month"
+                  name="budgetMonth"
+                  value={month}
+                  onChange={(e) => setMonth(e.target.value)}
+                >
+                  {budget.months.map((m) => (
+                    <option key={m.month} value={m.month}>
+                      {formatMonth(m.month)}
+                      {m.sent ? " (budget already sent)" : ""}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
               <ConfirmDialog
                 title={
                   joined
@@ -237,8 +239,10 @@ export function RequestImport({
                 }
                 description={
                   joined
-                    ? `It goes in the ${formatMonth(month)} budget as one request with ${plural(good.length, "item")}, ${formatMoney(total, currency)} in all.`
-                    : `They go in the ${formatMonth(month)} budget. Each one goes to the approver for its ${isBudget ? "unit" : "department"}, like a request you send yourself. Approvers get one notice for the whole upload.`
+                    ? `It goes as one request with ${plural(good.length, "item")}, ${formatMoney(total, currency)} in all.`
+                    : isBudget
+                      ? `They go in the ${formatMonth(month)} budget. Each one goes to the approver for its unit, like a request you send yourself. Approvers get one notice for the whole upload.`
+                      : `Each one goes to the approver for its department, like a request you send yourself. Approvers get one notice for the whole upload.`
                 }
                 trigger={
                   <Button

@@ -39,7 +39,7 @@ export async function listPayable(orgId: string, query: Query) {
       isOwn: r.is_own,
       status: requestStatus.parse(r.status),
       provision: provision.parse(r.provision),
-      budgetMonth: r.budget_month,
+      budgetMonth: r.budget_month ?? null,
     })),
   };
 }

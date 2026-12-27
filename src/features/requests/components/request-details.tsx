@@ -34,12 +34,14 @@ export function RequestDetails({
             )}
           </Term>
           {r.supplier && <Term label="Where to buy it">{r.supplier}</Term>}
-          <Term label="Budget month">
-            {formatMonth(r.budget_month)}
-            {r.added_after_budget && (
-              <span className="text-muted block text-xs">Added after the budget was sent</span>
-            )}
-          </Term>
+          {r.in_budget && (
+            <Term label="Budget">
+              {formatMonth(r.budget_month)}
+              {r.added_after_budget && (
+                <span className="text-muted block text-xs">Added after the budget was sent</span>
+              )}
+            </Term>
+          )}
           {quotes.length > 0 && (
             <Term label="Quotation" className="sm:col-span-2">
               <Files files={quotes} base={filesBase} />

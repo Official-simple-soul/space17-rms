@@ -29,7 +29,7 @@ export default async function BudgetPage({
     <>
       <PageHeader
         title="Budget"
-        description="Each unit's requests for the month. Download the Excel file, send it from your email, then mark it as sent here."
+        description="What each unit sent through Send monthly budget. Other requests are not included. Download the Excel file, send it from your email, then mark it as sent here."
       />
       <LinkTabs
         label="Months"

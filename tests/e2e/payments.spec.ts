@@ -94,6 +94,8 @@ test("finance reviews and releases funds, the approver disburses, staff confirm"
   });
   expect(saved.error).toBeNull();
   const requestId = saved.data.id as string;
+  // A budget item, so it can also be released with the whole budget later.
+  await admin.from("requests").update({ in_budget: true }).eq("id", requestId);
   expect(
     (await staffUser.client.rpc("submit_request", { p_id: requestId, p_lock: 1 })).error,
   ).toBeNull();

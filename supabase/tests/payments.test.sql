@@ -170,6 +170,12 @@ select throws_ok($$ select flag_request(pg_temp.v('own'), pg_temp.lock('own'), '
 select throws_ok($$ select reveal_bank_account(pg_temp.v('own')) $$, '42501', 'own_payment', 'or reveals through it');
 select ok((select is_own from list_payable(pg_temp.v('org-a')) where id = pg_temp.v('own')), 'the queue marks it');
 select is((select to_pay from my_work(pg_temp.v('org-a'))), 2::bigint, 'and does not count it');
+-- Only budget items are released by budget; an ordinary request is released on its own.
+reset role;
+update requests set in_budget = true where id in (pg_temp.v('own'), pg_temp.v('g'), pg_temp.v('r'));
+set local role authenticated;
+select pg_temp.make('urgent', 4, 'SUP');
+select pg_temp.login(3);
 select results_eq($$ select requests, ready, needs_review, amount_minor from list_release_budgets(pg_temp.v('org-a')) $$,
   $$ values (3::bigint, 2::bigint, 0::bigint, 200000::bigint) $$, 'by budget: what is ready to release');
 select is(release_budget(pg_temp.v('org-a'), (select month from list_release_budgets(pg_temp.v('org-a'))),
@@ -178,6 +184,9 @@ select is(pg_temp.st('g'), 'funds_released', 'each request in it');
 select is(pg_temp.st('own'), 'approved', 'except their own');
 select throws_ok($$ select release_budget(pg_temp.v('org-a'), (select month from list_release_budgets(pg_temp.v('org-a'))),
   current_date, 'cash', null, null) $$, '22023', 'nothing_to_release', 'nothing is left');
+select is(pg_temp.st('urgent'), 'approved', 'an ordinary request is not released with the budget');
+select ok(exists (select 1 from list_payable(pg_temp.v('org-a')) where id = pg_temp.v('urgent') and budget_month is null),
+  'it waits in the queue, with no budget');
 insert into t select 'p3', (select (x ->> 'id') from jsonb_array_elements(get_request(pg_temp.v('g')) -> 'payments') x limit 1);
 reset role;
 select throws_ok($$ update payments set status = 'voided' where id = pg_temp.v('p3') $$, '23514', null, 'a void always has who and why');

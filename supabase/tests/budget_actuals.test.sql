@@ -88,6 +88,7 @@ select decide_request((get_request(pg_temp.v('drop')) ->> 'active_step')::uuid, 
 reset role;
 update requests set budget_month = pg_temp.month(-2) where id = pg_temp.v('old');
 update requests set budget_month = pg_temp.month(-1) where id in (pg_temp.v('fuel'), pg_temp.v('drop'));
+update requests set in_budget = true where id in (pg_temp.v('old'), pg_temp.v('fuel'), pg_temp.v('drop'));
 set local role authenticated;
 
 select pg_temp.spend('ink', pg_temp.month(-1) + 3, 500000);

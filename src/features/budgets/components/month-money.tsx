@@ -3,7 +3,6 @@ import Link from "next/link";
 import { DownloadLink } from "@/components/ui/download-link";
 import { Badge, Card, Notice } from "@/components/ui/surface";
 import { formatMoney, formatMonth } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { reportStatusOf, settled, spentOf, type MonthReport } from "../month-report";
 
 /** Each unit's money for the month, and the report for the funder. */
@@ -23,8 +22,8 @@ export function MonthMoney({ slug, report }: { slug: string; report: MonthReport
         <div>
           <h2 className="font-semibold">Money and monthly report</h2>
           <p className="text-muted mt-1 max-w-xl text-sm">
-            What each unit was given and spent in {formatMonth(report.month)}. What&apos;s left is
-            carried into next month.
+            What each unit was given and spent in {formatMonth(report.month)}, and each unit&apos;s
+            report.
           </p>
         </div>
         <DownloadLink href={`/o/${slug}/budget/report?month=${report.month}`} icon={FileArchive}>
@@ -48,11 +47,9 @@ export function MonthMoney({ slug, report }: { slug: string; report: MonthReport
           <thead className="border-line text-muted border-b text-left text-xs">
             <tr>
               <th className="px-5 py-3 font-medium">Unit</th>
-              <th className="px-5 text-right font-medium">Brought forward</th>
               <th className="px-5 text-right font-medium">Given</th>
               <th className="px-5 text-right font-medium">Spent</th>
               <th className="hidden px-5 text-right font-medium md:table-cell">Given back</th>
-              <th className="px-5 text-right font-medium">Carried forward</th>
               <th className="px-5 font-medium">Report</th>
             </tr>
           </thead>
@@ -60,19 +57,10 @@ export function MonthMoney({ slug, report }: { slug: string; report: MonthReport
             {report.units.map((u) => (
               <tr key={u.department}>
                 <td className="px-5 py-3.5 font-medium">{u.department}</td>
-                <td className="px-5 text-right tabular-nums">{money(u.brought_forward_minor)}</td>
                 <td className="px-5 text-right tabular-nums">{money(u.released_minor)}</td>
                 <td className="px-5 text-right tabular-nums">{money(spentOf(u))}</td>
                 <td className="hidden px-5 text-right tabular-nums md:table-cell">
                   {money(u.given_back_minor)}
-                </td>
-                <td
-                  className={cn(
-                    "px-5 text-right font-medium tabular-nums",
-                    u.carried_forward_minor < 0 && "text-brand-strong",
-                  )}
-                >
-                  {money(u.carried_forward_minor)}
                 </td>
                 <td className="px-5">
                   {u.report ? (
@@ -90,17 +78,11 @@ export function MonthMoney({ slug, report }: { slug: string; report: MonthReport
             <tr>
               <td className="px-5 py-3.5">All units</td>
               <td className="px-5 text-right tabular-nums">
-                {money(sum((u) => u.brought_forward_minor))}
-              </td>
-              <td className="px-5 text-right tabular-nums">
                 {money(sum((u) => u.released_minor))}
               </td>
               <td className="px-5 text-right tabular-nums">{money(sum(spentOf))}</td>
               <td className="hidden px-5 text-right tabular-nums md:table-cell">
                 {money(sum((u) => u.given_back_minor))}
-              </td>
-              <td className="px-5 text-right tabular-nums">
-                {money(sum((u) => u.carried_forward_minor))}
               </td>
               <td />
             </tr>

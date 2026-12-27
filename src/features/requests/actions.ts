@@ -148,6 +148,39 @@ export async function decideRequest(_: ActionState, form: FormData): Promise<Act
   };
 }
 
+/** Approves each chosen request in full, as if opened and approved one by one. */
+export async function approveRequests(_: ActionState, form: FormData): Promise<ActionState> {
+  const input = z
+    .object({
+      orgId: z.uuid(),
+      ids: z.array(z.uuid()).min(1, "Choose at least one request.").max(100),
+      comment: z.string().trim().max(1000),
+    })
+    .safeParse({
+      orgId: form.get("orgId"),
+      ids: form.getAll("ids"),
+      comment: form.get("comment") ?? "",
+    });
+  if (!input.success) return invalid(input.error);
+  const { data, error } = await (
+    await createClient()
+  ).rpc("approve_requests", {
+    p_org: input.data.orgId,
+    p_ids: input.data.ids,
+    p_comment: input.data.comment,
+  });
+  refresh();
+  if (error) return failure(error);
+  deliverSoon();
+  const { approved, skipped } = z.object({ approved: z.number(), skipped: z.number() }).parse(data);
+  const count = (n: number) => (n === 1 ? "1 request" : `${n} requests`);
+  const left = skipped
+    ? ` ${count(skipped)} couldn't be approved: your own, or already decided by someone else.`
+    : "";
+  if (!approved) return { ok: false, message: `Nothing was approved.${left}` };
+  return { ok: true, message: `${count(approved)} approved.${left}` };
+}
+
 export async function sendRequestMessage(_: ActionState, form: FormData): Promise<ActionState> {
   const input = messageInput.extend({ id: z.uuid() }).safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);
@@ -455,14 +488,15 @@ const importJob = z.object({
 export async function sendImport(
   orgId: string,
   rows: ImportRow[],
-  budgetMonth: string,
+  /** Only for a budget upload: the month it is for. Anything else is ordinary requests. */
+  budgetMonth: string | null,
   job?: { title: string; purpose: string },
 ): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
   const parsed = z
     .object({
       orgId: z.uuid(),
       rows: z.array(importRow).min(1).max(IMPORT_LIMIT),
-      budgetMonth: z.iso.date(),
+      budgetMonth: z.iso.date().nullable(),
       job: importJob.optional(),
     })
     .safeParse({ orgId, rows, budgetMonth, job });
@@ -488,9 +522,10 @@ export async function sendImport(
       supplier: r.supplier,
       priority: r.priority,
       priority_reason: r.priorityReason,
-      budget_month: parsed.data.budgetMonth,
+      budget_month: parsed.data.budgetMonth ?? "",
     })),
     p_job: parsed.data.job,
+    p_budget: parsed.data.budgetMonth !== null && !parsed.data.job,
   });
   if (error) return { ok: false, message: failure(error).message! };
   deliverSoon();

@@ -28,6 +28,7 @@ export default async function ApprovalsPage({
         description="Requests waiting for you: urgent first, then oldest."
       />
       <RequestsView
+        orgId={organisation.id}
         mode="inbox"
         {...requests}
         view={view}
