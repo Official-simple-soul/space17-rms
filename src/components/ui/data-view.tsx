@@ -73,7 +73,7 @@ function rememberView(value: ListView) {
 
 const PAGE_SIZE = 20;
 const control =
-  "h-10 rounded-control border border-ink/10 bg-paper/70 px-3 text-sm transition hover:border-ink/20 focus-within:border-brand/50";
+  "h-9 rounded-control border border-ink/15 bg-paper px-3 text-sm shadow-xs transition-colors hover:border-ink/25 focus-within:border-brand/60";
 
 /** Standard list: search, filters and sorting live in the URL so a view can be shared. */
 export function DataView<T>({
@@ -194,10 +194,8 @@ export function DataView<T>({
       title={name}
       onClick={() => changeView(value)}
       className={cn(
-        "grid size-8 place-items-center rounded-lg transition",
-        view === value
-          ? "bg-ink text-canvas shadow-sm"
-          : "text-muted hover:text-ink hover:bg-paper/70",
+        "grid size-7 place-items-center rounded-md transition-colors",
+        view === value ? "bg-ink/[0.08] text-ink" : "text-muted hover:text-ink",
       )}
     >
       <Icon className="size-4" aria-hidden />
@@ -223,7 +221,7 @@ export function DataView<T>({
               value={draft}
               onChange={(e) => changeQuery(e.target.value)}
               placeholder="Search"
-              className={cn(control, "h-10 w-full pl-9")}
+              className={cn(control, "w-full pl-9")}
             />
           </label>
           {filters.length > 0 && (
@@ -245,7 +243,7 @@ export function DataView<T>({
                   aria-label="Sort"
                   value={params.get("sort") ?? ""}
                   onChange={(e) => update({ sort: e.target.value })}
-                  className={cn(control, "select-arrow h-10 w-auto max-w-44 truncate pr-9 pl-9")}
+                  className={cn(control, "select-arrow w-auto max-w-44 truncate pr-9 pl-9")}
                 >
                   <option value="">Default order</option>
                   {sortable.flatMap((c) => [
@@ -262,7 +260,7 @@ export function DataView<T>({
             <div
               role="group"
               aria-label="Layout"
-              className="rounded-control border-line bg-paper/50 flex h-10 items-center border p-0.5"
+              className="rounded-control border-line bg-paper flex h-9 items-center border p-0.5"
             >
               {toggle("list", List, "List view")}
               {toggle("grid", LayoutGrid, "Grid view")}
@@ -315,7 +313,7 @@ export function DataView<T>({
           {items.map((row) => (
             <li
               key={rowKey(row)}
-              className="rounded-card lift border-paper/80 bg-paper/55 relative border p-5 shadow-[inset_0_1px_0_var(--color-highlight)]"
+              className="rounded-card lift border-line bg-paper relative border p-5"
             >
               {selection && <div className="absolute top-4 right-4">{tick(row)}</div>}
               {card(row)}
@@ -325,7 +323,7 @@ export function DataView<T>({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-line text-muted bg-paper/40 border-b text-xs">
+            <thead className="border-line text-muted bg-ink/[0.02] border-b text-xs">
               <tr>
                 {selection && (
                   <th scope="col" className="w-10 py-3 pl-3 sm:pl-5">
@@ -350,7 +348,7 @@ export function DataView<T>({
                       scope="col"
                       aria-sort={direction}
                       className={cn(
-                        "px-3 py-3 font-medium whitespace-nowrap sm:px-5",
+                        "px-3 py-2.5 font-medium whitespace-nowrap sm:px-5",
                         c.hideOnMobile && "hidden md:table-cell",
                         c.align && "text-right",
                       )}
@@ -378,13 +376,13 @@ export function DataView<T>({
             </thead>
             <tbody className="divide-line divide-y">
               {items.map((row) => (
-                <tr key={rowKey(row)} className="hover:bg-paper/60 transition-colors">
+                <tr key={rowKey(row)} className="hover:bg-ink/[0.02] transition-colors">
                   {selection && <td className="w-10 py-3.5 pl-3 align-top sm:pl-5">{tick(row)}</td>}
                   {columns.map((c) => (
                     <td
                       key={c.key}
                       className={cn(
-                        "px-3 py-3.5 sm:px-5",
+                        "px-3 py-3 sm:px-5",
                         c.hideOnMobile && "hidden md:table-cell",
                         c.align && "text-right",
                       )}
@@ -455,7 +453,7 @@ function FilterPanel<T>({
           type="button"
           className={cn(
             control,
-            "hover:bg-paper/90 inline-flex h-10 shrink-0 items-center gap-2 font-medium transition-colors",
+            "hover:bg-ink/[0.04] inline-flex shrink-0 items-center gap-2 font-medium transition-colors",
             count > 0 && "border-ink/30",
           )}
         >
@@ -473,7 +471,7 @@ function FilterPanel<T>({
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="rounded-card glass animate-pop-in z-50 w-[min(22rem,calc(100vw-1.5rem))] border p-4 shadow-[0_20px_50px_-20px_rgb(10_10_10/0.35)]"
+          className="rounded-card glass animate-fade z-50 w-[min(22rem,calc(100vw-1.5rem))] border p-4 shadow-lg"
         >
           <div className="space-y-3">
             {choices.map((f) => (

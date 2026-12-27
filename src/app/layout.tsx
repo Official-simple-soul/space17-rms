@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Backdrop } from "@/components/layout/backdrop";
 import { THEME_SCRIPT } from "@/components/theme/theme";
-import { Spotlight } from "@/components/ui/spotlight";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
@@ -36,9 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       {/* Browser extensions (such as ColorZilla) add attributes to <body> before React loads. */}
       <body className="relative isolate min-h-dvh antialiased" suppressHydrationWarning>
-        <Backdrop />
         {children}
-        <Spotlight />
         <Toaster />
       </body>
     </html>

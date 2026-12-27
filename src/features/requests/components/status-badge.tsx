@@ -1,5 +1,27 @@
-import { Badge } from "@/components/ui/surface";
+import { Badge, type BadgeTone } from "@/components/ui/surface";
 import { statusLabel, type Provision, type RequestStatus } from "../schema";
+
+/** Amber waits on someone, blue is moving, green is done, red goes back to the requester. */
+const TONES: Record<RequestStatus, BadgeTone> = {
+  draft: "neutral",
+  pending: "warning",
+  returned: "alert",
+  rejected: "alert",
+  approved: "info",
+  needs_review: "warning",
+  funds_released: "info",
+  part_paid: "info",
+  paid: "info",
+  received: "success",
+  accounted: "success",
+  closed: "success",
+  cancelled: "neutral",
+  handed_over: "info",
+  refund_requested: "warning",
+  refund_approved: "warning",
+  refund_made: "warning",
+  refunded: "success",
+};
 
 export function StatusBadge({
   status,
@@ -8,24 +30,5 @@ export function StatusBadge({
   status: RequestStatus;
   provision?: Provision;
 }) {
-  const tone =
-    status === "returned" ||
-    status === "rejected" ||
-    status === "needs_review" ||
-    status === "refund_requested" ||
-    status === "refund_approved"
-      ? "alert"
-      : [
-            "approved",
-            "funds_released",
-            "part_paid",
-            "paid",
-            "received",
-            "accounted",
-            "closed",
-            "handed_over",
-          ].includes(status)
-        ? "solid"
-        : "neutral";
-  return <Badge tone={tone}>{statusLabel(status, provision)}</Badge>;
+  return <Badge tone={TONES[status]}>{statusLabel(status, provision)}</Badge>;
 }

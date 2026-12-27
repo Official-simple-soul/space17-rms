@@ -45,12 +45,12 @@ export function AppShell({ items, name, email, brand, children }: Props) {
             <span className="block truncate text-sm font-medium">{name}</span>
             <span className="block truncate text-xs text-neutral-400">{email}</span>
           </Link>
-          <ThemeButton className="text-neutral-300 hover:bg-white/10 hover:text-white" />
-          <SignOutButton compact />
+          <ThemeButton className="text-neutral-400 hover:bg-white/10 hover:text-white" />
+          <SignOutButton compact className="text-neutral-400 hover:bg-white/10 hover:text-white" />
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="border-paper/60 bg-paper/65 sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+        <header className="border-line bg-paper sticky top-0 z-20 flex items-center justify-between border-b px-4 py-2.5 lg:hidden">
           {brand ? (
             <div className="min-w-0 flex-1">{brand.header}</div>
           ) : (
@@ -63,7 +63,7 @@ export function AppShell({ items, name, email, brand, children }: Props) {
             <Link href="/account" className="rounded-control px-3 py-2 text-sm font-medium">
               Account
             </Link>
-            <SignOutButton compact />
+            <SignOutButton compact className="text-muted hover:bg-ink/5 hover:text-ink" />
           </div>
         </header>
         <main id="content" className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-8 lg:py-12">
@@ -72,7 +72,7 @@ export function AppShell({ items, name, email, brand, children }: Props) {
       </div>
       <nav
         aria-label="Mobile"
-        className="border-paper/60 bg-paper/70 fixed inset-x-0 bottom-0 z-20 border-t px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-12px_rgb(60_10_15/0.15)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+        className="border-line bg-paper fixed inset-x-0 bottom-0 z-20 border-t px-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <MobileNav items={items} />
       </nav>

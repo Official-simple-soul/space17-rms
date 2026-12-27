@@ -27,10 +27,10 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="animate-rise mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {description && <p className="text-muted mt-1.5 max-w-2xl text-sm">{description}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="text-muted mt-1 max-w-2xl text-sm">{description}</p>}
       </div>
       {action}
     </header>
@@ -48,7 +48,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span className="from-paper to-ink/[0.05] mb-4 grid size-12 place-items-center rounded-2xl bg-gradient-to-br shadow-[inset_0_1px_0_var(--color-highlight),0_6px_16px_-6px_rgb(60_10_15/0.2)]">
+      <span className="border-line text-muted mb-4 grid size-10 place-items-center rounded-lg border">
         <Icon className="size-5" aria-hidden />
       </span>
       <h2 className="font-semibold">{title}</h2>
@@ -57,20 +57,30 @@ export function EmptyState({
   );
 }
 
+export type BadgeTone = "neutral" | "solid" | "alert" | "warning" | "info" | "success";
+
+/** A small label. Colour carries meaning: amber waits, blue moves, green is done, red needs action. */
 export function Badge({
   tone = "neutral",
   children,
 }: {
-  tone?: "neutral" | "solid" | "alert";
+  tone?: BadgeTone;
   children: React.ReactNode;
 }) {
   return (
     <span
       className={cn(
-        "inline-block shrink-0 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap first-letter:uppercase",
-        tone === "neutral" && "bg-ink/[0.06] text-ink/80",
-        tone === "solid" && "bg-ink text-canvas",
-        tone === "alert" && "bg-brand-soft text-brand-strong",
+        "inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset first-letter:uppercase",
+        tone === "neutral" && "bg-ink/[0.04] text-ink/75 ring-ink/10",
+        tone === "solid" && "bg-ink/[0.08] text-ink ring-ink/15",
+        tone === "alert" &&
+          "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-400/10 dark:text-red-300 dark:ring-red-400/25",
+        tone === "warning" &&
+          "bg-amber-50 text-amber-800 ring-amber-600/25 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/25",
+        tone === "info" &&
+          "bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-400/10 dark:text-blue-300 dark:ring-blue-400/25",
+        tone === "success" &&
+          "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/25",
       )}
     >
       {children}
@@ -92,7 +102,7 @@ export function Notice({
         "rounded-control border px-3.5 py-3 text-sm",
         tone === "alert"
           ? "border-brand/20 bg-brand-soft text-brand-strong"
-          : "border-line bg-paper/50",
+          : "border-line bg-paper",
       )}
     >
       {children}

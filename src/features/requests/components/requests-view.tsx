@@ -50,15 +50,15 @@ export function RequestsView({
   departments,
 }: Props) {
   const link = (r: RequestRow) => (
-    <div className="space-y-1">
-      <Link href={`${base}/${r.id}`} className="block font-medium hover:underline">
+    <div>
+      <Link href={`${base}/${r.id}`} className="font-medium hover:underline">
         {r.title}
-        {r.number && <span className="text-muted block text-xs font-normal">{r.number}</span>}
-        {mode !== "mine" && (
-          <span className="text-muted block text-xs font-normal md:hidden">{r.requester}</span>
-        )}
       </Link>
-      <PriorityBadge priority={r.priority} />
+      <div className="text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        {r.number && <span className="whitespace-nowrap">{r.number}</span>}
+        {mode !== "mine" && <span className="md:hidden">{r.requester}</span>}
+        <PriorityBadge priority={r.priority} />
+      </div>
     </div>
   );
   const amount = (r: RequestRow) => (

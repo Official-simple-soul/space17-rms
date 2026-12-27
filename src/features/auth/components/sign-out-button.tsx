@@ -24,7 +24,7 @@ export function SignOutButton({ compact, className }: { compact?: boolean; class
       trigger={
         <Button
           type="button"
-          variant="brand"
+          variant={compact ? "ghost" : "outline"}
           size={compact ? "icon" : "md"}
           className={className}
           aria-label={compact ? "Sign out" : undefined}

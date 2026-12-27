@@ -109,19 +109,13 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               aria-current={active ? "page" : undefined}
               data-tour={`nav-${item.icon}`}
               className={cn(
-                "group rounded-control flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200",
+                "rounded-control flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors duration-150",
                 active
-                  ? "bg-white text-neutral-950 shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] dark:bg-white/12 dark:text-white dark:shadow-none"
-                  : "text-neutral-300 hover:translate-x-0.5 hover:bg-white/[0.08] hover:text-white",
+                  ? "bg-white/[0.1] text-white"
+                  : "text-neutral-400 hover:bg-white/[0.06] hover:text-white",
               )}
             >
-              <Icon
-                className={cn(
-                  "size-4.5 transition-transform duration-300 ease-(--ease-spring) group-hover:scale-110",
-                  active && "text-brand",
-                )}
-                aria-hidden
-              />
+              <Icon className="size-4 shrink-0" aria-hidden />
               {item.label}
               <NavCount count={item.count} flag={item.flag} className="ml-auto" />
             </Link>
