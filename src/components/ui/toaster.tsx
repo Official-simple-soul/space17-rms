@@ -37,10 +37,10 @@ export function Toaster() {
         classNames: {
           // Usable while a side panel is open.
           toast:
-            "pointer-events-auto! rounded-control! gap-3! border! px-4! py-3.5! font-sans! shadow-[0_16px_40px_-12px_rgb(10_10_10/0.45)]! backdrop-blur-xl!",
+            "pointer-events-auto! rounded-control! gap-3! border! px-4! py-3.5! font-sans! shadow-lg!",
           title: "text-sm! font-medium!",
-          success: "bg-neutral-950/90! text-white! border-white/10!",
-          error: "bg-brand/95! text-white! border-white/15!",
+          success: "bg-neutral-900! text-white! border-white/10!",
+          error: "bg-brand! text-white! border-white/15!",
           closeButton: "bg-paper! text-ink! border-line!",
         },
       }}

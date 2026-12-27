@@ -54,7 +54,7 @@ export function LogoForm({ org }: { org: OrgSummary }) {
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <OrgMark org={org} className="border-line size-16 rounded-xl border text-xl" />
+      <OrgMark org={org} className="border-line size-16 rounded-lg border text-xl" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Logo</p>
         <p className="text-muted text-xs">

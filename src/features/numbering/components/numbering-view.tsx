@@ -74,7 +74,7 @@ export function NumberingView({
   return (
     <Card className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-line text-muted bg-paper/40 border-b text-xs">
+        <thead className="border-line text-muted bg-ink/[0.02] border-b text-xs">
           <tr>
             {["Document", "Format", "Restarts"].map((h, i) => (
               <th

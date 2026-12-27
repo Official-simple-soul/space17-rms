@@ -13,7 +13,7 @@ import { PushButton } from "./app-cards";
 export function PushSettings() {
   const device = useDevice();
   const [busy, setBusy] = useState<"test" | "off" | null>(null);
-  if (!device.ready) return <div className="bg-ink/[0.04] h-16 animate-pulse rounded-xl" />;
+  if (!device.ready) return <div className="bg-ink/[0.04] h-16 animate-pulse rounded-lg" />;
   const body = (() => {
     switch (device.push) {
       case "unsupported":

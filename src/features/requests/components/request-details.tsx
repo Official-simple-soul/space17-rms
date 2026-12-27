@@ -51,7 +51,7 @@ export function RequestDetails({
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Items</caption>
-            <thead className="border-line text-muted bg-paper/40 border-b text-xs">
+            <thead className="border-line text-muted bg-ink/[0.02] border-b text-xs">
               <tr>
                 <th scope="col" className="px-3 py-3 font-medium sm:px-5">
                   Item

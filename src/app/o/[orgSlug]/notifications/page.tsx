@@ -43,7 +43,7 @@ export default async function NotificationsPage({
               <li key={n.id}>
                 <Link
                   href={notificationPath(`/o/${orgSlug}`, n.type, n)}
-                  className="hover:bg-paper/60 flex gap-3 px-5 py-4 text-sm"
+                  className="hover:bg-ink/[0.02] flex gap-3 px-5 py-4 text-sm"
                 >
                   <span
                     className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-brand"}`}

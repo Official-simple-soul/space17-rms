@@ -7,7 +7,7 @@ type Step = { label: string; done: boolean; href: string };
 export function SetupChecklist({ steps }: { steps: Step[] }) {
   const done = steps.filter((s) => s.done).length;
   return (
-    <Card className={done < steps.length ? "attention-ring" : undefined}>
+    <Card>
       <div className="border-line border-b p-5">
         <h2 className="font-semibold">Set up your organisation</h2>
         <p className="text-muted mt-1 text-sm">
@@ -22,7 +22,7 @@ export function SetupChecklist({ steps }: { steps: Step[] }) {
           className="bg-ink/[0.07] mt-3 h-1.5 overflow-hidden rounded-full"
         >
           <div
-            className="from-ink to-brand animate-grow h-full origin-left rounded-full bg-gradient-to-r"
+            className="bg-ink h-full rounded-full"
             style={{ width: `${(done / steps.length) * 100}%` }}
           />
         </div>

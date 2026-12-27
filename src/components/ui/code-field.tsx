@@ -86,17 +86,17 @@ export function CodeField({
                 {i === half && <span className="bg-ink/15 h-0.5 w-2.5 shrink-0 rounded-full" />}
                 <div
                   className={cn(
-                    "grid h-13 min-w-0 flex-1 place-items-center rounded-xl border text-xl font-semibold tabular-nums shadow-[inset_0_1px_2px_rgb(10_10_10/0.04)] transition-all duration-200 ease-(--ease-out-soft)",
+                    "rounded-control grid h-13 min-w-0 flex-1 place-items-center border text-xl font-semibold tabular-nums transition-colors duration-150",
                     active
-                      ? "border-brand/60 ring-brand/10 bg-paper -translate-y-0.5 ring-4"
+                      ? "border-brand/60 ring-brand/15 bg-paper ring-2"
                       : digit
-                        ? "border-ink/20 bg-paper/90"
-                        : "border-ink/10 bg-paper/60",
+                        ? "border-ink/25 bg-paper"
+                        : "border-ink/15 bg-paper",
                     invalid && !active && "border-brand/50",
                   )}
                 >
                   {digit ? (
-                    <span className="animate-digit">{digit}</span>
+                    <span>{digit}</span>
                   ) : (
                     active && <span className="bg-brand animate-caret h-6 w-0.5 rounded-full" />
                   )}

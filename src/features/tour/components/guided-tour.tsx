@@ -162,19 +162,17 @@ export function GuidedTour({
         <div
           aria-hidden
           data-spot={step.target}
-          className="pointer-events-none fixed rounded-2xl shadow-[0_0_0_9999px_rgb(10_10_10/0.55)] ring-2 ring-white/80 transition-all duration-500 ease-(--ease-out-soft)"
+          className="pointer-events-none fixed rounded-lg shadow-[0_0_0_9999px_rgb(10_10_10/0.55)] ring-2 ring-white/80 transition-all duration-300 ease-out"
           style={box}
-        >
-          <span className="animate-halo absolute inset-0 rounded-2xl" />
-        </div>
+        ></div>
       ) : (
-        <div aria-hidden className="bg-ink/55 absolute inset-0 backdrop-blur-[2px]" />
+        <div aria-hidden className="bg-ink/55 absolute inset-0" />
       )}
       <div
         key={index}
         // Shown once its position is known, so it doesn't jump.
         className={cn(
-          "rounded-card border-paper/70 bg-paper/90 fixed border p-5 shadow-[0_30px_80px_-20px_rgb(60_10_15/0.45)] backdrop-blur-2xl",
+          "rounded-card border-line bg-paper fixed border p-5 shadow-xl",
           ready ? "animate-rise" : "invisible",
         )}
         style={place(box)}

@@ -444,10 +444,10 @@ function PriorityChoice({
           <label
             key={key}
             className={cn(
-              "rounded-control has-focus-visible:ring-brand/30 cursor-pointer border p-3 transition-all duration-200 has-focus-visible:ring-4",
+              "rounded-control has-focus-visible:ring-brand/30 cursor-pointer border p-3 transition-all duration-200 has-focus-visible:ring-2",
               value === key
-                ? "border-brand/50 ring-brand/10 bg-paper ring-4"
-                : "border-ink/10 hover:border-ink/20 bg-paper/60 hover:bg-paper/80",
+                ? "border-brand/50 ring-brand/15 bg-paper ring-2"
+                : "border-ink/15 hover:border-ink/25 bg-paper",
             )}
           >
             <input
@@ -490,8 +490,8 @@ function ProvisionChoice({
               className={cn(
                 "rounded-control flex cursor-pointer gap-3 border p-3 transition-all duration-200 sm:flex-col sm:gap-2",
                 chosen
-                  ? "border-brand/50 ring-brand/10 bg-paper ring-4"
-                  : "border-ink/10 hover:border-ink/20 bg-paper/60 hover:bg-paper/80",
+                  ? "border-brand/50 ring-brand/15 bg-paper ring-2"
+                  : "border-ink/15 hover:border-ink/25 bg-paper",
               )}
             >
               <input
@@ -504,7 +504,7 @@ function ProvisionChoice({
               />
               <span
                 className={cn(
-                  "grid size-9 shrink-0 place-items-center rounded-xl transition-colors",
+                  "grid size-9 shrink-0 place-items-center rounded-lg transition-colors",
                   chosen ? "bg-brand text-white" : "bg-ink/[0.05] text-muted",
                 )}
               >

@@ -20,53 +20,17 @@
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Motion stays short and still: things fade in, nothing bounces or slides. */
   --animate-rise: fade 0.15s ease-out both;
   --animate-fade: fade 0.15s ease-out both;
-  --animate-panel-in: panel-in 0.4s var(--ease-out-soft) both;
-  --animate-sheet-in: sheet-in 0.4s var(--ease-out-soft) both;
+  --animate-panel-in: panel-in 0.2s ease-out both;
+  --animate-sheet-in: sheet-in 0.2s ease-out both;
   --animate-pop-in: pop-in 0.15s ease-out both;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-digit: digit 0.3s var(--ease-spring) both;
   --animate-caret: caret 1s steps(1) infinite;
   --animate-shake: shake 0.4s var(--ease-out-soft);
-  --animate-grow: grow 0.3s ease-out both;
-  --animate-pop: fade 0.15s ease-out both;
-  --animate-halo: none;
 
-  @keyframes grow {
-    from {
-      transform: scaleX(0);
-    }
-  }
-  @keyframes pop {
-    from {
-      opacity: 0;
-      transform: scale(0.3) rotate(-20deg);
-    }
-  }
-  @keyframes halo {
-    0% {
-      box-shadow:
-        0 6px 16px -6px rgb(163 13 26 / 0.7),
-        0 0 0 0 rgb(163 13 26 / 0.35);
-    }
-    70%,
-    100% {
-      box-shadow:
-        0 6px 16px -6px rgb(163 13 26 / 0.7),
-        0 0 0 10px rgb(163 13 26 / 0);
-    }
-  }
-
-  @keyframes digit {
-    from {
-      opacity: 0;
-      transform: translateY(6px) scale(0.6);
-    }
-  }
   @keyframes caret {
     50% {
       opacity: 0;
@@ -83,12 +47,6 @@
     }
   }
 
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
   @keyframes fade {
     from {
       opacity: 0;
@@ -222,17 +180,6 @@
   animation: var(--animate-shimmer);
 }
 
-/* Draws the eye to something unfinished. */
-.attention-ring {
-  outline: 2px solid transparent;
-  outline-offset: 4px;
-  animation: attention-ring 2.8s ease-in-out infinite;
-}
-@keyframes attention-ring {
-  50% {
-    outline-color: rgb(163 13 26 / 0.28);
-  }
-}
 .attention-flash {
   animation: attention-flash 1.8s ease-out;
 }

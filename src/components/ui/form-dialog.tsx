@@ -37,14 +37,14 @@ export function FormDialog({
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="data-[state=open]:animate-fade fixed inset-0 z-40 bg-black/25 backdrop-blur-[3px]" />
+        <Dialog.Overlay className="data-[state=open]:animate-fade fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
           // Closing a toast shouldn't close the panel behind it.
           onInteractOutside={(event) => {
             if ((event.target as Element).closest("[data-sonner-toaster]")) event.preventDefault();
           }}
-          className="data-[state=open]:animate-panel-in border-paper/70 bg-paper/80 fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l text-left shadow-[0_0_60px_-12px_rgb(60_10_15/0.35)] backdrop-blur-2xl"
+          className="data-[state=open]:animate-panel-in border-line bg-paper fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l text-left shadow-xl"
         >
           <header className="border-line flex items-start justify-between gap-4 border-b p-5">
             <div>

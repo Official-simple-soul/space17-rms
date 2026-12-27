@@ -54,7 +54,7 @@ export function OrgMenu({ current, organisations, inverse = false }: Props) {
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="rounded-card glass animate-pop-in z-50 w-[min(18rem,calc(100vw-1.5rem))] border p-1.5 shadow-[0_20px_50px_-20px_rgb(10_10_10/0.35)]"
+          className="rounded-card glass animate-fade z-50 w-[min(18rem,calc(100vw-1.5rem))] border p-1.5 shadow-lg"
         >
           <p className="text-muted px-2.5 pt-1.5 pb-2 text-xs font-medium">Your organisations</p>
           <ul>

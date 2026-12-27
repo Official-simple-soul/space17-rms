@@ -16,7 +16,7 @@ const thing = (d: DeviceState) =>
 /** Looks like the button or menu row Safari shows, so people know what to tap. */
 function SafariChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="bg-paper border-ink/10 mx-0.5 inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 align-middle text-[13px] font-medium whitespace-nowrap shadow-[0_1px_2px_rgb(10_10_10/0.08)]">
+    <span className="bg-paper border-ink/10 mx-0.5 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 align-middle text-[13px] font-medium whitespace-nowrap">
       {children}
     </span>
   );
@@ -36,7 +36,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 /** The steps Apple requires: Safari has no install button for websites. */
 function IosSteps({ push }: { push: boolean }) {
   return (
-    <ol className="bg-ink/[0.035] space-y-3 rounded-2xl p-4">
+    <ol className="bg-ink/[0.03] space-y-3 rounded-lg p-4">
       <Step n={1}>
         Tap the Share button{" "}
         <SafariChip>
@@ -80,7 +80,7 @@ function InstallCard({ device }: { device: DeviceState }) {
           width={52}
           height={52}
           unoptimized
-          className="size-13 shrink-0 rounded-[14px] shadow-[0_8px_20px_-8px_rgb(10_10_10/0.5)]"
+          className="size-13 shrink-0 rounded-[14px] shadow-sm"
         />
         <div className="min-w-0">
           <h2 className="font-semibold">Get the space17 RMS app</h2>
@@ -95,7 +95,7 @@ function InstallCard({ device }: { device: DeviceState }) {
         </div>
       )}
       {device.platform === "mac-safari" && (
-        <p className="bg-ink/[0.035] mt-4 rounded-2xl p-4 text-sm leading-7">
+        <p className="bg-ink/[0.03] mt-4 rounded-lg p-4 text-sm leading-7">
           In Safari&apos;s menu bar, choose <SafariChip>File</SafariChip> then{" "}
           <SafariChip>Add to Dock</SafariChip>
         </p>
@@ -143,8 +143,8 @@ export function PushButton({ label = "Turn on notifications" }: { label?: string
 function PushCard({ device }: { device: DeviceState }) {
   return (
     <Card className="flex items-start gap-4 p-5 sm:items-center sm:gap-5 sm:p-6">
-      <span className="bg-brand-soft text-brand relative grid size-14 shrink-0 place-items-center rounded-2xl">
-        <Bell className="size-7" aria-hidden />
+      <span className="bg-brand-soft text-brand relative grid size-11 shrink-0 place-items-center rounded-lg">
+        <Bell className="size-5" aria-hidden />
         <span className="bg-brand absolute top-3 right-3.5 size-2.5 rounded-full ring-2 ring-white dark:ring-neutral-900" />
       </span>
       <div className="min-w-0 flex-1">

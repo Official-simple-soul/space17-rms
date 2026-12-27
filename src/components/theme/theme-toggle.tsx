@@ -101,7 +101,7 @@ export function ThemeChoice() {
             "rounded-control inline-flex h-10 items-center gap-2 border px-3.5 text-sm font-medium transition-colors",
             theme === value
               ? "border-brand/50 bg-brand-soft text-brand-strong"
-              : "border-ink/10 bg-paper/60 hover:bg-paper/90",
+              : "border-ink/15 bg-paper hover:bg-ink/[0.04]",
           )}
         >
           <Icon className="size-4" aria-hidden />

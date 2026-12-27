@@ -317,8 +317,8 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           className="group rounded-card mb-6 block focus-visible:outline-offset-4"
         >
           <Card className="lift border-brand/30 bg-brand-soft flex items-center gap-5 p-5 sm:p-6">
-            <span className="text-brand ring-brand/20 relative grid size-14 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 transition-transform duration-300 ease-(--ease-spring) group-hover:scale-105 group-hover:rotate-3 dark:bg-white/10">
-              <Landmark className="size-7" aria-hidden />
+            <span className="text-brand ring-brand/20 relative grid size-11 shrink-0 place-items-center rounded-lg bg-white ring-1 dark:bg-white/10">
+              <Landmark className="size-5" aria-hidden />
               <span className="bg-brand absolute -top-1 -right-1 size-3.5 rounded-full ring-2 ring-white dark:ring-neutral-900" />
             </span>
             <span className="min-w-0 flex-1">
@@ -331,10 +331,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
                 your account. It takes a minute, and your account number is kept encrypted.
               </span>
             </span>
-            <ChevronRight
-              className="text-brand size-5 shrink-0 transition-transform group-hover:translate-x-1"
-              aria-hidden
-            />
+            <ChevronRight className="text-brand size-5 shrink-0" aria-hidden />
           </Card>
         </Link>
       )}
@@ -346,8 +343,8 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           className="group rounded-card mb-6 block focus-visible:outline-offset-4"
         >
           <Card className="lift flex items-center gap-5 p-5 sm:p-6">
-            <span className="from-brand grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br to-[#c01526] text-white shadow-[0_8px_20px_-8px_rgb(163_13_26/0.7)] transition-transform duration-300 ease-(--ease-spring) group-hover:scale-105 group-hover:-rotate-3">
-              <Plus className="size-7" aria-hidden />
+            <span className="bg-brand grid size-11 shrink-0 place-items-center rounded-lg text-white">
+              <Plus className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-semibold">Ask for something</span>
@@ -355,10 +352,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
                 Say what you need and why. Someone will approve it.
               </span>
             </span>
-            <ChevronRight
-              className="text-muted size-5 shrink-0 transition-transform group-hover:translate-x-1"
-              aria-hidden
-            />
+            <ChevronRight className="text-muted size-5 shrink-0" aria-hidden />
           </Card>
         </Link>
       )}
@@ -368,13 +362,11 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
             <Card className="lift h-full p-4 sm:p-5">
               <div className="text-muted flex items-start justify-between gap-2 text-sm">
                 {label}
-                <span className="bg-brand-soft text-brand grid size-8 place-items-center rounded-xl transition-transform duration-300 ease-(--ease-spring) group-hover:scale-110 group-hover:-rotate-6">
+                <span className="bg-brand-soft text-brand grid size-8 place-items-center rounded-lg">
                   <Icon className="size-4" aria-hidden />
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight tabular-nums sm:mt-5 sm:text-3xl">
-                {value}
-              </p>
+              <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
             </Card>
           </Link>
         ))}
@@ -382,7 +374,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]"
           <Card key={label} className="h-full p-4 sm:p-5">
             <div className="text-muted flex items-start justify-between gap-2 text-sm">
               {label}
-              <span className="bg-ink/[0.05] grid size-8 place-items-center rounded-xl">
+              <span className="bg-ink/[0.05] grid size-8 place-items-center rounded-lg">
                 <Icon className="size-4" aria-hidden />
               </span>
             </div>

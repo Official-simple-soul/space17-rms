@@ -19,20 +19,14 @@ export function SetupNudge({ left }: { left: number }) {
     <button
       type="button"
       onClick={show}
-      className="glass group inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-transform duration-200 hover:-translate-y-0.5 active:scale-95"
+      className="glass rounded-control hover:bg-ink/[0.04] inline-flex h-9 items-center gap-2 border px-3.5 text-sm font-medium transition-colors"
     >
-      <span className="relative flex size-2.5" aria-hidden>
-        <span className="bg-brand absolute inset-0 animate-ping rounded-full opacity-60" />
-        <span className="bg-brand relative size-2.5 rounded-full" />
-      </span>
+      <span className="bg-brand size-2 rounded-full" aria-hidden />
       Finish setting up
       <span className="text-muted">
         · {left} {left === 1 ? "step" : "steps"} left
       </span>
-      <ArrowDown
-        className="text-muted size-4 transition-transform group-hover:translate-y-0.5"
-        aria-hidden
-      />
+      <ArrowDown className="text-muted size-4" aria-hidden />
     </button>
   );
 }

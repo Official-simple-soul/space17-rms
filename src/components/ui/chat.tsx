@@ -74,7 +74,7 @@ export function Chat({ messages, send, fields, canSend, askLabel, empty, placeho
   return (
     <div className="space-y-4">
       {messages.length === 0 ? (
-        <div className="text-muted bg-paper/50 flex items-center gap-3 rounded-xl p-4 text-sm">
+        <div className="text-muted bg-ink/[0.03] flex items-center gap-3 rounded-lg p-4 text-sm">
           <MessagesSquare className="size-5 shrink-0" aria-hidden />
           {empty}
         </div>
@@ -92,10 +92,8 @@ export function Chat({ messages, send, fields, canSend, askLabel, empty, placeho
               </span>
               <div
                 className={cn(
-                  "animate-rise max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line",
-                  m.mine
-                    ? "bg-ink text-canvas rounded-br-md shadow-[0_6px_16px_-8px_rgb(10_10_10/0.5)]"
-                    : "border-paper bg-paper/85 rounded-bl-md border shadow-[0_4px_14px_-8px_rgb(60_10_15/0.25)]",
+                  "animate-rise max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line",
+                  m.mine ? "bg-ink text-canvas" : "border-line bg-paper border",
                   m.question && !m.mine && "ring-brand/25 ring-2",
                 )}
               >
@@ -124,7 +122,7 @@ export function Chat({ messages, send, fields, canSend, askLabel, empty, placeho
           <label htmlFor={id} className="sr-only">
             Your message
           </label>
-          <div className="focus-within:border-brand/50 focus-within:ring-brand/10 border-ink/10 bg-paper/80 flex items-end gap-2 rounded-2xl border p-2 transition focus-within:ring-4">
+          <div className="focus-within:border-brand/60 focus-within:ring-brand/15 border-ink/15 bg-paper flex items-end gap-2 rounded-lg border p-2 transition-colors focus-within:ring-2">
             <textarea
               id={id}
               name="body"
@@ -143,7 +141,7 @@ export function Chat({ messages, send, fields, canSend, askLabel, empty, placeho
               loading={pending}
               disabled={!draft.trim()}
               aria-label={asking ? "Send question" : "Send"}
-              className="rounded-xl"
+              className="rounded-lg"
             >
               {!pending && <SendHorizontal className="size-4" aria-hidden />}
             </Button>
