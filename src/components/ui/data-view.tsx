@@ -260,7 +260,7 @@ export function DataView<T>({
             <div
               role="group"
               aria-label="Layout"
-              className="rounded-control border-line bg-paper flex h-9 items-center border p-0.5"
+              className="rounded-control border-line bg-paper hidden h-9 items-center border p-0.5 md:flex"
             >
               {toggle("list", List, "List view")}
               {toggle("grid", LayoutGrid, "Grid view")}
@@ -308,93 +308,108 @@ export function DataView<T>({
             Clear filters
           </Button>
         </div>
-      ) : view === "grid" ? (
-        <ul className="stagger grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((row) => (
-            <li
-              key={rowKey(row)}
-              className="rounded-card lift border-line bg-paper relative border p-5"
-            >
-              {selection && <div className="absolute top-4 right-4">{tick(row)}</div>}
-              {card(row)}
-            </li>
-          ))}
-        </ul>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-line text-muted bg-ink/[0.02] border-b text-xs">
-              <tr>
-                {selection && (
-                  <th scope="col" className="w-10 py-3 pl-3 sm:pl-5">
-                    <input
-                      type="checkbox"
-                      className="accent-brand size-4 align-middle"
-                      aria-label="Choose all on this page"
-                      disabled={choosable.length === 0}
-                      checked={allChosen}
-                      onChange={(e) => selection.onChange(choosable, e.target.checked)}
-                    />
-                  </th>
-                )}
-                {columns.map((c) => {
-                  const direction =
-                    sort?.key === c.key ? (sort.desc ? "descending" : "ascending") : undefined;
-                  const Icon =
-                    direction === "ascending" ? ArrowUp : direction ? ArrowDown : ChevronsUpDown;
-                  return (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      aria-sort={direction}
-                      className={cn(
-                        "px-3 py-2.5 font-medium whitespace-nowrap sm:px-5",
-                        c.hideOnMobile && "hidden md:table-cell",
-                        c.align && "text-right",
-                      )}
-                    >
-                      {c.sort ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update({ sort: direction === "ascending" ? `-${c.key}` : c.key })
-                          }
-                          className="hover:text-ink inline-flex items-center gap-1"
+        <>
+          {/* Phones always get cards: a table is too cramped there. */}
+          <ul
+            className={cn(
+              "stagger grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3",
+              view === "list" && "md:hidden",
+            )}
+          >
+            {items.map((row) => (
+              <li
+                key={rowKey(row)}
+                className="rounded-card lift border-line bg-paper relative border p-5"
+              >
+                {selection && <div className="absolute top-4 right-4">{tick(row)}</div>}
+                {card(row)}
+              </li>
+            ))}
+          </ul>
+          {view === "list" && (
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="border-line text-muted bg-ink/[0.02] border-b text-xs">
+                  <tr>
+                    {selection && (
+                      <th scope="col" className="w-10 py-3 pl-3 sm:pl-5">
+                        <input
+                          type="checkbox"
+                          className="accent-brand size-4 align-middle"
+                          aria-label="Choose all on this page"
+                          disabled={choosable.length === 0}
+                          checked={allChosen}
+                          onChange={(e) => selection.onChange(choosable, e.target.checked)}
+                        />
+                      </th>
+                    )}
+                    {columns.map((c) => {
+                      const direction =
+                        sort?.key === c.key ? (sort.desc ? "descending" : "ascending") : undefined;
+                      const Icon =
+                        direction === "ascending"
+                          ? ArrowUp
+                          : direction
+                            ? ArrowDown
+                            : ChevronsUpDown;
+                      return (
+                        <th
+                          key={c.key}
+                          scope="col"
+                          aria-sort={direction}
+                          className={cn(
+                            "px-3 py-2.5 font-medium whitespace-nowrap sm:px-5",
+                            c.hideOnMobile && "hidden md:table-cell",
+                            c.align && "text-right",
+                          )}
                         >
-                          {c.header}
-                          <Icon className="size-3.5" aria-hidden />
-                        </button>
-                      ) : c.header ? (
-                        c.header
-                      ) : (
-                        <span className="sr-only">Actions</span>
+                          {c.sort ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                update({ sort: direction === "ascending" ? `-${c.key}` : c.key })
+                              }
+                              className="hover:text-ink inline-flex items-center gap-1"
+                            >
+                              {c.header}
+                              <Icon className="size-3.5" aria-hidden />
+                            </button>
+                          ) : c.header ? (
+                            c.header
+                          ) : (
+                            <span className="sr-only">Actions</span>
+                          )}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-line divide-y">
+                  {items.map((row) => (
+                    <tr key={rowKey(row)} className="hover:bg-ink/[0.02] transition-colors">
+                      {selection && (
+                        <td className="w-10 py-3.5 pl-3 align-top sm:pl-5">{tick(row)}</td>
                       )}
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody className="divide-line divide-y">
-              {items.map((row) => (
-                <tr key={rowKey(row)} className="hover:bg-ink/[0.02] transition-colors">
-                  {selection && <td className="w-10 py-3.5 pl-3 align-top sm:pl-5">{tick(row)}</td>}
-                  {columns.map((c) => (
-                    <td
-                      key={c.key}
-                      className={cn(
-                        "px-3 py-3 sm:px-5",
-                        c.hideOnMobile && "hidden md:table-cell",
-                        c.align && "text-right",
-                      )}
-                    >
-                      {c.cell(row)}
-                    </td>
+                      {columns.map((c) => (
+                        <td
+                          key={c.key}
+                          className={cn(
+                            "px-3 py-3 sm:px-5",
+                            c.hideOnMobile && "hidden md:table-cell",
+                            c.align && "text-right",
+                          )}
+                        >
+                          {c.cell(row)}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
 
       {found.length > 0 && (

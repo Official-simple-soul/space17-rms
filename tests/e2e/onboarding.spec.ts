@@ -163,7 +163,7 @@ test("superadmin invites an organisation and its admin sets it up", async ({ pag
   await expect(owner.getByRole("heading", { name: "Settings" })).toBeVisible();
   await owner.screenshot({ animations: "disabled", path: "test-results/settings-receipts.png" });
   await owner.goto(`/o/${slug}/audit`);
-  await expect(owner.getByText("Organisation updated").first()).toBeVisible();
+  await expect(owner.getByRole("row", { name: /Organisation updated/ }).first()).toBeVisible();
   await owner.goto(`/o/${slug}/members`);
   await expect(owner.getByRole("row", { name: /Ada Owner.*Organisation admin/ })).toBeVisible();
 

@@ -66,7 +66,8 @@ export function AppShell({ items, name, email, brand, children }: Props) {
             <SignOutButton compact className="text-muted hover:bg-ink/5 hover:text-ink" />
           </div>
         </header>
-        <main id="content" className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-8 lg:py-12">
+        {/* Full width, so tables have room on wide screens. */}
+        <main id="content" className="px-4 py-8 pb-28 sm:px-8 lg:py-12">
           {children}
         </main>
       </div>

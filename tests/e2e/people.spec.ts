@@ -130,7 +130,10 @@ test("admin organises departments, roles and people", async ({ page, browser }) 
     );
   }
   await page.goto(`${base}/members`);
-  await expect(page.getByRole("table")).toBeVisible();
+  // Phones get cards rather than a table, and no list/grid switch.
+  await expect(page.getByRole("table")).toBeHidden();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ada Owner" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Layout" })).toBeHidden();
   for (const select of await page.locator("main select:visible").all())
     expect((await select.boundingBox())!.width).toBeGreaterThan(100);
   await page.screenshot({ animations: "disabled", path: "test-results/mobile-people.png" });

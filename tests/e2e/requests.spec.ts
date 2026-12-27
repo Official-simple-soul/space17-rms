@@ -211,7 +211,12 @@ test("staff ask, the department approver returns, reduces and approves", async (
     .getByRole("navigation", { name: "Mobile" })
     .getByRole("link", { name: /Approvals/ })
     .click();
-  await expect(approver.getByRole("row", { name: /Printer paper and ink.*Urgent/ })).toBeVisible();
+  await expect(
+    approver
+      .getByRole("listitem")
+      .filter({ hasText: "Printer paper and ink" })
+      .filter({ hasText: "Urgent" }),
+  ).toBeVisible();
   await approver.screenshot({ animations: "disabled", path: "test-results/m-approvals.png" });
   await approver.getByRole("link", { name: /Printer paper and ink/ }).click();
   await approver.getByRole("button", { name: "Return", exact: true }).click();
