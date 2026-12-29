@@ -43,7 +43,7 @@ export function LineConversation({
         send={sendLineMessage}
         fields={{ line: line.id }}
         canSend={line.can_message}
-        empty="Ask the department about this expense. They'll be told."
+        empty="Ask the unit about this expense. They'll be told."
         placeholder={canReview ? "Ask a question" : "Write your answer"}
       />
       {canReview && t && t.status !== "resolved" && (
@@ -123,7 +123,7 @@ export function ReviewPanel({ report: r }: { report: ReportDetail }) {
         )}
       </ActionForm>
       <FormDialog
-        label="Return to the department"
+        label="Return to the unit"
         title="Return this report"
         description="The head can change it and send it again."
         variant="outline"

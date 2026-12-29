@@ -12,7 +12,6 @@ import {
 import { ReportEditor } from "@/features/reports/components/report-editor";
 import { Adjustments } from "@/features/reports/components/adjustments";
 import { ReviewPanel } from "@/features/reports/components/report-review";
-import { VoucherGaps } from "@/features/reports/components/voucher-gaps";
 import { BudgetComparison } from "@/features/reports/components/budget-comparison";
 import { ReportStatusBadge } from "@/features/reports/components/report-status";
 import { getReport } from "@/features/reports/repository";
@@ -78,7 +77,6 @@ export default async function ReportPage({ params }: PageProps<"/o/[orgSlug]/rep
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <ReportLines report={report} base={base} />
-          <VoucherGaps report={report} />
           <BudgetComparison report={report} />
         </div>
         <div className="space-y-6 lg:sticky lg:top-6">

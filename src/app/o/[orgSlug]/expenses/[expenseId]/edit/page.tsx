@@ -56,6 +56,7 @@ export default async function EditExpensePage({
         base={base}
         currency={details.currency}
         receiptFrom={details.receipt_required_from_minor}
+        receiptsOptionalBefore={details.receipts_optional_before}
         today={todayIn(details.timezone)}
         expense={expense}
         units={units}

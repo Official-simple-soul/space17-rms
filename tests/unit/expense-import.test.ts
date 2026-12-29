@@ -77,28 +77,42 @@ describe("checking rows", () => {
       ...choices,
       departments: [...choices.departments, { id: "fld", name: "Field" }],
     };
-    expect(check({}, several).errors).toEqual(["Choose the department."]);
+    expect(check({}, several).errors).toEqual(["Choose the unit."]);
     expect(check({ department: "Store" }, several).errors).toEqual([
-      `"Store" isn't one of your departments.`,
+      `"Store" isn't one of your units.`,
     ]);
     expect(check({ department: "kitchen" }, several).errors).toEqual([]);
   });
-  it("needs a receipt from the set amount, and a number for our vouchers", () => {
+  it("needs a receipt from the set amount, but not a voucher number", () => {
     expect(check({ amount: 20000, receipt: "No", reason: "Market stall" }).errors).toEqual([
       "A receipt is needed from ₦20,000.00. Answer Yes and add it after uploading.",
     ]);
     expect(check({ kind: "" }).errors).toEqual(["Choose Receipt or Voucher under Receipt type."]);
-    expect(check({ kind: "Voucher" }).errors).toEqual(["Add the voucher number."]);
-    expect(check({ kind: "Voucher", voucher: "0123" })).toMatchObject({
-      errors: [],
-      receiptKind: "voucher",
-      voucher: "123",
-    });
+    expect(check({ kind: "Voucher" })).toMatchObject({ errors: [], receiptKind: "voucher" });
+  });
+  it("lets anything bought in the grace period go without a receipt", () => {
+    const row = (date: string) =>
+      checkRows(
+        [
+          {
+            row: 2,
+            cells: { ...good, date, amount: 50000, receipt: "No", reason: "None given" } as never,
+          },
+        ],
+        choices,
+        "2027-01-05",
+        2_000_000,
+        "2027-01-01",
+      )[0].errors;
+    expect(row("2026-12-31")).toEqual([]);
+    expect(row("2027-01-02")).toHaveLength(1);
   });
   it("still reads sheets filled in with the old words", () => {
-    expect(check({ funding: "Department funds", kind: "Our voucher", voucher: "7" })).toMatchObject(
-      { errors: [], funding: "department", receiptKind: "voucher" },
-    );
+    expect(check({ funding: "Department funds", kind: "Our voucher" })).toMatchObject({
+      errors: [],
+      funding: "department",
+      receiptKind: "voucher",
+    });
     expect(check({ funding: "Staff's own money", kind: "Seller's receipt" })).toMatchObject({
       errors: [],
       funding: "personal",
@@ -124,7 +138,7 @@ describe("the template", () => {
     await book.xlsx.load(template as never);
     const sheet = book.getWorksheet("Expenses")!;
     expect(sheet.getRow(1).values).toContain("Amount (NGN)");
-    expect(sheet.getRow(1).values).not.toContain("Department");
+    expect(sheet.getRow(1).values).not.toContain("Unit");
     sheet.getRow(2).values = [
       new Date(Date.UTC(2026, 10, 20)),
       "Rice",
@@ -150,6 +164,14 @@ describe("the template", () => {
       [2, "Rice", 1500],
       [4, "Beans", 1500],
     ]);
+  });
+  it("still reads sheets with the old Department heading", async () => {
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("Expenses");
+    sheet.getRow(1).values = ["Date", "What it was for", "Amount (NGN)", "Department"];
+    sheet.getRow(2).values = [new Date(Date.UTC(2026, 10, 20)), "Rice", 1500, "Kitchen"];
+    const read = await readSheet(new Uint8Array(await book.xlsx.writeBuffer()));
+    expect(read.ok && read.rows[0].cells.department).toBe("Kitchen");
   });
   it("refuses files that aren't spreadsheets", async () => {
     expect(unpackedSize(new TextEncoder().encode("hello"))).toBeNull();

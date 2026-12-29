@@ -65,7 +65,7 @@ export default async function ExpensesPage({
             {creates && (
               <Link href={`${base}/import`} className={buttonStyles({ variant: "outline" })}>
                 <FileSpreadsheet className="size-4" aria-hidden />
-                Add from Excel
+                Add bulk expenses
               </Link>
             )}
             {creates && (

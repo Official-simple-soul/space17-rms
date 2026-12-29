@@ -53,7 +53,6 @@ export async function saveExpense(input: Draft): Promise<SaveResult> {
     p_items: v.items,
     p_lock: v.lock as number,
     p_receipt_kind: v.receiptKind as string,
-    p_voucher: v.voucher as number,
   });
   if (error)
     return {
@@ -213,7 +212,7 @@ export async function previewImport(form: FormData): Promise<ImportPreview> {
     getOrganisation(org.data),
   ]);
   if (!choices.departments.length)
-    return { ok: false, message: "Ask an admin to add you to a department first." };
+    return { ok: false, message: "Ask an admin to add you to a unit first." };
   return {
     ok: true,
     rows: checkRows(
@@ -221,6 +220,7 @@ export async function previewImport(form: FormData): Promise<ImportPreview> {
       choices,
       todayIn(details.timezone),
       details.receipt_required_from_minor,
+      details.receipts_optional_before,
     ),
   };
 }
@@ -235,7 +235,6 @@ const importRow = z.object({
   funding,
   noReceipt: z.boolean(),
   receiptKind: z.enum(["seller", "voucher"]).nullable(),
-  voucher: z.string().regex(/^[0-9]{0,9}$/),
   reason: z.string().trim().max(500),
 });
 
@@ -263,7 +262,6 @@ export async function createImport(
       funding: r.funding,
       no_receipt: r.noReceipt,
       receipt_kind: r.receiptKind,
-      voucher: r.voucher,
       reason: r.reason,
     })),
   });
@@ -272,7 +270,7 @@ export async function createImport(
   return { ok: true, batch: data };
 }
 
-/** Sends every finished expense from one upload to the head of department. */
+/** Sends every finished expense from one upload to the head of unit. */
 export async function sendImported(_: ActionState, form: FormData): Promise<ActionState> {
   const input = z.object({ orgId: z.uuid(), batch: z.uuid() }).safeParse(Object.fromEntries(form));
   if (!input.success) return invalid(input.error);

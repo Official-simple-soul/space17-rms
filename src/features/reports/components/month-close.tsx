@@ -52,10 +52,10 @@ export function MonthClose({
     <div className="space-y-6">
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="sr-only">Departments for {formatMonth(period.month)}</caption>
+          <caption className="sr-only">Units for {formatMonth(period.month)}</caption>
           <thead className="border-line text-muted border-b text-left text-xs">
             <tr>
-              <th className="px-5 py-3 font-medium">Department</th>
+              <th className="px-5 py-3 font-medium">Unit</th>
               <th className="px-5 font-medium">Report</th>
               <th className="hidden px-5 text-right font-medium sm:table-cell">Spent</th>
               <th className="px-5 text-right font-medium">
@@ -107,15 +107,11 @@ export function MonthClose({
                           label="Excuse"
                           ariaLabel={`Excuse ${r.department}`}
                           title={`Excuse ${r.department} for ${formatMonth(period.month)}`}
-                          description="Use this when the department had nothing to report."
+                          description="Use this when the unit had nothing to report."
                           variant="outline"
                           size="sm"
                         >
-                          <ActionForm
-                            action={waiveReport}
-                            submit="Excuse department"
-                            closeOnSuccess
-                          >
+                          <ActionForm action={waiveReport} submit="Excuse unit" closeOnSuccess>
                             {(state) => (
                               <>
                                 <input type="hidden" name="orgId" value={orgId} />
@@ -187,13 +183,13 @@ export function MonthClose({
         <Card className="space-y-4 p-6">
           {outstanding.length > 0 ? (
             <Notice>
-              {outstanding.length} {outstanding.length === 1 ? "department is" : "departments are"}{" "}
-              not settled yet. Approve their reports, or excuse them if they had nothing to report.
+              {outstanding.length} {outstanding.length === 1 ? "unit is" : "units are"} not settled
+              yet. Approve their reports, or excuse them if they had nothing to report.
             </Notice>
           ) : (
             <p className="flex items-center gap-2 text-sm font-medium">
               <CircleCheck className="size-4" aria-hidden />
-              Every department is settled.
+              Every unit is settled.
             </p>
           )}
           <ActionForm

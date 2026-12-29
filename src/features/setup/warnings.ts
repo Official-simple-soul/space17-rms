@@ -25,7 +25,7 @@ export function describeWarning(w: Warning, base: string): { text: string; href:
         href: `${base}/members`,
       };
     case "department_head":
-      return { text: `${w.subject} has no head of department.`, href: `${base}/members` };
+      return { text: `${w.subject} has no head of unit.`, href: `${base}/members` };
     default:
       return { text: w.subject ?? "Check your setup.", href: `${base}/members` };
   }

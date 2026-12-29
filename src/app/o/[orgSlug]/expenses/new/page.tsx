@@ -50,6 +50,7 @@ export default async function NewExpensePage({
           base={base}
           currency={details.currency}
           receiptFrom={details.receipt_required_from_minor}
+          receiptsOptionalBefore={details.receipts_optional_before}
           today={todayIn(details.timezone)}
           expense={expense}
           linkedRequestId={text(query.request)}

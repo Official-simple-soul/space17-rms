@@ -66,6 +66,8 @@ export async function readTable<K extends string>(
   options: {
     sheet: string;
     columns: Record<K, string>;
+    /** Older headings still accepted for a column, such as one since renamed. */
+    aliases?: Partial<Record<K, string[]>>;
     required: K[];
     limit: number;
     /** What one row is, in the plural, such as "expenses". */
@@ -90,7 +92,11 @@ export async function readTable<K extends string>(
   const positions = new Map<K, number>();
   sheet.getRow(1).eachCell((cell, col) => {
     const heading = plainHeading(String(toCell(cell.value) ?? ""));
-    const key = keys.find((k) => plainHeading(options.columns[k]) === heading);
+    const key = keys.find((k) =>
+      [options.columns[k], ...(options.aliases?.[k] ?? [])].some(
+        (h) => plainHeading(h) === heading,
+      ),
+    );
     if (key && !positions.has(key)) positions.set(key, col);
   });
   const missing = options.required.filter((k) => !positions.has(k));

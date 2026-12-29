@@ -27,7 +27,7 @@ export default async function ImportedExpensesPage({
       </Link>
       <PageHeader
         title="Add receipts and send"
-        description="These are saved as drafts. Add a photo of each receipt, then send them to your head of department."
+        description="These are saved as drafts. Add a photo of each receipt, then send them to your head of unit."
       />
       <ImportChecklist
         orgId={organisation.id}

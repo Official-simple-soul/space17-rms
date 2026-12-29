@@ -9,12 +9,11 @@ export const COLUMNS = {
   description: "What it was for",
   seller: "Seller",
   phone: "Seller's phone (optional)",
-  department: "Department",
+  department: "Unit",
   amount: "Amount",
   funding: "Paid with",
   receipt: "Has a receipt?",
   kind: "Receipt type",
-  voucher: "Voucher number",
   reason: "Why no receipt",
 } as const;
 export type Column = keyof typeof COLUMNS;
@@ -43,7 +42,6 @@ export type ImportRow = {
   funding: "department" | "personal";
   noReceipt: boolean;
   receiptKind: "seller" | "voucher" | null;
-  voucher: string;
   reason: string;
   errors: string[];
 };
@@ -88,6 +86,8 @@ export function checkRows(
   today: string,
   /** From this amount, in kobo, a receipt is required. */
   receiptFrom: number,
+  /** Expenses dated before this day may go without a receipt at any amount. */
+  optionalBefore: string | null = null,
 ): ImportRow[] {
   const only = choices.departments.length === 1 ? choices.departments[0] : null;
   return rows
@@ -115,9 +115,7 @@ export function checkRows(
         (departmentName ? null : only);
       if (!department)
         errors.push(
-          departmentName
-            ? `"${departmentName}" isn't one of your departments.`
-            : "Choose the department.",
+          departmentName ? `"${departmentName}" isn't one of your units.` : "Choose the unit.",
         );
 
       const amount = readAmount(cells.amount);
@@ -146,17 +144,14 @@ export function checkRows(
         : /seller|shop|vendor|receipt/i.test(kindText)
           ? "seller"
           : null;
-      const voucher = text(cells.voucher).replace(/^0+(?=\d)/, "");
       if (hasReceipt === null) errors.push("Answer Yes or No under Has a receipt?");
       else if (!hasReceipt) {
-        if (amount && amount >= receiptFrom)
+        if (amount && amount >= receiptFrom && !(date && optionalBefore && date < optionalBefore))
           errors.push(
             `A receipt is needed from ${formatMoney(receiptFrom)}. Answer Yes and add it after uploading.`,
           );
         if (reason.length < 5) errors.push("Say why there is no receipt.");
       } else if (!receiptKind) errors.push("Choose Receipt or Voucher under Receipt type.");
-      else if (receiptKind === "voucher" && !/^[0-9]{1,9}$/.test(voucher))
-        errors.push("Add the voucher number.");
 
       return {
         row,
@@ -169,7 +164,6 @@ export function checkRows(
         funding: funding ?? "department",
         noReceipt: hasReceipt === false,
         receiptKind: hasReceipt === false ? null : receiptKind,
-        voucher: hasReceipt !== false && receiptKind === "voucher" ? voucher : "",
         reason: hasReceipt === false ? reason : "",
         errors,
       };

@@ -87,7 +87,7 @@ export const reportDetail = z.object({
   adjusted_minor: z.number(),
   can_adjust: z.boolean(),
   period_closed: z.boolean(),
-  /** Runs of missing voucher numbers in the department, still to be explained. */
+  /** No longer shown: voucher numbers aren't collected. */
   voucher_gaps: z.array(z.object({ from: z.number(), to: z.number() })),
   explained_gaps: z.array(
     z.object({

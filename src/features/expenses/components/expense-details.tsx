@@ -15,17 +15,12 @@ export function ExpenseDetails({ expense: e, base }: { expense: ExpenseDetail; b
         <dl className="grid gap-5 sm:grid-cols-2">
           <Term label="Entered by">{e.by}</Term>
           <Term label="Date of purchase">{e.date ? formatDate(e.date) : "—"}</Term>
-          <Term label="Department">{e.department?.name ?? "—"}</Term>
+          <Term label="Unit">{e.department?.name ?? "—"}</Term>
           <Term label="Seller">{e.seller || "—"}</Term>
           <Term label="Location">{e.location ?? "—"}</Term>
           {e.phone && <Term label="Phone">{e.phone}</Term>}
           <Term label="Paid with">{FUNDING[e.funding]}</Term>
-          {e.receipt_kind && (
-            <Term label="Receipt">
-              {RECEIPT_KINDS[e.receipt_kind]}
-              {e.voucher_number && ` No. ${e.voucher_number}`}
-            </Term>
-          )}
+          {e.receipt_kind && <Term label="Receipt">{RECEIPT_KINDS[e.receipt_kind]}</Term>}
           {e.request && (
             <Term label="Request">
               {e.request.visible ? (

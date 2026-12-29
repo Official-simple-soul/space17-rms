@@ -38,7 +38,7 @@ export default async function MonthsPage({
       </Link>
       <PageHeader
         title="Close a month"
-        description="Check every department, then lock the month so nothing in it changes."
+        description="Check every unit, then lock the month so nothing in it changes."
       />
       <LinkTabs
         label="Months"

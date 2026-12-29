@@ -85,14 +85,14 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     ["How to fill this sheet", ""],
     ["", `Use the ${SHEET_NAME} sheet. Write one expense on each row, starting on row 2.`],
     ["", "Don't change the headings. Up to 200 expenses in one upload."],
-    ["", "Nothing goes to your head of department until you press Send after uploading."],
+    ["", "Nothing goes to your head of unit until you press Send after uploading."],
     ["", ""],
     [COLUMNS.date, "The day you paid, like 31/10/2026. It must be within the last year."],
     [COLUMNS.description, "Say what you bought, like Rice and beans for lunch."],
     [COLUMNS.seller, "The shop or person you paid."],
     [COLUMNS.phone, "Only if you know it. Leave it blank otherwise."],
     ...(choices.departments.length > 1
-      ? [[COLUMNS.department, "Choose which of your departments this was for."] as [string, string]]
+      ? [[COLUMNS.department, "Choose which of your units this was for."] as [string, string]]
       : []),
     [`${COLUMNS.amount} (${currency})`, "The total you paid, numbers only, like 1500."],
     [
@@ -101,7 +101,6 @@ export async function buildTemplate(choices: ImportChoices, currency: string) {
     ],
     [COLUMNS.receipt, "Yes if you have a receipt. You'll add a photo of it after uploading."],
     [COLUMNS.kind, "Receipt from the seller, or Voucher if your head of unit gave you one."],
-    [COLUMNS.voucher, "For a Voucher only: the number printed on it."],
     [
       COLUMNS.reason,
       "Needed when you answer No, like The seller doesn't give receipts. From the set amount a receipt is always needed.",
@@ -122,9 +121,11 @@ export type SheetResult = TableResult<Column>;
 
 /** Reads the filled rows of the expenses sheet, by heading so moved columns still work. */
 export function readSheet(file: Uint8Array): Promise<SheetResult> {
-  return readTable(file, {
+  return readTable<Column>(file, {
     sheet: SHEET_NAME,
     columns: COLUMNS as Record<Column, string>,
+    // Templates downloaded before the column was renamed.
+    aliases: { department: ["Department"] },
     required: ["date", "description", "amount"],
     limit: IMPORT_LIMIT,
     noun: "expenses",

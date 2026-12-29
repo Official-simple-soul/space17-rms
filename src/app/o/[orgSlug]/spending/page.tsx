@@ -68,7 +68,7 @@ export default async function SpendingPage({
     <>
       <PageHeader
         title="Spending"
-        description="Where the money went: expenses accepted into reports, for the departments you can see."
+        description="Where the money went: expenses accepted into reports, for the units you can see."
       />
       <LinkTabs
         label="Period"
@@ -84,7 +84,7 @@ export default async function SpendingPage({
           <EmptyState
             icon={ChartColumn}
             title="Nothing spent yet in this period"
-            description="Expenses appear here once a head of department accepts them into a report."
+            description="Expenses appear here once a head of unit accepts them into a report."
           />
         </Card>
       ) : (
@@ -117,7 +117,7 @@ export default async function SpendingPage({
           </div>
           <MonthColumns months={columns} currency={currency} />
           <BarList
-            title="By department"
+            title="By unit"
             currency={currency}
             buckets={group(rows, (r) => [r.departmentId, r.department])}
           />

@@ -86,7 +86,7 @@ const EVENTS = {
   submitted: "sent the report to Finance",
   approved: "approved the report",
   returned: "returned the report",
-  waived: "excused the department from reporting",
+  waived: "excused the unit from reporting",
   adjustment_proposed: "proposed an adjustment",
   adjustment_approved: "approved an adjustment",
   adjustment_rejected: "rejected an adjustment",

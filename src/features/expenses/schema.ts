@@ -4,7 +4,7 @@ import { attachment } from "@/features/files/schema";
 
 export const STATUSES = {
   draft: "Draft",
-  submitted: "With head of department",
+  submitted: "With head of unit",
   returned: "Returned",
   rejected: "Rejected",
   accepted: "In report",
@@ -170,7 +170,6 @@ export const draftSchema = z.object({
   noReceipt: z.boolean(),
   reason: z.string().max(500),
   receiptKind: z.enum(["seller", "voucher"]).nullable(),
-  voucher: z.number().int().min(1).max(999_999_999).nullable(),
   items: z
     .array(
       z.object({

@@ -78,46 +78,45 @@ select lives_ok($$ select save_expense(pg_temp.v('org'), pg_temp.v('none'), pg_t
   'Supplies', 'Market seller', null, null, 'department', true, '', '[{"description":"Item","quantity":1,"unit_price_minor":1000}]', 1) $$, 'saved without a reason');
 select throws_ok($$ select submit_expense(pg_temp.v('none'), 2) $$, '22023', 'reason_required', 'but a reason is always needed when there is no receipt');
 
--- Receipt type and voucher numbers.
+-- Receipt type. Voucher numbers are no longer asked for or checked.
 select pg_temp.draft('kindless', 2500000, false);
 select pg_temp.photo('kindless');
 select throws_ok($$ select submit_expense(pg_temp.v('kindless'), 1) $$, '22023', 'receipt_kind_missing', 'the type of receipt is needed');
-select pg_temp.draft('v101', 2500000, false, 'voucher');
-select pg_temp.photo('v101');
-select throws_ok($$ select submit_expense(pg_temp.v('v101'), 1) $$, '22023', 'voucher_missing', 'a voucher needs its number');
-select pg_temp.draft('v1', 2500000, false, 'voucher', 101);
+select pg_temp.draft('v1', 2500000, false, 'voucher');
 select pg_temp.photo('v1');
-select is(submit_expense(pg_temp.v('v1'), 1), 'submitted', 'a numbered voucher goes through');
-select is((get_expense(pg_temp.v('v1')) ->> 'voucher_number')::int, 101, 'and its number is kept');
+select is(submit_expense(pg_temp.v('v1'), 1), 'submitted', 'a voucher goes through without a number');
+select pg_temp.draft('v4', 2500000, false, 'voucher', 101);
+select pg_temp.photo('v4');
+select is(submit_expense(pg_temp.v('v4'), 1), 'submitted', 'a number sent by an older app is not checked');
 select pg_temp.draft('again', 2500000, false, 'voucher', 101);
 select pg_temp.photo('again');
-select throws_ok($$ select submit_expense(pg_temp.v('again'), 1) $$, '22023', 'voucher_used', 'a voucher number is used once per department');
-select pg_temp.draft('v4', 2500000, false, 'voucher', 104);
-select pg_temp.photo('v4');
-select is(submit_expense(pg_temp.v('v4'), 1), 'submitted', 'a later voucher goes through');
-select pg_temp.draft('seller', 2500000, false, 'seller', 555);
+select is(submit_expense(pg_temp.v('again'), 1), 'submitted', 'nor is the same number twice');
+select pg_temp.draft('seller', 2500000, false, 'seller');
 select pg_temp.photo('seller');
 select is(submit_expense(pg_temp.v('seller'), 1), 'submitted', 'a seller''s receipt goes through');
-select ok(get_expense(pg_temp.v('seller')) -> 'voucher_number' = 'null'::jsonb, 'and carries no voucher number');
 
--- Gaps: 102 and 103 are missing between 101 and 104.
+-- Reports no longer wait on missing voucher numbers.
 select pg_temp.login(2);
-select decide_expense(pg_temp.v(k), pg_temp.lock(k), 'accept', null) from unnest(array['small', 'v1', 'v4', 'seller']) k;
+select decide_expense(pg_temp.v(k), pg_temp.lock(k), 'accept', null) from unnest(array['small', 'v1', 'v4', 'again', 'seller']) k;
 insert into t select 'rep', get_expense(pg_temp.v('v1')) #>> '{report,id}';
-select is(get_report(pg_temp.v('rep')) -> 'voucher_gaps', '[{"to": 103, "from": 102}]'::jsonb, 'the report shows the missing numbers');
-select throws_ok($$ select submit_report(pg_temp.v('rep'), (get_report(pg_temp.v('rep')) ->> 'lock_version')::int, true) $$,
-  '22023', 'voucher_gaps', 'and cannot be sent until they are explained');
-select pg_temp.login(4);
-select throws_ok($$ select explain_voucher_gap(pg_temp.v('rep'), 102, 103, 'Spoiled leaves') $$, 'P0002', 'not_found', 'staff cannot reach the report to explain gaps');
-select pg_temp.login(2);
-select throws_ok($$ select explain_voucher_gap(pg_temp.v('rep'), 102, 103, 'no') $$, '22023', 'reason_required', 'a reason is needed');
-select throws_ok($$ select explain_voucher_gap(pg_temp.v('rep'), 99, 103, 'Spoiled leaves') $$, 'P0002', 'not_found', 'only real gaps');
-select lives_ok($$ select explain_voucher_gap(pg_temp.v('rep'), 102, 103, 'Spoiled leaves, cancelled') $$, 'the head explains them');
-select is(jsonb_array_length(get_report(pg_temp.v('rep')) -> 'voucher_gaps'), 0, 'no gaps are left');
-select is(get_report(pg_temp.v('rep')) #>> '{explained_gaps,0,reason}', 'Spoiled leaves, cancelled', 'the reason is shown');
-select lives_ok($$ select submit_report(pg_temp.v('rep'), (get_report(pg_temp.v('rep')) ->> 'lock_version')::int, true) $$, 'now it goes to Finance');
+select lives_ok($$ select submit_report(pg_temp.v('rep'), (get_report(pg_temp.v('rep')) ->> 'lock_version')::int, true) $$,
+  'the report goes to Finance without explaining voucher numbers');
+
+-- A grace period: anything bought before the organisation's date can go without a receipt.
+reset role;
+update organisations set receipts_optional_before = pg_temp.today() + 1 where id = pg_temp.v('org');
+set local role authenticated;
+select pg_temp.draft('graced', 5000000, true);
+select is(submit_expense(pg_temp.v('graced'), 1), 'submitted', 'in the grace period a big expense needs no receipt');
+reset role;
+update organisations set receipts_optional_before = pg_temp.today() where id = pg_temp.v('org');
+set local role authenticated;
+select pg_temp.draft('after', 5000000, true);
+select throws_ok($$ select submit_expense(pg_temp.v('after'), 1) $$, '22023', 'receipt_required_amount', 'from that day the rule is back');
+reset role;
+update organisations set receipts_optional_before = null where id = pg_temp.v('org');
+set local role authenticated;
 select pg_temp.login(3);
-select is(get_report(pg_temp.v('rep')) #>> '{explained_gaps,0,reason}', 'Spoiled leaves, cancelled', 'Finance sees the reason');
 
 -- Admins set the amount.
 select throws_ok($$ select set_receipt_threshold(pg_temp.v('org'), 500000) $$, '42501', 'not_allowed', 'Finance cannot change the rule');

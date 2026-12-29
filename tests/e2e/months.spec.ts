@@ -43,13 +43,13 @@ test("finance excuses a quiet department, closes the month and can reopen it", a
   await expect(page.getByRole("row", { name: /Kitchen/ })).toContainText("Not started");
   await page.getByRole("button", { name: /^Close [A-Z][a-z]+ [0-9]{4}$/ }).click();
   await confirm(page);
-  await expect(page.getByText("Some departments aren't settled").first()).toBeVisible();
+  await expect(page.getByText("Some units aren't settled").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Excuse Kitchen" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Excuse department" }).click();
-  await expect(page.getByText("Department excused for this month.").first()).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Excuse unit" }).click();
+  await expect(page.getByText("Unit excused for this month.").first()).toBeVisible();
   await expect(page.getByRole("row", { name: /Kitchen/ })).toContainText("Excused");
-  await expect(page.getByText("Every department is settled.").first()).toBeVisible();
+  await expect(page.getByText("Every unit is settled.").first()).toBeVisible();
   await page.getByRole("button", { name: /^Close [A-Z][a-z]+ [0-9]{4}$/ }).click();
   await confirm(page);
   await expect(page.getByText("Month closed.").first()).toBeVisible();

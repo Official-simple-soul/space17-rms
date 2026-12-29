@@ -165,7 +165,7 @@ export async function waiveReport(_: ActionState, form: FormData): Promise<Actio
   });
   if (error) return failure(error);
   refresh();
-  return { ok: true, message: "Department excused for this month." };
+  return { ok: true, message: "Unit excused for this month." };
 }
 
 export async function closePeriod(_: ActionState, form: FormData): Promise<ActionState> {
@@ -256,33 +256,6 @@ export async function decideAdjustment(_: ActionState, form: FormData): Promise<
     ok: true,
     message: v.decision === "approve" ? "Adjustment approved." : "Adjustment rejected.",
   };
-}
-
-/** The head says what happened to a run of missing voucher numbers. */
-export async function explainVoucherGap(_: ActionState, form: FormData): Promise<ActionState> {
-  const input = z
-    .object({
-      reportId: z.uuid(),
-      from: z.coerce.number().int().min(1),
-      to: z.coerce.number().int().min(1),
-      reason: z
-        .string()
-        .trim()
-        .min(5, "Say what happened, in at least 5 characters.")
-        .max(500, "Keep it under 500 characters."),
-    })
-    .safeParse(Object.fromEntries(form));
-  if (!input.success) return invalid(input.error);
-  const { error } = await (
-    await createClient()
-  ).rpc("explain_voucher_gap", {
-    p_report: input.data.reportId,
-    p_from: input.data.from,
-    p_to: input.data.to,
-    p_reason: input.data.reason,
-  });
-  revalidatePath("/o/[orgSlug]", "layout");
-  return error ? failure(error) : { ok: true, message: "Reason saved." };
 }
 
 /** The head's reason for a budget line spent well over or under the budget. */

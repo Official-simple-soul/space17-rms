@@ -202,12 +202,7 @@ export async function monthWorkbook(
           : e.receipt_kind === "voucher"
             ? "Voucher"
             : "Receipt";
-      const note = [
-        e.receipt_kind === "voucher" && e.voucher_number ? `Voucher No. ${e.voucher_number}` : null,
-        e.no_receipt_reason,
-      ]
-        .filter(Boolean)
-        .join(". ");
+      const note = e.no_receipt_reason;
       const row = sheet.addRow([
         i + 1,
         new Date(`${e.date}T00:00:00Z`),

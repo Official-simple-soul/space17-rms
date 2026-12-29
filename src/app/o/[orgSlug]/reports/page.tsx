@@ -30,7 +30,7 @@ export default async function ReportsPage({
     <>
       <PageHeader
         title="Reports"
-        description="Monthly expense reports by department."
+        description="Monthly expense reports by unit."
         action={
           can("periods.close") && (
             <Link
@@ -48,7 +48,7 @@ export default async function ReportsPage({
       ) : (
         <div className="mb-6">
           <Notice>
-            Heads of department start and submit reports. You&apos;ll see them here once they begin.
+            Heads of unit start and submit reports. You&apos;ll see them here once they begin.
           </Notice>
         </div>
       )}

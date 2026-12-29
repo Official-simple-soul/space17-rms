@@ -104,7 +104,6 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   expect(await fits(page)).toBe(true);
   await fillExpense(page, "Printer paper", "Office Mart", "12,500");
   await page.getByLabel("Voucher", { exact: true }).check();
-  await page.getByLabel("Voucher number").fill("0101");
   await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
   await page.locator('input[type="file"]:not([capture])').setInputFiles(receipt);
   await expect(page.getByRole("button", { name: "Remove receipt.pdf" })).toBeVisible();
@@ -112,9 +111,8 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(page.locator("body[data-same-page]")).toBeAttached();
   await page.reload();
   await expect(page.getByLabel("What was it for?")).toHaveValue("Printer paper");
-  await expect(page.getByLabel("Voucher number")).toHaveValue("101");
   await page.getByRole("button", { name: "Submit expense" }).click();
-  await expect(page.getByText("With head of department").first()).toBeVisible();
+  await expect(page.getByText("With head of unit").first()).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/expenses/new`);
@@ -125,7 +123,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await expect(page.getByText("A receipt is needed from ₦20,000.00.").first()).toBeVisible();
   await page.getByLabel("Unit price, NGN").fill("3,000");
   await page.getByRole("button", { name: "Submit expense" }).click();
-  await expect(page.getByText("With head of department").first()).toBeVisible();
+  await expect(page.getByText("With head of unit").first()).toBeVisible();
   const soap = page.url();
   await page.goto(`${base}/expenses`);
   await expect(page.getByRole("row", { name: /Market soap/ })).toContainText("No receipt");
@@ -162,7 +160,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   await page.getByLabel("Quantity").fill("4");
   await page.getByRole("button", { name: "Submit expense" }).click();
   await expect(page).toHaveURL(soap);
-  await expect(page.getByText("With head of department").first()).toBeVisible();
+  await expect(page.getByText("With head of unit").first()).toBeVisible();
   await boss.goto(soap);
   await expect(boss.getByRole("button", { name: "Accept expense" })).toBeVisible();
   await boss.screenshot({
@@ -268,7 +266,7 @@ test("staff enter expenses, the head reviews them and submits the monthly report
   // Finance sees where the money went.
   await payer.goto(`${base}/spending`);
   await expect(payer.getByRole("heading", { name: "Spending" })).toBeVisible();
-  await expect(payer.getByRole("list", { name: "By department" })).toContainText("Field");
+  await expect(payer.getByRole("list", { name: "By unit" })).toContainText("Field");
   await expect(payer.getByText("With a receipt")).toBeVisible();
   await payer.screenshot({
     animations: "disabled",
@@ -289,7 +287,9 @@ test("staff enter expenses, the head reviews them and submits the monthly report
     .getByRole("link", { name: /Printer paper/ })
     .first()
     .click();
-  await expect(payer.getByText("Voucher No. 101").first()).toBeVisible();
+  // Voucher numbers are no longer asked for or shown; the kind still is.
+  await expect(payer.getByText("Voucher", { exact: true }).first()).toBeVisible();
+  await expect(payer.getByText(/Voucher No\./)).toHaveCount(0);
 
   await page.goto(report);
   await expect(page.getByText("We couldn't find that page").first()).toBeVisible();

@@ -7,7 +7,7 @@ import { getImportChoices } from "@/features/expenses/repository";
 import { getOrganisation } from "@/features/organisations/repository";
 import { getOrganisationContext } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "Add from Excel" };
+export const metadata: Metadata = { title: "Add bulk expenses" };
 
 export default async function ImportExpensesPage({
   params,
@@ -26,7 +26,7 @@ export default async function ImportExpensesPage({
         ← Expenses
       </Link>
       <PageHeader
-        title="Add from Excel"
+        title="Add bulk expenses"
         description="Add many expenses at once. They're saved as drafts, then you add receipts and send them to your head."
       />
       {choices.departments.length ? (

@@ -195,7 +195,7 @@ export function GrantRoleForm({
             label="Ends on (optional)"
             name="until"
             type="date"
-            hint="Use an end date to add a deputy head of department."
+            hint="Use an end date to add a deputy head of unit."
             errors={state.fieldErrors?.until}
           />
         </>

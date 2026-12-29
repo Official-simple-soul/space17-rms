@@ -27,7 +27,7 @@ export async function GET(
           { header: "Date", value: (r) => r.date, date: true },
           { header: "What it was for", value: (r) => r.description, width: 36 },
           { header: "Seller", value: (r) => r.seller },
-          { header: "Department", value: (r) => r.department },
+          { header: "Unit", value: (r) => r.department },
           { header: "Entered by", value: (r) => r.by },
           { header: `Amount (${context.details.currency})`, value: (r) => r.amount, money: true },
           { header: "Paid with", value: (r) => FUNDING[r.funding] },

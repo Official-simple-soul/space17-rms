@@ -64,7 +64,7 @@ export function ReportsView({
         },
         {
           key: "department",
-          label: "Department",
+          label: "Unit",
           options: departments.map((d) => ({ value: d.id, label: d.name })),
         },
       ]}
@@ -72,7 +72,7 @@ export function ReportsView({
         { key: "month", header: "Month", sort: (r) => r.month, cell: link },
         {
           key: "department",
-          header: "Department",
+          header: "Unit",
           hideOnMobile: true,
           sort: (r) => r.department,
           cell: (r) => r.department,

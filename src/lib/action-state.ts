@@ -85,17 +85,12 @@ const MESSAGES: Record<string, string> = {
   receipt_required_amount:
     "A receipt is needed for this amount. Add a photo of the seller's receipt or our voucher.",
   receipt_kind_missing: "Say whether it's the seller's receipt or our voucher.",
-  voucher_missing: "Enter the voucher number.",
-  invalid_voucher: "Check the voucher number. Use the digits printed on it.",
   invalid_receipt_kind: "Say whether it's the seller's receipt or our voucher.",
-  voucher_used:
-    "That voucher number is already on another expense in this department. Check the number.",
   variance_unexplained:
     "Some budget lines were spent well over or under the budget. Give a reason for each before sending.",
-  voucher_gaps: "Some voucher numbers are missing. Say what happened to each before sending.",
   invalid_amount: "Enter an amount of 0 or more.",
   receipt_conflict: "Remove the receipt, or choose I have a receipt.",
-  no_head: "Your department has no head to review expenses yet. Ask an admin to add one.",
+  no_head: "Your unit has no head to review expenses yet. Ask an admin to add one.",
   no_open_report: "There's no open report this expense can go into.",
   too_many_evidence: "An expense can have up to 10 files.",
   stale_report: "This report has changed since you opened it. Reload to see the latest version.",
@@ -109,8 +104,7 @@ const MESSAGES: Record<string, string> = {
   description_too_long: "Keep the description under 200 characters.",
   receipt_immutable: "An issued receipt can't be changed. Void it and issue a new one.",
   period_closed: "This month is closed, so it can't be changed.",
-  reports_outstanding:
-    "Some departments aren't settled. Approve their reports or excuse them first.",
+  reports_outstanding: "Some units aren't settled. Approve their reports or excuse them first.",
   cannot_waive: "Only a department with nothing in its report can be excused.",
   report_not_approved: "Corrections are made to approved reports.",
   own_adjustment: "You proposed this correction, so someone else must decide it.",

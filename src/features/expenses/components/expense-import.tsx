@@ -270,7 +270,7 @@ export function ImportChecklist({
               {ready.length > 0 && `${ready.length} ready to send.`}
               {sent.length > 0 &&
                 (sent.length === rows.length
-                  ? "All sent to your head of department. You're done."
+                  ? "All sent to your head of unit. You're done."
                   : ` ${sent.length} already sent.`)}
             </p>
           </div>
@@ -280,7 +280,7 @@ export function ImportChecklist({
               submit={`Send ${ready.length} to head`}
               variant="brand"
               confirm={{
-                title: `Send ${plural(ready.length, "expense")} to your head of department?`,
+                title: `Send ${plural(ready.length, "expense")} to your head of unit?`,
                 description: waiting.length
                   ? `The ${plural(waiting.length, "expense")} without a receipt stay as drafts.`
                   : "You can't change them while they're being reviewed.",

@@ -9,12 +9,12 @@ import { announceProblem, SavePanel } from "@/components/ui/save-panel";
 import { Card } from "@/components/ui/surface";
 import { FileUploader } from "@/features/files/components/file-uploader";
 import type { Attachment, UploadInput } from "@/features/files/schema";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { blankItem, fromItemDrafts, lineTotal, toItemDrafts } from "@/lib/line-items";
 import { useAutosave } from "@/lib/use-autosave";
 import { cn } from "@/lib/utils";
 import { saveExpense, startExpenseFile, submitExpense } from "../actions";
-import { checkExpense } from "../form";
+import { checkExpense, receiptsOptional } from "../form";
 import {
   FUNDING,
   PROOF,
@@ -32,6 +32,8 @@ type Props = {
   today: string;
   /** From this amount, in kobo, a receipt is required. */
   receiptFrom: number;
+  /** Purchases before this day (YYYY-MM-DD) may go without a receipt at any amount. */
+  receiptsOptionalBefore: string | null;
   /** Null until the first save of a new expense. */
   expense: ExpenseDetail | null;
   linkedRequestId?: string;
@@ -51,6 +53,7 @@ export function ExpenseEditor({
   currency,
   today,
   receiptFrom,
+  receiptsOptionalBefore,
   expense,
   linkedRequestId = "",
   units,
@@ -72,7 +75,6 @@ export function ExpenseEditor({
   const [noReceipt, setNoReceipt] = useState(expense?.no_receipt ?? false);
   const [reason, setReason] = useState(expense?.no_receipt_reason ?? "");
   const [receiptKind, setReceiptKind] = useState<ReceiptKind | null>(expense?.receipt_kind ?? null);
-  const [voucher, setVoucher] = useState(expense?.voucher_number?.toString() ?? "");
   const [items, setItems] = useState(() =>
     expense?.items.length ? toItemDrafts(expense.items) : [blankItem()],
   );
@@ -96,10 +98,6 @@ export function ExpenseEditor({
       noReceipt,
       reason,
       receiptKind: noReceipt ? null : receiptKind,
-      voucher:
-        !noReceipt && receiptKind === "voucher" && /^[0-9]{1,9}$/.test(voucher.trim())
-          ? Number(voucher.trim())
-          : null,
       items: fromItemDrafts(items),
     },
     version: expense?.lock_version ?? null,
@@ -125,13 +123,13 @@ export function ExpenseEditor({
       noReceipt,
       reason,
       receiptKind,
-      voucher,
       items,
       receipts,
     },
     today,
     receiptFrom,
     currency,
+    receiptsOptionalBefore,
   );
   const errors = checked ? found : null;
 
@@ -201,8 +199,9 @@ export function ExpenseEditor({
               ))}
             </div>
             <p className="text-muted mt-2 text-xs">
-              A receipt is needed from {formatMoney(receiptFrom, currency)}. It can be the
-              seller&apos;s receipt or a voucher from your head of unit.
+              {receiptsOptional(date, receiptsOptionalBefore)
+                ? `Receipts are optional for purchases made before ${formatDate(receiptsOptionalBefore!)}. Add one if you have it.`
+                : `A receipt is needed from ${formatMoney(receiptFrom, currency)}. It can be the seller's receipt or a voucher from your head of unit.`}
             </p>
           </fieldset>
           {!noReceipt && (
@@ -235,19 +234,6 @@ export function ExpenseEditor({
                   </p>
                 )}
               </fieldset>
-              {receiptKind === "voucher" && (
-                <TextField
-                  label="Voucher number"
-                  name="voucher"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={9}
-                  value={voucher}
-                  onChange={(e) => setVoucher(e.target.value.replace(/[^0-9]/g, ""))}
-                  hint="The number printed on the voucher, like 0123."
-                  errors={list(errors?.voucher)}
-                />
-              )}
             </div>
           )}
           {noReceipt ? (
@@ -309,13 +295,13 @@ export function ExpenseEditor({
         <Card className="space-y-5 p-6">
           <div className="grid gap-5 sm:grid-cols-2">
             <SelectField
-              label="Department"
+              label="Unit"
               name="department"
               value={mine.some((d) => d.id === departmentId) ? departmentId : ""}
               onChange={(e) => changeDepartment(e.target.value)}
               errors={list(errors?.department)}
             >
-              <option value="">Choose a department</option>
+              <option value="">Choose a unit</option>
               {mine.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}

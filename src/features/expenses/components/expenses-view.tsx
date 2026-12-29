@@ -128,7 +128,7 @@ export function ExpensesView({
             ]),
         ...(mode === "mine"
           ? []
-          : [{ key: "department", label: "Department", options: options(departments) }]),
+          : [{ key: "department", label: "Unit", options: options(departments) }]),
         {
           key: "evidence",
           label: "Evidence",
@@ -156,14 +156,14 @@ export function ExpensesView({
           ? {
               icon: Inbox,
               title: "Nothing to review",
-              description: "Expenses from your department will appear here.",
+              description: "Expenses from your unit will appear here.",
             }
           : {
               icon: Receipt,
               title: "No expenses yet",
               description:
                 mode === "mine"
-                  ? "Add what you spent and send it to your head of department."
+                  ? "Add what you spent and send it to your head of unit."
                   : "Submitted expenses will appear here.",
             }
       }

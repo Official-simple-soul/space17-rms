@@ -737,14 +737,14 @@ isOneToOne: false
                   ]
                 },"organisations": {
                   Row: {
-                    "ai_enabled": boolean,"ai_monthly_limit": number,"budget_due_day": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"receipt_required_from_minor": number,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string,"variance_pct": number
+                    "ai_enabled": boolean,"ai_monthly_limit": number,"budget_due_day": number,"created_at": string,"currency": string,"fiscal_year_start_month": number,"id": string,"limits": NonNullable<Json>,"logo_path": string | null,"name": string,"plan": string,"receipt_required_from_minor": number,"receipts_optional_before": string | null,"report_due_day": number,"settings": NonNullable<Json>,"slug": string,"status": string,"timezone": string,"updated_at": string,"variance_pct": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name": string,"plan"?: string,"receipt_required_from_minor"?: number,"receipts_optional_before"?: string | null,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
                   }
                   Update: {
-                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"receipt_required_from_minor"?: number,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
+                    "ai_enabled"?: boolean,"ai_monthly_limit"?: number,"budget_due_day"?: number,"created_at"?: string,"currency"?: string,"fiscal_year_start_month"?: number,"id"?: string,"limits"?: NonNullable<Json>,"logo_path"?: string | null,"name"?: string,"plan"?: string,"receipt_required_from_minor"?: number,"receipts_optional_before"?: string | null,"report_due_day"?: number,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string,"variance_pct"?: number
                   }
                   Relationships: [
                     

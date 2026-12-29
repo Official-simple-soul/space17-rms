@@ -50,7 +50,7 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
   await signIn(page, cook);
   await expect(page).toHaveURL(new RegExp(`${base}$`));
   await page.goto(`${base}/expenses`);
-  await page.getByRole("link", { name: "Add from Excel" }).click();
+  await page.getByRole("link", { name: "Add bulk expenses" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download template" }).click();
   const book = new ExcelJS.Workbook();
@@ -67,7 +67,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     "Unit funds",
     "Yes",
     "Voucher",
-    "0207",
   ];
   sheet.getRow(3).values = [
     day,
@@ -77,7 +76,6 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
     2500,
     "Staff's own money",
     "No",
-    null,
     null,
     "The stall gives none",
   ];
@@ -141,7 +139,7 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
   await page.getByRole("button", { name: "Send 2 to head" }).click();
   await confirm(page);
   await expect(page.getByText("2 expenses sent.").first()).toBeVisible();
-  await expect(page.getByText("With head of department")).toHaveCount(2);
+  await expect(page.getByText("With head of unit")).toHaveCount(2);
 
   // One is left without a receipt: discard it, or finish and keep it as a draft.
   await expect(page.getByRole("link", { name: "Finish" })).toBeVisible();
