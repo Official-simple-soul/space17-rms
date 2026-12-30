@@ -1504,7 +1504,7 @@ isOneToOne: false
                            },
 "import_batch":
 { Args: { "p_batch": string,"p_org": string }; Returns: {
-              "category": string,"department": string,"description": string,"expense_date": string,"funding": string,"id": string,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string,"receipts": number,"seller": string,"status": string,"total_minor": number
+              "category": string,"department": string,"description": string,"expense_date": string,"funding": string,"id": string,"items": Json,"lock_version": number,"no_receipt": boolean,"no_receipt_reason": string,"receipts": number,"seller": string,"status": string,"total_minor": number
             }[]
                            },
 "import_expenses":
@@ -1515,6 +1515,9 @@ isOneToOne: false
                            },
 "invite_member":
 { Args: { "p_department"?: string,"p_email": string,"p_org": string,"p_role": string }; Returns: string
+                           },
+"join_expenses":
+{ Args: { "p_sources": (string)[],"p_target": string }; Returns: (string)[]
                            },
 "linkable_requests":
 { Args: { "p_org": string }; Returns: {
@@ -1826,6 +1829,9 @@ isOneToOne: false
 { Args: { "p_months"?: number,"p_org": string }; Returns: {
               "category": string,"department": string,"department_id": string,"lines": number,"month": string,"total_minor": number,"without_receipt": number
             }[]
+                           },
+"split_expense_item":
+{ Args: { "p_line": string,"p_position": number }; Returns: string
                            },
 "start_attachment":
 { Args: { "p_field": string,"p_mime": string,"p_name": string,"p_request": string,"p_size": number }; Returns: Json

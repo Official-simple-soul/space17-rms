@@ -295,6 +295,45 @@ export async function sendImported(_: ActionState, form: FormData): Promise<Acti
   return { ok: true, message: sent === 1 ? "1 expense sent." : `${sent} expenses sent.` };
 }
 
+/** Puts drafts bought on the same receipt into the expense that has the receipt, as its items. */
+export async function joinExpenses(
+  target: string,
+  sources: string[],
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const input = z
+    .object({ target: z.uuid(), sources: z.array(z.uuid()).min(1).max(49) })
+    .safeParse({ target, sources });
+  if (!input.success) return { ok: false, message: "Choose the expenses this receipt covers." };
+  const { data, error } = await (
+    await createClient()
+  ).rpc("join_expenses", { p_target: input.data.target, p_sources: input.data.sources });
+  if (error) return { ok: false, message: failure(error).message! };
+  await deleteFiles(data);
+  refresh();
+  const n = input.data.sources.length;
+  return {
+    ok: true,
+    message: n === 1 ? "Added to that receipt." : `${n} expenses added to this receipt.`,
+  };
+}
+
+/** Takes one item out of a joined expense and makes it its own draft again. */
+export async function splitExpenseItem(
+  line: string,
+  position: number,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const input = z
+    .object({ line: z.uuid(), position: z.number().int().min(1).max(50) })
+    .safeParse({ line, position });
+  if (!input.success) return { ok: false, message: "That item couldn't be found." };
+  const { error } = await (
+    await createClient()
+  ).rpc("split_expense_item", { p_line: input.data.line, p_position: input.data.position });
+  if (error) return { ok: false, message: failure(error).message! };
+  refresh();
+  return { ok: true, message: "Taken out. It needs its own receipt now." };
+}
+
 /** Deletes the drafts from one upload that were never sent, with their files. */
 export async function discardImported(_: ActionState, form: FormData): Promise<ActionState> {
   const input = z

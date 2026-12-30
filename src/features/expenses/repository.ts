@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { isDate, parseSort } from "@/lib/data-view";
 import { isId, loadAll, loadPage, text, type Query } from "@/lib/server-page";
 import { createClient } from "@/lib/supabase/server";
@@ -92,6 +93,10 @@ export async function getImportChoices(orgId: string) {
   return { departments: await listMyDepartments(orgId) };
 }
 
+const importedItems = z.array(
+  z.object({ position: z.number().int(), description: z.string(), total_minor: z.number() }),
+);
+
 /** The person's own expenses from one upload. */
 export async function getImportBatch(orgId: string, batch: string) {
   if (!isId(batch)) return [];
@@ -103,6 +108,7 @@ export async function getImportBatch(orgId: string, batch: string) {
     ...r,
     status: expenseStatus.parse(r.status),
     funding: funding.parse(r.funding),
+    items: importedItems.parse(r.items),
   }));
 }
 export type ImportedExpense = Awaited<ReturnType<typeof getImportBatch>>[number];

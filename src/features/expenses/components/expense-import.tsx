@@ -23,6 +23,7 @@ import {
 import { IMPORT_LIMIT, type ImportRow } from "../import";
 import type { ImportedExpense } from "../repository";
 import { FUNDING, STATUSES } from "../schema";
+import { expenseName, JoinedItems, SameReceiptAs, ShareReceiptDialog } from "./shared-receipt";
 
 const STEPS = ["Download the template", "Upload it", "Add receipts and send"];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -244,7 +245,12 @@ export function ImportChecklist({
 }) {
   const router = useRouter();
   const [files, setFiles] = useState<Record<string, Attachment[]>>({});
+  const [sharing, setSharing] = useState<string | null>(null);
   const hasReceipt = (r: ImportedExpense) => r.receipts > 0 || (files[r.id]?.length ?? 0) > 0;
+  // Only drafts that were never sent can share a receipt.
+  const joinable = rows.filter((r) => r.status === "draft");
+  const withReceipt = joinable.filter(hasReceipt);
+  const sharingWith = joinable.find((r) => r.id === sharing) ?? null;
   const ready = rows.filter((r) => open(r.status) && (r.no_receipt || hasReceipt(r)));
   const waiting = rows.filter((r) => open(r.status) && !r.no_receipt && !hasReceipt(r));
   const sent = rows.filter((r) => !open(r.status));
@@ -254,6 +260,12 @@ export function ImportChecklist({
 
   return (
     <>
+      <ShareReceiptDialog
+        target={sharingWith}
+        candidates={joinable.filter((r) => r.id !== sharing && !hasReceipt(r))}
+        currency={currency}
+        onClose={() => setSharing(null)}
+      />
       <Stepper steps={STEPS} current={2} />
       <Card className="p-0">
         <div className="border-line flex flex-wrap items-center justify-between gap-4 border-b p-6">
@@ -337,7 +349,7 @@ export function ImportChecklist({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <Link href={`${base}/${r.id}`} className="font-medium hover:underline">
-                    {r.description}
+                    {expenseName(r)}
                   </Link>
                   <span className="font-semibold tabular-nums">
                     {formatMoney(r.total_minor, currency)}
@@ -348,6 +360,9 @@ export function ImportChecklist({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {r.items.length > 1 && r.status === "draft" && (
+                  <JoinedItems row={r} currency={currency} />
+                )}
                 {r.no_receipt && open(r.status) && (
                   <p className="text-muted mt-1 text-xs">No receipt: {r.no_receipt_reason}</p>
                 )}
@@ -359,12 +374,24 @@ export function ImportChecklist({
                       files={files[r.id] ?? []}
                       onChange={(update) => {
                         setFiles((all) => ({ ...all, [r.id]: update(all[r.id] ?? []) }));
+                        // A file was added, not removed: ask what else this receipt covers.
+                        if (update([]).length > 0 && r.status === "draft" && !hasReceipt(r))
+                          setSharing(r.id);
                         router.refresh();
                       }}
                       start={(file) =>
                         startExpenseFile({ ...file, expenseId: r.id, kind: "vendor_receipt" })
                       }
                     />
+                    {r.status === "draft" && !hasReceipt(r) && (
+                      <div className="mt-1.5">
+                        <SameReceiptAs
+                          row={r}
+                          withReceipt={withReceipt.filter((t) => t.id !== r.id)}
+                          currency={currency}
+                        />
+                      </div>
+                    )}
                     {r.receipts > 0 && !files[r.id]?.length && (
                       <p className="text-muted mt-1 text-xs">
                         {plural(r.receipts, "receipt")} added.{" "}

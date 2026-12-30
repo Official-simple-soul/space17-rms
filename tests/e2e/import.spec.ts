@@ -126,6 +126,11 @@ test("staff add many expenses from a spreadsheet, add receipts and send them", a
       mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.4\nreceipt"),
     });
+  // Nothing else was bought at that seller, so nothing is ticked; this receipt covers only the rice.
+  const share = page.getByRole("dialog", { name: "Is anything else on this receipt?" });
+  await expect(share.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await share.getByRole("button", { name: "Not now" }).click();
+  await expect(share).toBeHidden();
   await expect(page.getByRole("button", { name: "Remove receipt.pdf" })).toBeVisible();
   await expect(page.getByText("Ready to send", { exact: true })).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -93,6 +93,12 @@ const MESSAGES: Record<string, string> = {
   no_head: "Your unit has no head to review expenses yet. Ask an admin to add one.",
   no_open_report: "There's no open report this expense can go into.",
   too_many_evidence: "An expense can have up to 10 files.",
+  too_many_items:
+    "One expense can have up to 50 items. Untick some and add them to another receipt.",
+  receipt_missing: "Add the receipt to this expense first.",
+  already_has_receipt: "One of these already has its own receipt. Untick it.",
+  invalid_join: "Choose the expenses this receipt covers.",
+  last_item: "This is the only item left on this expense.",
   stale_report: "This report has changed since you opened it. Reload to see the latest version.",
   report_locked: "This report can't be changed at this stage.",
   invalid_month: "That month isn't available.",
